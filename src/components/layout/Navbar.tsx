@@ -37,7 +37,7 @@ export const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
-            <img src={require('@/assets/logo.svg').default ?? require('@/assets/logo.svg')} alt="Hotel Brasil" className="h-8 w-auto" />
+            <img src={logo} alt="Hotel Brasil" className="h-8 w-auto" />
             <span className="sr-only">Hotel Brasil</span>
           </Link>
 
