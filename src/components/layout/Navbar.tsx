@@ -1,12 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
+import { supabase } from '@/integrations/supabase/client';
+import logo from '@/assets/logo.svg';
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { scrollToSection } = useScrollTo();
+
+  useEffect(() => {
+    let mounted = true;
+    const isUserAdmin = (u: any) => !!u && (((u.app_metadata as any)?.role === 'admin') || u.id === 'cc141dbd-1eed-40d3-b1cc-33283ce2ea70');
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      const user = data.user;
+      setIsAuthenticated(!!user);
+      setIsAdmin(isUserAdmin(user));
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      setIsAuthenticated(!!user);
+      setIsAdmin(isUserAdmin(user));
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <nav className="fixed top-0 w-full z-50 bg-card/95 backdrop-blur-lg shadow-elegant transition-elegant">
@@ -14,8 +38,8 @@ export const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-hero rounded-md"></div>
-            <span className="text-xl font-bold text-gradient">Hotel Reservas</span>
+            <img src={logo} alt="Hotel Brasil" className="h-8 w-auto" />
+            <span className="sr-only">Hotel Brasil</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -32,16 +56,44 @@ export const Navbar = () => {
             <Link to="/contato" className="text-foreground hover:text-primary transition-elegant">
               Contato
             </Link>
+            <Link to="/galeria" className="text-foreground hover:text-primary transition-elegant">
+              Galeria
+            </Link>
+            {isAdmin && (
+              <Link to="/admin" className="text-foreground hover:text-primary transition-elegant">
+                Admin
+              </Link>
+            )}
           </div>
 
           {/* Action Buttons */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              <User className="w-4 h-4 mr-2" />
-              Entrar
-            </Button>
-            <Button 
-              size="sm" 
+            {!isAuthenticated ? (
+              <Link to="/login">
+                <Button variant="ghost" size="sm">
+                  <User className="w-4 h-4 mr-2" />
+                  Entrar
+                </Button>
+              </Link>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link to="/conta">
+                  <Button variant="ghost" size="sm">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Conta
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => { await supabase.auth.signOut(); }}
+                >
+                  Sair
+                </Button>
+              </div>
+            )}
+            <Button
+              size="sm"
               onClick={() => scrollToSection('reservation')}
               className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
             >
@@ -95,10 +147,41 @@ export const Navbar = () => {
                 Contato
               </Link>
               <div className="pt-4 space-y-2">
-                <Button variant="ghost" size="sm" className="w-full justify-start">
-                  <User className="w-4 h-4 mr-2" />
-                  Entrar
-                </Button>
+                {!isAuthenticated ? (
+                  <Link to="/login" onClick={() => setIsMenuOpen(false)}>
+                    <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <User className="w-4 h-4 mr-2" />
+                      Entrar
+                    </Button>
+                  </Link>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
+                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                        <Settings className="w-4 h-4 mr-2" />
+                        Conta
+                      </Button>
+                    </Link>
+                    {isAdmin && (
+                      <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          Admin
+                        </Button>
+                      </Link>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={async () => {
+                        await supabase.auth.signOut();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Sair
+                    </Button>
+                  </div>
+                )}
                 <Button 
                   size="sm" 
                   onClick={() => {
