@@ -24,7 +24,7 @@ export const GallerySection = () => {
           }
         } catch {}
       }
-      if (!listEndpoint) listEndpoint = '/imagekit-list';
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
         const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
         if (!res.ok) return null;
