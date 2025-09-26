@@ -54,6 +54,11 @@ export const Navbar = () => {
             <Link to="/contato" className="text-foreground hover:text-primary transition-elegant">
               Contato
             </Link>
+            {isAdmin && (
+              <Link to="/admin" className="text-foreground hover:text-primary transition-elegant">
+                Admin
+              </Link>
+            )}
           </div>
 
           {/* Action Buttons */}
