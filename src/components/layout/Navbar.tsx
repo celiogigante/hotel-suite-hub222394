@@ -1,12 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
+import { supabase } from '@/integrations/supabase/client';
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const { scrollToSection } = useScrollTo();
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      setIsAuthenticated(!!data.user);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <nav className="fixed top-0 w-full z-50 bg-card/95 backdrop-blur-lg shadow-elegant transition-elegant">
@@ -15,7 +32,7 @@ export const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-gradient-hero rounded-md"></div>
-            <span className="text-xl font-bold text-gradient">Hotel Reservas</span>
+            <span className="text-xl font-bold text-gradient">Hotel Brasil</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -36,12 +53,32 @@ export const Navbar = () => {
 
           {/* Action Buttons */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              <User className="w-4 h-4 mr-2" />
-              Entrar
-            </Button>
-            <Button 
-              size="sm" 
+            {!isAuthenticated ? (
+              <Link to="/login">
+                <Button variant="ghost" size="sm">
+                  <User className="w-4 h-4 mr-2" />
+                  Entrar
+                </Button>
+              </Link>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link to="/conta">
+                  <Button variant="ghost" size="sm">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Conta
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => { await supabase.auth.signOut(); }}
+                >
+                  Sair
+                </Button>
+              </div>
+            )}
+            <Button
+              size="sm"
               onClick={() => scrollToSection('reservation')}
               className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
             >
@@ -95,10 +132,34 @@ export const Navbar = () => {
                 Contato
               </Link>
               <div className="pt-4 space-y-2">
-                <Button variant="ghost" size="sm" className="w-full justify-start">
-                  <User className="w-4 h-4 mr-2" />
-                  Entrar
-                </Button>
+                {!isAuthenticated ? (
+                  <Link to="/login" onClick={() => setIsMenuOpen(false)}>
+                    <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <User className="w-4 h-4 mr-2" />
+                      Entrar
+                    </Button>
+                  </Link>
+                ) : (
+                  <div className="flex gap-2">
+                    <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
+                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                        <Settings className="w-4 h-4 mr-2" />
+                        Conta
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={async () => {
+                        await supabase.auth.signOut();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Sair
+                    </Button>
+                  </div>
+                )}
                 <Button 
                   size="sm" 
                   onClick={() => {
