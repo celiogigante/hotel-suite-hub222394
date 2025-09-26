@@ -71,3 +71,36 @@ Yes, you can!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+
+---
+
+# Plano de Ação do Projeto — Hotel com Reservas e Admin
+
+Status 26/09/2025
+
+- [x] Base do app (Vite/React/Tailwind/shadcn)
+- [x] Auth Supabase (login/registro/conta) + rotas protegidas
+- [x] Galeria: uploads (Supabase Storage) e exibição; suporte a ImageKit (upload via auth endpoint); exclusão de imagens do Supabase
+- [x] Esquema Supabase completo (multi-hotel, RLS, integrações, pagamentos modelados)
+- [x] Painel Admin: Hotel (dados básicos e branding via hotel_settings), Integrações (integration_settings com enable/config/secret_ref), Galeria
+- [ ] Reservas persistentes (form + gravação + itens) e cálculo de preço
+- [ ] Fluxo de confirmação/cancelamento (admin/cliente) e notificações Resend
+- [ ] Pagamentos Mercado Pago (deixar por último): checkout + webhooks + reconciliação
+- [ ] Painel do cliente (minhas reservas, pagamentos, cancelamento)
+- [ ] Administração de tipos de quarto/estoque/preço e sazonalidade
+- [ ] Branding dinâmico (Navbar/Favicon/cores aplicadas no site)
+- [ ] Observabilidade (Sentry), políticas adicionais, envs seguros e deploy
+
+Próximos passos
+
+1) Conectar Integrações MCP (se necessário): Supabase/Netlify/Resend/ImageKit via [Open MCP popover](#open-mcp-popover)
+2) Implementar gravação da Reserva no Supabase (pages/forms -> reservations + reservation_items)
+3) Painel Admin: CRUD de room_types/rooms/pricing_rules
+4) Notificações por e-mail (Resend) no criar/confirmar/cancelar
+5) Mercado Pago (último): checkout e webhooks no backend (Netlify/Supabase Edge)
+
+Notas
+
+- Segredos devem ficar no backend e referenciados por secret_ref em integration_settings.
+- Multi-tenant: escopo por hotel_id. No front, hoje carrega o primeiro hotel ativo.
+- Ao concluir uma etapa, marque acima e atualize a data.

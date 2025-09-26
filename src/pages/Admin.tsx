@@ -7,10 +7,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
 type ImageKitAuth = { signature: string; token: string; expire: number };
+
+type IntegrationRow = {
+  id?: string;
+  provider: 'supabase' | 'mercadopago' | 'resend' | 'imagekit' | 'builder_cms';
+  is_enabled: boolean;
+  secret_ref: string;
+  configJson: string; // stringified JSON for editing
+};
+
+const PROVIDERS: IntegrationRow['provider'][] = ['supabase', 'mercadopago', 'resend', 'imagekit', 'builder_cms'];
 
 const Admin = () => {
   // Overview
@@ -22,12 +34,39 @@ const Admin = () => {
   const [resetEmail, setResetEmail] = useState('');
   const [sendingReset, setSendingReset] = useState(false);
 
+  // Hotel context
+  const [hotelId, setHotelId] = useState<string>('');
+  const [hotelName, setHotelName] = useState('');
+  const [hotelSlug, setHotelSlug] = useState('');
+  const [hotelDomain, setHotelDomain] = useState('');
+
+  // Branding (hotel_settings)
+  const [branding, setBranding] = useState({
+    logo_url: '',
+    favicon_url: '',
+    primary_color: '',
+    secondary_color: '',
+    contact_email: '',
+    contact_phone: '',
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    is_public: true,
+  });
+
+  // Integrations (integration_settings)
+  const [integrations, setIntegrations] = useState<IntegrationRow[]>([]);
+  const [savingIntegrations, setSavingIntegrations] = useState(false);
+  const [savingBranding, setSavingBranding] = useState(false);
+  const [savingHotel, setSavingHotel] = useState(false);
+
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  // API Settings (dev only; use env vars in produção)
+  // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseAnon, setSupabaseAnon] = useState('');
   const [resendKey, setResendKey] = useState('');
@@ -50,7 +89,7 @@ const Admin = () => {
       setResetEmail(user?.email || '');
     });
 
-    // Load stored settings
+    // Load stored settings (dev convenience)
     try {
       const raw = localStorage.getItem('admin_settings');
       if (raw) {
@@ -67,7 +106,8 @@ const Admin = () => {
       }
     } catch {}
 
-    // Initial gallery load
+    // Initial data
+    loadHotelContext();
     refreshGallery();
 
     return () => {
@@ -76,6 +116,76 @@ const Admin = () => {
   }, []);
 
   const sessionStatus = useMemo(() => (email ? 'Ativa' : 'Indisponível'), [email]);
+
+  const loadHotelContext = async () => {
+    // Try find active hotel (first). In production, map by domain.
+    const { data: hotel, error: hErr } = await supabase
+      .from('hotels')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (hErr) {
+      toast({ title: 'Erro ao carregar hotel', description: hErr.message, variant: 'destructive' });
+      return;
+    }
+    if (!hotel) {
+      toast({ title: 'Nenhum hotel ativo', description: 'Crie um registro em public.hotels.', variant: 'destructive' });
+      return;
+    }
+    setHotelId(hotel.id);
+    setHotelName(hotel.name || '');
+    setHotelSlug(hotel.slug || '');
+    setHotelDomain(hotel.domain || '');
+
+    const { data: hs } = await supabase
+      .from('hotel_settings')
+      .select('*')
+      .eq('hotel_id', hotel.id)
+      .maybeSingle();
+    if (hs) {
+      setBranding({
+        logo_url: hs.logo_url || '',
+        favicon_url: hs.favicon_url || '',
+        primary_color: hs.primary_color || '',
+        secondary_color: hs.secondary_color || '',
+        contact_email: hs.contact_email || '',
+        contact_phone: hs.contact_phone || '',
+        address: hs.address || '',
+        city: hs.city || '',
+        state: hs.state || '',
+        country: hs.country || '',
+        is_public: hs.is_public ?? true,
+      });
+    }
+
+    await loadIntegrations(hotel.id);
+  };
+
+  const loadIntegrations = async (hid: string) => {
+    const { data, error } = await supabase
+      .from('integration_settings')
+      .select('*')
+      .eq('hotel_id', hid);
+    if (error) {
+      toast({ title: 'Erro ao carregar integrações', description: error.message, variant: 'destructive' });
+      return;
+    }
+    const byProvider = new Map<string, any>();
+    (data || []).forEach((row: any) => byProvider.set(row.provider, row));
+    const rows: IntegrationRow[] = PROVIDERS.map((p) => {
+      const r = byProvider.get(p);
+      return {
+        id: r?.id,
+        provider: p,
+        is_enabled: !!r?.is_enabled,
+        secret_ref: r?.secret_ref || '',
+        configJson: JSON.stringify(r?.config || {}, null, 2),
+      };
+    });
+    setIntegrations(rows);
+  };
 
   const handleSendReset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +211,6 @@ const Admin = () => {
         .filter((f) => f.name && !f.name.endsWith('/'))
         .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl, provider: 'supabase' }));
     }
-    // ImageKit recent (client-side) for visibility in painel
     let ikRecent: GalleryItem[] = [];
     try {
       const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
@@ -116,7 +225,6 @@ const Admin = () => {
     if (!imagekitUrlEndpoint || !imagekitPub || !imagekitAuthEndpoint) {
       throw new Error('Configure IMAGEKIT_URL_ENDPOINT, IMAGEKIT_PUBLIC_KEY e IMAGEKIT_AUTH_ENDPOINT');
     }
-    // Get signature
     const authRes = await fetch(imagekitAuthEndpoint);
     if (!authRes.ok) throw new Error('Falha ao obter assinatura no auth endpoint');
     const { signature, token, expire } = (await authRes.json()) as ImageKitAuth;
@@ -139,11 +247,9 @@ const Admin = () => {
       uploaded.push({ name: json.name || fileName, url: json.url });
     }
 
-    // Store recent uploads locally to exibir na UI
     const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
     const next = [...uploaded, ...recent].slice(0, 200);
     localStorage.setItem('imagekit_recent', JSON.stringify(next));
-    // Update UI
     setGallery((prev) => [...uploaded.map((u) => ({ ...u, provider: 'imagekit' as const })), ...prev]);
   };
 
@@ -208,6 +314,69 @@ const Admin = () => {
     setImagekitAuthEndpoint('');
   };
 
+  const saveHotelBasic = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hotelId) return;
+    setSavingHotel(true);
+    try {
+      const { error } = await supabase
+        .from('hotels')
+        .update({ name: hotelName, slug: hotelSlug, domain: hotelDomain })
+        .eq('id', hotelId);
+      if (error) throw error;
+      toast({ title: 'Hotel atualizado', description: 'Dados básicos salvos.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar hotel', description: err.message, variant: 'destructive' });
+    } finally {
+      setSavingHotel(false);
+    }
+  };
+
+  const saveBranding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hotelId) return;
+    setSavingBranding(true);
+    try {
+      const payload = { ...branding, hotel_id: hotelId } as any;
+      const { error } = await supabase.from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
+      if (error) throw error;
+      toast({ title: 'Branding salvo', description: 'Configurações de branding atualizadas.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar branding', description: err.message, variant: 'destructive' });
+    } finally {
+      setSavingBranding(false);
+    }
+  };
+
+  const saveAllIntegrations = async () => {
+    if (!hotelId) return;
+    setSavingIntegrations(true);
+    try {
+      for (const row of integrations) {
+        let config: any = {};
+        try {
+          config = row.configJson ? JSON.parse(row.configJson) : {};
+        } catch (e: any) {
+          throw new Error(`Config inválida em ${row.provider}: ${e.message}`);
+        }
+        const payload: any = {
+          hotel_id: hotelId,
+          provider: row.provider,
+          is_enabled: row.is_enabled,
+          secret_ref: row.secret_ref || null,
+          config,
+        };
+        const { error } = await supabase.from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+        if (error) throw error;
+      }
+      toast({ title: 'Integrações salvas', description: 'Configurações atualizadas.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar integrações', description: err.message, variant: 'destructive' });
+    } finally {
+      setSavingIntegrations(false);
+    }
+  };
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -216,8 +385,10 @@ const Admin = () => {
         <Tabs defaultValue="overview" className="w-full">
           <TabsList>
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
+            <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
-            <TabsTrigger value="settings">Configurações de API</TabsTrigger>
+            <TabsTrigger value="integrations">Integrações</TabsTrigger>
+            <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
@@ -252,6 +423,90 @@ const Admin = () => {
                 <CardContent className="space-y-3">
                   <a className="text-primary hover:underline" href="https://app.supabase.com/" target="_blank" rel="noreferrer">Abrir Supabase Dashboard</a>
                   <a className="text-primary hover:underline" href="/galeria">Ver Galeria pública</a>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="hotel" className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Dados básicos do hotel</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={saveHotelBasic} className="space-y-4">
+                    <div>
+                      <Label>Nome</Label>
+                      <Input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Hotel Brasil" />
+                    </div>
+                    <div>
+                      <Label>Slug</Label>
+                      <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-brasil" />
+                    </div>
+                    <div>
+                      <Label>Domínio</Label>
+                      <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotel.com.br" />
+                    </div>
+                    <Button type="submit" disabled={!hotelId || savingHotel}>{savingHotel ? 'Salvando...' : 'Salvar'}</Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Branding</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={saveBranding} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label>Logo URL</Label>
+                        <Input value={branding.logo_url} onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Favicon URL</Label>
+                        <Input value={branding.favicon_url} onChange={(e) => setBranding({ ...branding, favicon_url: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Cor primária</Label>
+                        <Input value={branding.primary_color} onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })} placeholder="#0F172A" />
+                      </div>
+                      <div>
+                        <Label>Cor secundária</Label>
+                        <Input value={branding.secondary_color} onChange={(e) => setBranding({ ...branding, secondary_color: e.target.value })} placeholder="#334155" />
+                      </div>
+                      <div>
+                        <Label>E-mail</Label>
+                        <Input value={branding.contact_email} onChange={(e) => setBranding({ ...branding, contact_email: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Telefone</Label>
+                        <Input value={branding.contact_phone} onChange={(e) => setBranding({ ...branding, contact_phone: e.target.value })} />
+                      </div>
+                      <div className="md:col-span-2">
+                        <Label>Endereço</Label>
+                        <Input value={branding.address} onChange={(e) => setBranding({ ...branding, address: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Cidade</Label>
+                        <Input value={branding.city} onChange={(e) => setBranding({ ...branding, city: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>Estado</Label>
+                        <Input value={branding.state} onChange={(e) => setBranding({ ...branding, state: e.target.value })} />
+                      </div>
+                      <div>
+                        <Label>País</Label>
+                        <Input value={branding.country} onChange={(e) => setBranding({ ...branding, country: e.target.value })} />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch checked={branding.is_public} onCheckedChange={(v) => setBranding({ ...branding, is_public: !!v })} />
+                        <Label>Configurações públicas</Label>
+                      </div>
+                    </div>
+                    <Button type="submit" disabled={!hotelId || savingBranding}>{savingBranding ? 'Salvando...' : 'Salvar branding'}</Button>
+                  </form>
                 </CardContent>
               </Card>
             </div>
@@ -303,6 +558,74 @@ const Admin = () => {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="integrations" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Integrações por hotel</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <p className="text-sm text-muted-foreground">
+                  Configure cada provedor. Campos secretos devem ser definidos no backend e referenciados por <code>secret_ref</code>.
+                </p>
+                <div className="space-y-6">
+                  {integrations.map((row, idx) => (
+                    <div key={row.provider} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold capitalize">{row.provider.replace('_', ' ')}</h3>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={row.is_enabled}
+                            onCheckedChange={(v) => {
+                              const next = [...integrations];
+                              next[idx] = { ...row, is_enabled: !!v };
+                              setIntegrations(next);
+                            }}
+                          />
+                          <span className="text-sm text-muted-foreground">Ativo</span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <Label>secret_ref (nome da variável no backend)</Label>
+                          <Input
+                            value={row.secret_ref}
+                            onChange={(e) => {
+                              const next = [...integrations];
+                              next[idx] = { ...row, secret_ref: e.target.value };
+                              setIntegrations(next);
+                            }}
+                            placeholder="NETLIFY_MP_ACCESS_TOKEN"
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <Label>Config (JSON)</Label>
+                          <Textarea
+                            rows={6}
+                            value={row.configJson}
+                            onChange={(e) => {
+                              const next = [...integrations];
+                              next[idx] = { ...row, configJson: e.target.value };
+                              setIntegrations(next);
+                            }}
+                            placeholder='{"public_key":"...","url_endpoint":"..."}'
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={saveAllIntegrations} disabled={!hotelId || savingIntegrations}>
+                    {savingIntegrations ? 'Salvando...' : 'Salvar todas'}
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Ex.: Mercado Pago (deixe por último): defina secret_ref para o access token no backend e armazene apenas chaves públicas no config.
+                </p>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="settings" className="mt-6">
