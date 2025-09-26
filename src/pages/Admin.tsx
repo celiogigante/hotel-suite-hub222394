@@ -265,8 +265,25 @@ const Admin = () => {
     if (!imagekitUrlEndpoint || !imagekitPub || !imagekitAuthEndpoint) {
       throw new Error('Configure IMAGEKIT_URL_ENDPOINT, IMAGEKIT_PUBLIC_KEY e IMAGEKIT_AUTH_ENDPOINT');
     }
-    const authRes = await fetch(imagekitAuthEndpoint);
-    if (!authRes.ok) throw new Error('Falha ao obter assinatura no auth endpoint');
+    const tryAuth = async (url: string) => {
+      try {
+        const r = await fetch(url);
+        return r.ok ? r : null;
+      } catch {
+        return null;
+      }
+    };
+    let authRes = await tryAuth(imagekitAuthEndpoint);
+    if (!authRes && imagekitAuthEndpoint.includes('.functions.supabase.co/') && !imagekitAuthEndpoint.includes('/functions/v1/')) {
+      const [left, right] = imagekitAuthEndpoint.split('.functions.supabase.co/');
+      const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+      const altRes = await tryAuth(alt);
+      if (altRes) {
+        authRes = altRes;
+        setImagekitAuthEndpoint(alt);
+      }
+    }
+    if (!authRes) throw new Error('Falha ao obter assinatura no auth endpoint');
     const { signature, token, expire } = (await authRes.json()) as ImageKitAuth;
 
     const uploaded: { name: string; url: string }[] = [];
