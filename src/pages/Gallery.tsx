@@ -7,11 +7,17 @@ const Gallery = () => {
 
   const load = async () => {
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
-    if (error) return;
-    const mapped = (data ?? [])
-      .filter((f) => f.name && !f.name.endsWith('/'))
-      .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl }));
-    setItems(mapped);
+    const supa = !error
+      ? (data ?? [])
+          .filter((f) => f.name && !f.name.endsWith('/'))
+          .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl }))
+      : [];
+    let ik: { name: string; url: string }[] = [];
+    try {
+      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+      if (Array.isArray(recent)) ik = recent;
+    } catch {}
+    setItems([...ik, ...supa]);
   };
 
   useEffect(() => {
