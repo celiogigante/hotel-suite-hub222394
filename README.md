@@ -80,8 +80,8 @@ Status 26/09/2025
 
 - [x] Base do app (Vite/React/Tailwind/shadcn)
 - [x] Auth Supabase (login/registro/conta) + rotas protegidas
-- [x] Edge Functions Supabase (imagekit-auth, imagekit-delete) com IMAGEKIT_PRIVATE_KEY
-- [x] Galeria: seção na Home abaixo de Reservas exibindo imagens do ImageKit (recentes) com fallback Supabase; página /galeria idem
+- [x] Edge Functions Supabase (imagekit-auth, imagekit-delete, imagekit-list público) com IMAGEKIT_PRIVATE_KEY
+- [x] Galeria: seção na Home abaixo de Reservas consumindo apenas ImageKit via /imagekit-list; página /galeria mantém fallback até migrarmos
 - [x] Esquema Supabase completo (multi-hotel, RLS, integrações, pagamentos modelados)
 - [x] Painel Admin: Hotel (dados básicos e branding via hotel_settings), Integrações (integration_settings com enable/config/secret_ref), Galeria
 - [ ] Reservas persistentes (form + gravação + itens) e cálculo de preço
