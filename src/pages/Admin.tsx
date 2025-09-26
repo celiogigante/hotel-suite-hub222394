@@ -8,6 +8,10 @@ import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
+
+type ImageKitAuth = { signature: string; token: string; expire: number };
+
 const Admin = () => {
   // Overview
   const [email, setEmail] = useState('');
@@ -20,10 +24,10 @@ const Admin = () => {
 
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
-  const [gallery, setGallery] = useState<{ name: string; url: string }[]>([]);
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  // API Settings (stored in localStorage for dev convenience; do NOT put secrets in frontend in produção)
+  // API Settings (dev only; use env vars in produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseAnon, setSupabaseAnon] = useState('');
   const [resendKey, setResendKey] = useState('');
@@ -32,6 +36,7 @@ const Admin = () => {
   const [imagekitPub, setImagekitPub] = useState('');
   const [imagekitPriv, setImagekitPriv] = useState('');
   const [imagekitUrlEndpoint, setImagekitUrlEndpoint] = useState('');
+  const [imagekitAuthEndpoint, setImagekitAuthEndpoint] = useState('');
 
   useEffect(() => {
     // Load current user and role
@@ -58,6 +63,7 @@ const Admin = () => {
         setImagekitPub(s.imagekitPub || '');
         setImagekitPriv(s.imagekitPriv || '');
         setImagekitUrlEndpoint(s.imagekitUrlEndpoint || '');
+        setImagekitAuthEndpoint(s.imagekitAuthEndpoint || '');
       }
     } catch {}
 
@@ -89,14 +95,65 @@ const Admin = () => {
 
   const refreshGallery = async () => {
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
-    if (error) {
-      setGallery([]);
-      return;
+    let supa: GalleryItem[] = [];
+    if (!error) {
+      supa = (data ?? [])
+        .filter((f) => f.name && !f.name.endsWith('/'))
+        .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl, provider: 'supabase' }));
     }
-    const mapped = (data ?? [])
-      .filter((f) => f.name && !f.name.endsWith('/'))
-      .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl }));
-    setGallery(mapped);
+    // ImageKit recent (client-side) for visibility in painel
+    let ikRecent: GalleryItem[] = [];
+    try {
+      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+      if (Array.isArray(recent)) {
+        ikRecent = recent.map((r: any) => ({ name: r.name, url: r.url, provider: 'imagekit' as const }));
+      }
+    } catch {}
+    setGallery([...ikRecent, ...supa]);
+  };
+
+  const uploadToImageKit = async (files: FileList) => {
+    if (!imagekitUrlEndpoint || !imagekitPub || !imagekitAuthEndpoint) {
+      throw new Error('Configure IMAGEKIT_URL_ENDPOINT, IMAGEKIT_PUBLIC_KEY e IMAGEKIT_AUTH_ENDPOINT');
+    }
+    // Get signature
+    const authRes = await fetch(imagekitAuthEndpoint);
+    if (!authRes.ok) throw new Error('Falha ao obter assinatura no auth endpoint');
+    const { signature, token, expire } = (await authRes.json()) as ImageKitAuth;
+
+    const uploaded: { name: string; url: string }[] = [];
+    for (const file of Array.from(files)) {
+      const fileName = `${Date.now()}-${file.name}`;
+      const form = new FormData();
+      form.append('file', file);
+      form.append('fileName', fileName);
+      form.append('publicKey', imagekitPub);
+      form.append('signature', signature);
+      form.append('expire', String(expire));
+      form.append('token', token);
+      form.append('folder', '/gallery');
+
+      const res = await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: form });
+      if (!res.ok) throw new Error(`Falha no upload ImageKit: ${res.status}`);
+      const json = await res.json();
+      uploaded.push({ name: json.name || fileName, url: json.url });
+    }
+
+    // Store recent uploads locally to exibir na UI
+    const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+    const next = [...uploaded, ...recent].slice(0, 200);
+    localStorage.setItem('imagekit_recent', JSON.stringify(next));
+    // Update UI
+    setGallery((prev) => [...uploaded.map((u) => ({ ...u, provider: 'imagekit' as const })), ...prev]);
+  };
+
+  const uploadToSupabase = async (files: FileList) => {
+    for (const file of Array.from(files)) {
+      const path = `admin/${Date.now()}-${file.name}`;
+      const { error } = await supabase.storage.from('gallery').upload(path, file, { upsert: true, cacheControl: '3600' });
+      if (error) throw error;
+    }
+    await refreshGallery();
   };
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -104,14 +161,13 @@ const Admin = () => {
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const path = `admin/${Date.now()}-${file.name}`;
-        const { error } = await supabase.storage.from('gallery').upload(path, file, { upsert: true, cacheControl: '3600' });
-        if (error) throw error;
+      if (imagekitUrlEndpoint && imagekitPub && imagekitAuthEndpoint) {
+        await uploadToImageKit(files);
+      } else {
+        await uploadToSupabase(files);
       }
-      toast({ title: 'Upload concluído', description: 'Imagens adicionadas à galeria.' });
+      toast({ title: 'Upload concluído', description: 'Imagens adicionadas.' });
       setFiles(null);
-      await refreshGallery();
     } catch (err: any) {
       toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
     } finally {
@@ -119,20 +175,24 @@ const Admin = () => {
     }
   };
 
-  const deleteImage = async (name: string) => {
-    const { error } = await supabase.storage.from('gallery').remove([name]);
+  const deleteImage = async (item: GalleryItem) => {
+    if (item.provider === 'imagekit') {
+      toast({ title: 'Exclusão não disponível', description: 'Exclusão do ImageKit requer backend (chave privada).', variant: 'destructive' });
+      return;
+    }
+    const { error } = await supabase.storage.from('gallery').remove([item.name]);
     if (error) {
       toast({ title: 'Erro ao excluir', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: 'Excluída', description: name });
+    toast({ title: 'Excluída', description: item.name });
     refreshGallery();
   };
 
   const saveSettings = () => {
-    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint };
+    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint };
     localStorage.setItem('admin_settings', JSON.stringify(data));
-    toast({ title: 'Configurações salvas', description: 'Apenas para desenvolvimento. Para produção, use variáveis de ambiente.' });
+    toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
   };
 
   const clearSettings = () => {
@@ -145,6 +205,7 @@ const Admin = () => {
     setImagekitPub('');
     setImagekitPriv('');
     setImagekitUrlEndpoint('');
+    setImagekitAuthEndpoint('');
   };
 
   return (
@@ -208,7 +269,9 @@ const Admin = () => {
                     <Button type="submit" disabled={uploading || !files || files.length === 0}>
                       {uploading ? 'Enviando...' : 'Fazer upload'}
                     </Button>
-                    <p className="text-sm text-muted-foreground">Crie o bucket público "gallery" no Supabase Storage.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Se ImageKit estiver configurado, os uploads irão para ele; caso contrário, usarão o Supabase Storage.
+                    </p>
                   </form>
                 </CardContent>
               </Card>
@@ -223,9 +286,16 @@ const Admin = () => {
                   ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       {gallery.map((g) => (
-                        <div key={g.name} className="space-y-2">
+                        <div key={`${g.provider}:${g.name}`} className="space-y-2">
                           <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
-                          <Button variant="outline" size="sm" onClick={() => deleteImage(g.name)}>Excluir</Button>
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>{g.provider}</span>
+                            {g.provider === 'supabase' ? (
+                              <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
+                            ) : (
+                              <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -241,7 +311,7 @@ const Admin = () => {
                 <CardTitle>Chaves e Configurações (dev)</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-sm text-warning">Não armazene chaves secretas no frontend em produção. Use variáveis de ambiente no provedor de hospedagem.</p>
+                <p className="text-sm text-warning">Não armazene chaves secretas no frontend em produção. Use variáveis de ambiente.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label>SUPABASE_URL</Label>
@@ -268,12 +338,16 @@ const Admin = () => {
                     <Input type="password" value={imagekitPub} onChange={(e) => setImagekitPub(e.target.value)} />
                   </div>
                   <div>
-                    <Label>IMAGEKIT_PRIVATE_KEY</Label>
+                    <Label>IMAGEKIT_PRIVATE_KEY (não usar no front em produção)</Label>
                     <Input type="password" value={imagekitPriv} onChange={(e) => setImagekitPriv(e.target.value)} />
                   </div>
                   <div>
                     <Label>IMAGEKIT_URL_ENDPOINT</Label>
                     <Input value={imagekitUrlEndpoint} onChange={(e) => setImagekitUrlEndpoint(e.target.value)} placeholder="https://ik.imagekit.io/your_id" />
+                  </div>
+                  <div>
+                    <Label>IMAGEKIT_AUTH_ENDPOINT (backend)</Label>
+                    <Input value={imagekitAuthEndpoint} onChange={(e) => setImagekitAuthEndpoint(e.target.value)} placeholder="/api/imagekit-auth" />
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -281,7 +355,7 @@ const Admin = () => {
                   <Button variant="outline" onClick={clearSettings}>Limpar</Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Produção: configure via variáveis de ambiente no seu provedor (ex: Netlify/Vercel) ou conecte MCPs.
+                  Crie o AUTH endpoint com Netlify Functions ou Supabase Edge Functions para gerar signature/token/expire.
                 </p>
               </CardContent>
             </Card>
