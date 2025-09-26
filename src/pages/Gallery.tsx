@@ -21,7 +21,19 @@ const Gallery = () => {
     if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
     try {
       const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=60`);
-      if (!res.ok) return null;
+      if (!res.ok) {
+        if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+          const [left, right] = listEndpoint.split('.functions.supabase.co/');
+          const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+          const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=60`);
+          if (r2.ok) {
+            const j2 = await r2.json();
+            const arr2: Item[] = Array.isArray(j2?.items) ? j2.items : [];
+            return arr2.map((i: any) => ({ name: i.name, url: i.url, thumbnail: i.thumbnail }));
+          }
+        }
+        return null;
+      }
       const json = await res.json();
       const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
       return arr.map((i: any) => ({ name: i.name, url: i.url, thumbnail: i.thumbnail }));
