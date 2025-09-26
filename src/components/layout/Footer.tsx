@@ -49,7 +49,7 @@ export const Footer = () => {
                 </a>
               </li>
               <li>
-                <a href="#" className="text-secondary-foreground/80 hover:text-primary transition-elegant">
+                <a href="/galeria" className="text-secondary-foreground/80 hover:text-primary transition-elegant">
                   Galeria
                 </a>
               </li>
