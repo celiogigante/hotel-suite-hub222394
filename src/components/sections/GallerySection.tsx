@@ -76,7 +76,7 @@ export const GallerySection = () => {
               <div key={it.name} className="group overflow-hidden rounded-md shadow-elegant">
                 <AspectRatio ratio={16 / 10}>
                   <img
-                    src={it.url}
+                    src={it.thumbnail || it.url}
                     alt={it.name}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
