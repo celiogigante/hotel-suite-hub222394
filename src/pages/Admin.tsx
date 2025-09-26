@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { defaultIntegrations } from '@/config/integrations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -94,15 +95,16 @@ const Admin = () => {
       const raw = localStorage.getItem('admin_settings');
       const s = raw ? JSON.parse(raw) : {};
       const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      const defaults = defaultIntegrations.imagekit;
       setSupabaseUrl(s.supabaseUrl || SUPABASE_URL);
       setSupabaseAnon(s.supabaseAnon || SUPABASE_PUBLISHABLE_KEY);
       setResendKey(s.resendKey || '');
       setMpPublic(s.mpPublic || '');
       setMpAccess(s.mpAccess || '');
-      setImagekitPub(s.imagekitPub || '');
+      setImagekitPub(s.imagekitPub || defaults.publicKey || '');
       setImagekitPriv(s.imagekitPriv || '');
-      setImagekitUrlEndpoint(s.imagekitUrlEndpoint || '');
-      setImagekitAuthEndpoint(s.imagekitAuthEndpoint || `${fnBase}/imagekit-auth`);
+      setImagekitUrlEndpoint(s.imagekitUrlEndpoint || defaults.urlEndpoint || '');
+      setImagekitAuthEndpoint(s.imagekitAuthEndpoint || defaults.authEndpoint || `${fnBase}/imagekit-auth`);
 
       // Ensure defaults saved locally for next loads
       localStorage.setItem('admin_settings', JSON.stringify({
@@ -111,10 +113,10 @@ const Admin = () => {
         resendKey: s.resendKey || '',
         mpPublic: s.mpPublic || '',
         mpAccess: s.mpAccess || '',
-        imagekitPub: s.imagekitPub || '',
+        imagekitPub: s.imagekitPub || defaultIntegrations.imagekit.publicKey || '',
         imagekitPriv: s.imagekitPriv || '',
-        imagekitUrlEndpoint: s.imagekitUrlEndpoint || '',
-        imagekitAuthEndpoint: s.imagekitAuthEndpoint || `${fnBase}/imagekit-auth`,
+        imagekitUrlEndpoint: s.imagekitUrlEndpoint || defaultIntegrations.imagekit.urlEndpoint || '',
+        imagekitAuthEndpoint: s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`,
       }));
     } catch {}
 
@@ -189,13 +191,16 @@ const Admin = () => {
 
     // Seed ImageKit default row if missing
     if (!byProvider.has('imagekit')) {
-      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
       await supabase.from('integration_settings').upsert({
         hotel_id: hid,
         provider: 'imagekit',
-        is_enabled: false,
+        is_enabled: true,
         secret_ref: 'IMAGEKIT_PRIVATE_KEY',
-        config: { auth_endpoint: `${fnBase}/imagekit-auth`, url_endpoint: '', public_key: '' },
+        config: {
+          auth_endpoint: defaultIntegrations.imagekit.authEndpoint,
+          url_endpoint: defaultIntegrations.imagekit.urlEndpoint,
+          public_key: defaultIntegrations.imagekit.publicKey,
+        },
       }, { onConflict: 'hotel_id,provider' });
     }
 
@@ -215,9 +220,9 @@ const Admin = () => {
     const ik = byProvider.get('imagekit');
     if (ik?.config) {
       try {
-        setImagekitPub(ik.config.public_key || '');
-        setImagekitUrlEndpoint(ik.config.url_endpoint || '');
-        setImagekitAuthEndpoint(ik.config.auth_endpoint || SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/imagekit-auth');
+        setImagekitPub(ik.config.public_key || defaultIntegrations.imagekit.publicKey || '');
+        setImagekitUrlEndpoint(ik.config.url_endpoint || defaultIntegrations.imagekit.urlEndpoint || '');
+        setImagekitAuthEndpoint(ik.config.auth_endpoint || defaultIntegrations.imagekit.authEndpoint || SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/imagekit-auth');
       } catch {}
     }
   };
