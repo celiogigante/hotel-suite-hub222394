@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Skeleton } from '@/components/ui/skeleton';
+import { supabase } from '@/integrations/supabase/client';
+import { defaultIntegrations } from '@/config/integrations';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
@@ -12,10 +14,7 @@ export const GallerySection = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-
-      // Descobrir o endpoint público da função /imagekit-list
+    const listFromImageKit = async (): Promise<Item[] | null> => {
       let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
       if (!listEndpoint) {
         try {
@@ -25,22 +24,54 @@ export const GallerySection = () => {
           }
         } catch {}
       }
-      if (!listEndpoint) {
-        // fallback opcional: tente relativo (se proxyar no mesmo domínio)
-        listEndpoint = '/imagekit-list';
-      }
-
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
         const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
-        if (!res.ok) throw new Error(`Listagem falhou: ${res.status}`);
+        if (!res.ok) {
+          // tentar fallback /functions/v1
+          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+            const [left, right] = listEndpoint.split('.functions.supabase.co/');
+            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              return Array.isArray(j2?.items) ? j2.items : [];
+            }
+          }
+          return null;
+        }
         const json = await res.json();
         const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
-        setItems(arr);
-      } catch (e) {
-        setItems([]);
-      } finally {
-        setLoading(false);
+        return arr;
+      } catch {
+        return null;
       }
+    };
+
+    const listFromSupabase = async (): Promise<Item[]> => {
+      const { data, error } = await supabase.storage
+        .from('gallery')
+        .list('', { limit: 50, sortBy: { column: 'name', order: 'desc' } });
+      if (error) return [];
+      return (data ?? [])
+        .filter((f) => f.name && !f.name.endsWith('/'))
+        .map((f) => {
+          const { publicUrl } = supabase.storage.from('gallery').getPublicUrl(f.name).data;
+          return { name: f.name, url: publicUrl } as Item;
+        });
+    };
+
+    const load = async () => {
+      setLoading(true);
+      const ik = await listFromImageKit();
+      if (ik && ik.length) {
+        setItems(ik);
+        setLoading(false);
+        return;
+      }
+      const sb = await listFromSupabase();
+      setItems(sb);
+      setLoading(false);
     };
 
     load();
