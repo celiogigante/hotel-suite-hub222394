@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -89,21 +89,33 @@ const Admin = () => {
       setResetEmail(user?.email || '');
     });
 
-    // Load stored settings (dev convenience)
+    // Load stored settings (dev convenience) and apply defaults
     try {
       const raw = localStorage.getItem('admin_settings');
-      if (raw) {
-        const s = JSON.parse(raw);
-        setSupabaseUrl(s.supabaseUrl || '');
-        setSupabaseAnon(s.supabaseAnon || '');
-        setResendKey(s.resendKey || '');
-        setMpPublic(s.mpPublic || '');
-        setMpAccess(s.mpAccess || '');
-        setImagekitPub(s.imagekitPub || '');
-        setImagekitPriv(s.imagekitPriv || '');
-        setImagekitUrlEndpoint(s.imagekitUrlEndpoint || '');
-        setImagekitAuthEndpoint(s.imagekitAuthEndpoint || '');
-      }
+      const s = raw ? JSON.parse(raw) : {};
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      setSupabaseUrl(s.supabaseUrl || SUPABASE_URL);
+      setSupabaseAnon(s.supabaseAnon || SUPABASE_PUBLISHABLE_KEY);
+      setResendKey(s.resendKey || '');
+      setMpPublic(s.mpPublic || '');
+      setMpAccess(s.mpAccess || '');
+      setImagekitPub(s.imagekitPub || '');
+      setImagekitPriv(s.imagekitPriv || '');
+      setImagekitUrlEndpoint(s.imagekitUrlEndpoint || '');
+      setImagekitAuthEndpoint(s.imagekitAuthEndpoint || `${fnBase}/imagekit-auth`);
+
+      // Ensure defaults saved locally for next loads
+      localStorage.setItem('admin_settings', JSON.stringify({
+        supabaseUrl: s.supabaseUrl || SUPABASE_URL,
+        supabaseAnon: s.supabaseAnon || SUPABASE_PUBLISHABLE_KEY,
+        resendKey: s.resendKey || '',
+        mpPublic: s.mpPublic || '',
+        mpAccess: s.mpAccess || '',
+        imagekitPub: s.imagekitPub || '',
+        imagekitPriv: s.imagekitPriv || '',
+        imagekitUrlEndpoint: s.imagekitUrlEndpoint || '',
+        imagekitAuthEndpoint: s.imagekitAuthEndpoint || `${fnBase}/imagekit-auth`,
+      }));
     } catch {}
 
     // Initial data
@@ -174,6 +186,19 @@ const Admin = () => {
     }
     const byProvider = new Map<string, any>();
     (data || []).forEach((row: any) => byProvider.set(row.provider, row));
+
+    // Seed ImageKit default row if missing
+    if (!byProvider.has('imagekit')) {
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      await supabase.from('integration_settings').upsert({
+        hotel_id: hid,
+        provider: 'imagekit',
+        is_enabled: false,
+        secret_ref: 'IMAGEKIT_PRIVATE_KEY',
+        config: { auth_endpoint: `${fnBase}/imagekit-auth`, url_endpoint: '', public_key: '' },
+      }, { onConflict: 'hotel_id,provider' });
+    }
+
     const rows: IntegrationRow[] = PROVIDERS.map((p) => {
       const r = byProvider.get(p);
       return {
@@ -192,7 +217,7 @@ const Admin = () => {
       try {
         setImagekitPub(ik.config.public_key || '');
         setImagekitUrlEndpoint(ik.config.url_endpoint || '');
-        setImagekitAuthEndpoint(ik.config.auth_endpoint || '');
+        setImagekitAuthEndpoint(ik.config.auth_endpoint || SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/imagekit-auth');
       } catch {}
     }
   };
