@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type Item = { name: string; url: string };
+type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
 export const GallerySection = () => {
   const [items, setItems] = useState<Item[]>([]);
@@ -15,31 +15,32 @@ export const GallerySection = () => {
     const load = async () => {
       setLoading(true);
 
-      // Try to read recent ImageKit uploads stored by Admin
-      let ik: Item[] = [];
+      // Descobrir o endpoint público da função /imagekit-list
+      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+      if (!listEndpoint) {
+        try {
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          if (settings?.imagekitAuthEndpoint) {
+            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+          }
+        } catch {}
+      }
+      if (!listEndpoint) {
+        // fallback opcional: tente relativo (se proxyar no mesmo domínio)
+        listEndpoint = '/imagekit-list';
+      }
+
       try {
-        const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
-        if (Array.isArray(recent)) {
-          ik = recent.map((r: any) => ({ name: r.name, url: r.url }));
-        }
-      } catch {}
-
-      // Also fetch from Supabase bucket as fallback/extra
-      const { data, error } = await supabase.storage
-        .from('gallery')
-        .list('', { limit: 24, sortBy: { column: 'name', order: 'desc' } });
-
-      const supa = !error
-        ? (data ?? [])
-            .filter((f) => f.name && !f.name.endsWith('/'))
-            .map((f) => ({
-              name: f.name,
-              url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl,
-            }))
-        : [];
-
-      setItems([...ik, ...supa]);
-      setLoading(false);
+        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+        if (!res.ok) throw new Error(`Listagem falhou: ${res.status}`);
+        const json = await res.json();
+        const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
+        setItems(arr);
+      } catch (e) {
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
     };
 
     load();
