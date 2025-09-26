@@ -10,7 +10,7 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <img src={require('@/assets/logo.svg').default ?? require('@/assets/logo.svg')} alt="Hotel Brasil" className="h-8 w-auto" />
+              <img src={logo} alt="Hotel Brasil" className="h-8 w-auto" />
               <span className="sr-only">Hotel Brasil</span>
             </div>
             <p className="text-secondary-foreground/80 mb-6">
