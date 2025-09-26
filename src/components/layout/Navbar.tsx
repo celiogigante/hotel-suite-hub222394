@@ -8,16 +8,21 @@ import { supabase } from '@/integrations/supabase/client';
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { scrollToSection } = useScrollTo();
 
   useEffect(() => {
     let mounted = true;
     supabase.auth.getUser().then(({ data }) => {
       if (!mounted) return;
-      setIsAuthenticated(!!data.user);
+      const user = data.user;
+      setIsAuthenticated(!!user);
+      setIsAdmin(!!user && (user.app_metadata as any)?.role === 'admin');
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(!!session?.user);
+      const user = session?.user;
+      setIsAuthenticated(!!user);
+      setIsAdmin(!!user && (user.app_metadata as any)?.role === 'admin');
     });
     return () => {
       mounted = false;
