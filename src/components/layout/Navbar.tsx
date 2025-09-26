@@ -150,13 +150,20 @@ export const Navbar = () => {
                     </Button>
                   </Link>
                 ) : (
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
                       <Button variant="ghost" size="sm" className="w-full justify-start">
                         <Settings className="w-4 h-4 mr-2" />
                         Conta
                       </Button>
                     </Link>
+                    {isAdmin && (
+                      <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start">
+                          Admin
+                        </Button>
+                      </Link>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
