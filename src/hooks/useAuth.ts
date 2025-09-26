@@ -21,7 +21,8 @@ export const useAuth = () => {
     };
   }, []);
 
-  const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+  const ADMIN_UIDS = new Set<string>(['cc141dbd-1eed-40d3-b1cc-33283ce2ea70']);
+  const isAdmin = !!user && (((user.app_metadata as any)?.role === 'admin') || ADMIN_UIDS.has(user.id));
 
   return { user, loading, isAdmin };
 };
