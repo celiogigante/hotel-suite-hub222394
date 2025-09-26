@@ -2,6 +2,8 @@ import { Wifi, Car, Coffee, Waves, Users, Bath } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Link } from 'react-router-dom';
+import { useScrollTo } from '@/hooks/useScrollTo';
 import roomLuxury from '@/assets/room-luxury.jpg';
 import roomStandard from '@/assets/room-standard.jpg';
 
@@ -41,10 +43,12 @@ const rooms = [
 ];
 
 export const RoomsSection = () => {
+  const { scrollToSection } = useScrollTo();
+
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
+        <div className="text-center mb-16 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             Nossos <span className="text-gradient">Quartos</span>
           </h2>
@@ -55,16 +59,24 @@ export const RoomsSection = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {rooms.map((room) => (
-            <Card key={room.id} className="overflow-hidden shadow-elegant hover:shadow-hover transition-elegant group">
+          {rooms.map((room, index) => (
+            <Card 
+              key={room.id} 
+              className="overflow-hidden shadow-elegant hover-scale animate-fade-in transition-elegant group border-border/50"
+              style={{animationDelay: `${index * 0.2}s`}}
+            >
               <div className="relative">
                 <img
                   src={room.image}
                   alt={room.name}
-                  className="w-full h-64 object-cover group-hover:scale-105 transition-elegant"
+                  className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
                 />
+                <div className="absolute inset-0 bg-gradient-overlay opacity-0 group-hover:opacity-30 transition-opacity duration-300" />
+                <div className="absolute bottom-4 left-4 right-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <p className="text-sm">{room.description}</p>
+                </div>
                 <div className="absolute top-4 right-4">
-                  <Badge className="bg-primary text-primary-foreground">
+                  <Badge className="bg-primary text-primary-foreground hover-scale">
                     {room.size}
                   </Badge>
                 </div>
@@ -102,26 +114,33 @@ export const RoomsSection = () => {
                 </div>
 
                 <div className="flex gap-3">
-                  <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground">
+                  <Button 
+                    onClick={() => scrollToSection('reservation')}
+                    className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                  >
                     Reservar Agora
                   </Button>
-                  <Button variant="outline" className="flex-1">
-                    Ver Detalhes
-                  </Button>
+                  <Link to="/quartos" className="flex-1">
+                    <Button variant="outline" className="w-full hover-scale">
+                      Ver Detalhes
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <div className="text-center mt-12">
-          <Button 
-            size="lg" 
-            variant="outline"
-            className="shadow-elegant hover:shadow-hover transition-bounce"
-          >
-            Ver Todos os Quartos
-          </Button>
+        <div className="text-center mt-12 animate-fade-in" style={{animationDelay: '0.6s'}}>
+          <Link to="/quartos">
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="shadow-elegant hover-scale transition-elegant"
+            >
+              Ver Todos os Quartos
+            </Button>
+          </Link>
         </div>
       </div>
     </section>

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
+import { useScrollTo } from '@/hooks/useScrollTo';
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { scrollToSection } = useScrollTo();
 
   return (
     <nav className="fixed top-0 w-full z-50 bg-card/95 backdrop-blur-lg shadow-elegant transition-elegant">
@@ -38,7 +40,11 @@ export const Navbar = () => {
               <User className="w-4 h-4 mr-2" />
               Entrar
             </Button>
-            <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground">
+            <Button 
+              size="sm" 
+              onClick={() => scrollToSection('reservation')}
+              className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+            >
               <Calendar className="w-4 h-4 mr-2" />
               Reservar
             </Button>
@@ -93,7 +99,14 @@ export const Navbar = () => {
                   <User className="w-4 h-4 mr-2" />
                   Entrar
                 </Button>
-                <Button size="sm" className="w-full bg-primary hover:bg-primary-hover text-primary-foreground">
+                <Button 
+                  size="sm" 
+                  onClick={() => {
+                    scrollToSection('reservation');
+                    setIsMenuOpen(false);
+                  }}
+                  className="w-full bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                >
                   <Calendar className="w-4 h-4 mr-2" />
                   Reservar
                 </Button>

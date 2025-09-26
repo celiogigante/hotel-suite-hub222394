@@ -6,8 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
 
 export const ReservationForm = () => {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     checkIn: '',
     checkOut: '',
@@ -19,16 +22,44 @@ export const ReservationForm = () => {
     requests: ''
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Reservation data:', formData);
-    // Aqui integrará com o backend
+    setIsSubmitting(true);
+    
+    // Simular envio
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      toast({
+        title: "Reserva enviada com sucesso!",
+        description: "Nossa equipe entrará em contato em breve para confirmar os detalhes.",
+      });
+      
+      // Limpar formulário
+      setFormData({
+        checkIn: '',
+        checkOut: '',
+        guests: '',
+        roomType: '',
+        name: '',
+        email: '',
+        phone: '',
+        requests: ''
+      });
+    } catch (error) {
+      toast({
+        title: "Erro ao enviar reserva",
+        description: "Tente novamente em alguns instantes.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8">
+    <section id="reservation" className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30 scroll-mt-16">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
+        <div className="text-center mb-12 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             Faça Sua <span className="text-gradient">Reserva</span>
           </h2>
@@ -37,7 +68,7 @@ export const ReservationForm = () => {
           </p>
         </div>
 
-        <Card className="shadow-elegant">
+        <Card className="shadow-elegant animate-scale-in border-border/50">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Calendar className="w-6 h-6 text-primary" />
@@ -184,10 +215,20 @@ export const ReservationForm = () => {
               <Button 
                 type="submit" 
                 size="lg" 
-                className="w-full bg-primary hover:bg-primary-hover text-primary-foreground shadow-gold transition-bounce"
+                disabled={isSubmitting}
+                className="w-full bg-primary hover:bg-primary-hover text-primary-foreground shadow-elegant hover-scale disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <CreditCard className="w-5 h-5 mr-2" />
-                Confirmar Reserva
+                {isSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                    Processando...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5" />
+                    Confirmar Reserva
+                  </div>
+                )}
               </Button>
             </form>
           </CardContent>

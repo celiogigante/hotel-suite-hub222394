@@ -1,12 +1,29 @@
-import { Calendar, MapPin, Star } from 'lucide-react';
+import { Calendar, MapPin, Star, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import hotelHero from '@/assets/hotel-hero.jpg';
 
 export const HeroSection = () => {
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToReservation = () => {
+    const element = document.getElementById('reservation');
+    element?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Background Image */}
-      <div className="absolute inset-0">
+    <section className="relative h-screen flex items-center justify-center overflow-hidden">
+      {/* Background Image with Parallax */}
+      <div 
+        className="absolute inset-0 transition-transform duration-300"
+        style={{ transform: `translateY(${scrollY * 0.5}px)` }}
+      >
         <img
           src={hotelHero}
           alt="Hotel Luxury"
@@ -51,7 +68,8 @@ export const HeroSection = () => {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button 
             size="lg" 
-            className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-gold transition-bounce"
+            onClick={scrollToReservation}
+            className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-gold transition-bounce hover-scale"
           >
             <Calendar className="w-5 h-5 mr-2" />
             Reservar Agora
@@ -68,8 +86,9 @@ export const HeroSection = () => {
 
       {/* Scroll Indicator */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-        <div className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center">
-          <div className="w-1 h-3 bg-white/50 rounded-full mt-2"></div>
+        <div className="flex flex-col items-center gap-2 text-white/80">
+          <span className="text-sm">Role para baixo</span>
+          <ChevronDown className="w-5 h-5" />
         </div>
       </div>
     </section>
