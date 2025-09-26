@@ -185,6 +185,16 @@ const Admin = () => {
       };
     });
     setIntegrations(rows);
+
+    // Popular campos do formulário dev a partir das integrações
+    const ik = byProvider.get('imagekit');
+    if (ik?.config) {
+      try {
+        setImagekitPub(ik.config.public_key || '');
+        setImagekitUrlEndpoint(ik.config.url_endpoint || '');
+        setImagekitAuthEndpoint(ik.config.auth_endpoint || '');
+      } catch {}
+    }
   };
 
   const handleSendReset = async (e: React.FormEvent) => {
@@ -295,10 +305,34 @@ const Admin = () => {
     refreshGallery();
   };
 
-  const saveSettings = () => {
+  const saveSettings = async () => {
     const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint };
     localStorage.setItem('admin_settings', JSON.stringify(data));
-    toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
+
+    // Persistir no Supabase em integration_settings (apenas configs públicas)
+    if (hotelId) {
+      try {
+        const payload: any = {
+          hotel_id: hotelId,
+          provider: 'imagekit',
+          is_enabled: !!(imagekitPub && imagekitUrlEndpoint && imagekitAuthEndpoint),
+          secret_ref: imagekitPriv ? 'IMAGEKIT_PRIVATE_KEY' : null,
+          config: {
+            public_key: imagekitPub || null,
+            url_endpoint: imagekitUrlEndpoint || null,
+            auth_endpoint: imagekitAuthEndpoint || null,
+          },
+        };
+        const { error } = await supabase.from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+        if (error) throw error;
+        toast({ title: 'Config salva', description: 'ImageKit atualizado no Supabase.' });
+        await loadIntegrations(hotelId);
+      } catch (err: any) {
+        toast({ title: 'Falha ao salvar no Supabase', description: err.message, variant: 'destructive' });
+      }
+    } else {
+      toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
+    }
   };
 
   const clearSettings = () => {
