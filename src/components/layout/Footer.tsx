@@ -10,7 +10,7 @@ export const Footer = () => {
           <div>
             <div className="flex items-center space-x-2 mb-6">
               <div className="w-8 h-8 bg-primary rounded-md"></div>
-              <span className="text-xl font-bold">Hotel Reservas</span>
+              <span className="text-xl font-bold">Hotel Brasil</span>
             </div>
             <p className="text-secondary-foreground/80 mb-6">
               Sua experiência de luxo e conforto começa aqui. 
@@ -115,7 +115,7 @@ export const Footer = () => {
               <div className="flex items-center space-x-3">
                 <Mail className="w-5 h-5 text-primary" />
                 <p className="text-secondary-foreground/80">
-                  contato@hotelreservas.com.br
+                  contato@hotelbrasil.com.br
                 </p>
               </div>
             </div>
@@ -128,7 +128,7 @@ export const Footer = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-secondary-foreground/60 text-sm">
-              © 2024 Hotel Reservas. Todos os direitos reservados.
+              © 2024 Hotel Brasil. Todos os direitos reservados.
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="#" className="text-secondary-foreground/60 hover:text-primary text-sm transition-elegant">
