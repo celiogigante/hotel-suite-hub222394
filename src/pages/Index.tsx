@@ -15,6 +15,7 @@ const Index = () => {
         <section id="reservation">
           <ReservationForm />
         </section>
+        <GallerySection />
       </main>
       <Footer />
     </div>
