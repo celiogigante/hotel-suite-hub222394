@@ -1,0 +1,2 @@
+[functions.imagekit-list]
+verify_jwt = false
