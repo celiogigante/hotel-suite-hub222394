@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
+import { defaultIntegrations } from '@/config/integrations';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
