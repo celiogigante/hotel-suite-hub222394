@@ -9,8 +9,8 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <div className="w-8 h-8 bg-primary rounded-md"></div>
-              <span className="text-xl font-bold">Hotel Brasil</span>
+              <img src={require('@/assets/logo.svg').default ?? require('@/assets/logo.svg')} alt="Hotel Brasil" className="h-8 w-auto" />
+              <span className="sr-only">Hotel Brasil</span>
             </div>
             <p className="text-secondary-foreground/80 mb-6">
               Sua experiência de luxo e conforto começa aqui. 

@@ -36,8 +36,8 @@ export const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-hero rounded-md"></div>
-            <span className="text-xl font-bold text-gradient">Hotel Brasil</span>
+            <img src={require('@/assets/logo.svg').default ?? require('@/assets/logo.svg')} alt="Hotel Brasil" className="h-8 w-auto" />
+            <span className="sr-only">Hotel Brasil</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -53,6 +53,9 @@ export const Navbar = () => {
             </Link>
             <Link to="/contato" className="text-foreground hover:text-primary transition-elegant">
               Contato
+            </Link>
+            <Link to="/galeria" className="text-foreground hover:text-primary transition-elegant">
+              Galeria
             </Link>
             {isAdmin && (
               <Link to="/admin" className="text-foreground hover:text-primary transition-elegant">
