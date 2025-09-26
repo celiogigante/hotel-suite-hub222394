@@ -15,6 +15,17 @@ export const GallerySection = () => {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
+
+      // Try to read recent ImageKit uploads stored by Admin
+      let ik: Item[] = [];
+      try {
+        const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+        if (Array.isArray(recent)) {
+          ik = recent.map((r: any) => ({ name: r.name, url: r.url }));
+        }
+      } catch {}
+
+      // Also fetch from Supabase bucket as fallback/extra
       const { data, error } = await supabase.storage
         .from('gallery')
         .list('', { limit: 24, sortBy: { column: 'name', order: 'desc' } });
@@ -28,7 +39,7 @@ export const GallerySection = () => {
             }))
         : [];
 
-      setItems(supa);
+      setItems([...ik, ...supa]);
       setLoading(false);
     };
 
