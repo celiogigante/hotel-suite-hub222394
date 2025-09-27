@@ -6,6 +6,8 @@ export type GalleryIndexItem = {
   filters: string[];
   in_gallery?: boolean;
   order?: number | null;
+  description?: string | null;
+  show_description?: boolean;
 };
 
 export type GalleryIndex = {
