@@ -569,6 +569,20 @@ const Admin = () => {
     }
   };
 
+  const visibleGallery = (() => {
+    const q = search.trim().toLowerCase();
+    const rows = gallery.map((g) => {
+      const key = buildItemKey(g.provider, g.name, g.url);
+      const meta = gIndex.items[key] || { url: g.url, thumbnail: null, filters: [] };
+      return { item: g, meta, key };
+    });
+    return rows.filter((r) => {
+      const match = q ? (r.item.name.toLowerCase().includes(q) || r.item.url.toLowerCase().includes(q)) : true;
+      const tagOk = onlyTagged ? (r.meta.filters && r.meta.filters.length > 0) : true;
+      return match && tagOk;
+    });
+  })();
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
