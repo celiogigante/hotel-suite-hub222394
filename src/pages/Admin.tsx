@@ -365,6 +365,15 @@ const Admin = () => {
       return;
     }
     toast({ title: 'Excluída', description: item.name });
+    try {
+      const key = buildItemKey('supabase', item.name, item.url);
+      const next = { ...gIndex } as GalleryIndex;
+      if (next.items[key]) {
+        delete next.items[key];
+        await saveGalleryIndex(next);
+        setGIndex(next);
+      }
+    } catch {}
     refreshGallery();
   };
 
@@ -454,7 +463,7 @@ const Admin = () => {
         try {
           config = row.configJson ? JSON.parse(row.configJson) : {};
         } catch (e: any) {
-          throw new Error(`Config inv��lida em ${row.provider}: ${e.message}`);
+          throw new Error(`Config inválida em ${row.provider}: ${e.message}`);
         }
         const payload: any = {
           hotel_id: hotelId,
