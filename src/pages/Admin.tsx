@@ -424,32 +424,47 @@ const Admin = () => {
     try {
       if (item.provider === 'imagekit') {
         // Resolve delete endpoint from settings/auth endpoint
-        let endpoint = '';
+        const candidates: string[] = [];
         try {
           let base = imagekitAuthEndpoint || '';
           if (!base) {
             const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
             base = settings?.imagekitAuthEndpoint || '';
           }
-          if (!base) base = defaultIntegrations.imagekit.authEndpoint || '';
-          endpoint = base.replace('imagekit-auth', 'imagekit-delete');
-          if (endpoint.includes('.functions.supabase.co/') && !endpoint.includes('/functions/v1/')) {
-            const [left, right] = endpoint.split('.functions.supabase.co/');
-            endpoint = `${left}.functions.supabase.co/functions/v1/${right}`;
+          if (base) {
+            candidates.push(base.replace('imagekit-auth', 'imagekit-delete'));
+            if (base.includes('.functions.supabase.co/') && !base.includes('/functions/v1/')) {
+              const [left, right] = base.split('.functions.supabase.co/');
+              candidates.push(`${left}.functions.supabase.co/functions/v1/${right}`.replace('imagekit-auth', 'imagekit-delete'));
+            }
           }
         } catch {}
-        if (!endpoint) {
-          toast({ title: 'Endpoint indisponível', description: 'Configure IMAGEKIT_AUTH_ENDPOINT para habilitar exclusão.', variant: 'destructive' });
-          return;
+        try {
+          const def = defaultIntegrations.imagekit.authEndpoint || '';
+          if (def) {
+            candidates.push(def.replace('imagekit-auth', 'imagekit-delete'));
+          }
+        } catch {}
+        // Fallback to current project's functions domain
+        try {
+          const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+          candidates.push(`${fnBase}/functions/v1/imagekit-delete`);
+        } catch {}
+        const tried: string[] = [];
+        let ok = false;
+        for (const endpoint of candidates.filter(Boolean)) {
+          tried.push(endpoint);
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: item.url, name: item.name, folder: '/gallery' }),
+            });
+            if (res.ok) { ok = true; break; }
+          } catch {}
         }
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: item.url, name: item.name, folder: '/gallery' }),
-        });
-        if (!res.ok) {
-          const txt = await res.text().catch(() => '');
-          throw new Error(`Falha ao excluir no ImageKit: ${res.status} ${txt}`);
+        if (!ok) {
+          throw new Error(`Falha ao excluir no ImageKit (endpoints tentados: ${tried.join(', ')})`);
         }
         toast({ title: 'Excluída (ImageKit)', description: item.name });
         // Remove do índice, se existir
@@ -757,7 +772,7 @@ const Admin = () => {
                       <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-brasil" />
                     </div>
                     <div>
-                      <Label>Dom��nio</Label>
+                      <Label>Domínio</Label>
                       <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotel.com.br" />
                     </div>
                     <Button type="submit" disabled={!hotelId || savingHotel}>{savingHotel ? 'Salvando...' : 'Salvar'}</Button>
@@ -858,7 +873,7 @@ const Admin = () => {
                     </div>
                     <div className="ml-auto flex items-center gap-2 text-sm">
                       <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar sele��ão</Button>
                     </div>
                   </div>
 
