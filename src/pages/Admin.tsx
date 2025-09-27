@@ -14,6 +14,7 @@ import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -77,6 +78,10 @@ const Admin = () => {
   const [onlyTagged, setOnlyTagged] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [bulkTag, setBulkTag] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editDesc, setEditDesc] = useState('');
+  const [editShow, setEditShow] = useState(false);
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -869,11 +874,27 @@ const Admin = () => {
                           </div>
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span className="truncate" title={g.name}>{g.name}</span>
-                            {g.provider === 'supabase' ? (
-                              <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
-                            ) : (
-                              <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
-                            )}
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  const k = key;
+                                  const cur = (gIndex.items[k] as any) || { url: g.url, filters: [] };
+                                  setEditKey(k);
+                                  setEditDesc(cur.description || '');
+                                  setEditShow(!!cur.show_description);
+                                  setEditOpen(true);
+                                }}
+                              >
+                                Editar
+                              </Button>
+                              {g.provider === 'supabase' ? (
+                                <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
+                              ) : (
+                                <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
+                              )}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2 text-xs">
                             <Switch
@@ -913,6 +934,37 @@ const Admin = () => {
                   )}
                 </CardContent>
               </Card>
+
+              <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Editar imagem</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Descrição</Label>
+                      <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="Texto descritivo da foto" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Switch checked={editShow} onCheckedChange={(v) => setEditShow(!!v)} />
+                      <Label>Mostrar descrição no site</Label>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+                    <Button onClick={() => {
+                      if (!editKey) { setEditOpen(false); return; }
+                      const key = editKey;
+                      setGIndex((prev) => {
+                        const cur = prev.items[key] || { url: findUrlByKey(key), filters: [] };
+                        const updated = { ...cur, description: editDesc.trim() || null, show_description: !!editShow };
+                        return { ...prev, items: { ...prev.items, [key]: updated } } as GalleryIndex;
+                      });
+                      setEditOpen(false);
+                    }}>Aplicar</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
 
               <Card>
                 <CardHeader>
