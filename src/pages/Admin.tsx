@@ -73,6 +73,10 @@ const Admin = () => {
   const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
   const [savingIndex, setSavingIndex] = useState(false);
   const [newFilter, setNewFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [onlyTagged, setOnlyTagged] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [bulkTag, setBulkTag] = useState('');
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
