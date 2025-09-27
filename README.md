@@ -4,6 +4,8 @@
 
 **URL**: https://lovable.dev/projects/3e289307-c12a-4588-a3e7-8d48e7cb3ed3
 
+---
+
 ## How can I edit this code?
 
 There are several ways of editing your application.
@@ -59,58 +61,132 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/3e289307-c12a-4588-a3e7-8d48e7cb3ed3) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Supabase (database + auth + edge functions)
+- ImageKit (image hosting)
 
 ---
 
-# Plano de Ação do Projeto — Hotel com Reservas e Admin
+# Project Status & System Overview
 
-Status 27/09/2025
+Última atualização: 2025-09-27
 
-- [x] Base do app (Vite/React/Tailwind/shadcn)
-- [x] Auth Supabase (login/registro/conta) + rotas protegidas
-- [x] Edge Functions Supabase (imagekit-auth, imagekit-delete, imagekit-list público) com IMAGEKIT_PRIVATE_KEY
-- [x] Galeria: seção na Home abaixo de Reservas consumindo apenas ImageKit via /imagekit-list; página /galeria mantém fallback até migrarmos
-- [x] Esquema Supabase completo (multi-hotel, RLS, integrações, pagamentos modelados)
-- [x] Painel Admin: Hotel (dados básicos e branding via hotel_settings), Integrações (integration_settings com enable/config/secret_ref), Galeria
-- [x] Reservas persistentes (form + gravação + itens) e cálculo de preço (base + regras sazonais)
-- [ ] Fluxo de confirmação/cancelamento (admin/cliente) e notificações Resend
-- [ ] Pagamentos Mercado Pago: checkout + webhooks + reconciliação
-- [ ] Painel do cliente (minhas reservas, pagamentos, cancelamento)
-- [ ] Administração de tipos de quarto/estoque/preço e sazonalidade (CRUD no Admin)
-- [ ] Branding dinâmico (Navbar/Favicon/cores aplicadas no site)
-- [ ] Observabilidade (Sentry), políticas adicionais, envs seguros e deploy
+Principais mudanças feitas recentemente
 
-## Como funciona o sistema de reservas
+- [x] RoomsSection convertido para CARROSSEL (Embla) na Home
+- [x] Editor Admin para "Nossos Quartos" criado em `/admin/quartos` (CRUD completo)
+- [x] Integração de imagem reutiliza o mesmo fluxo da Galeria/Hero (ImageKit): list/auth/delete edge functions
+- [x] Upload integrado ao ImageKit dentro do editor; permite escolher imagens existentes na Galeria
+- [x] Supabase: tabela `public.home_room_cards` criada; RLS aplicada; registros de mock inseridos
+- [x] Seed script adicionado: `scripts/seed-rooms.mjs` (usa SUPABASE_SERVICE_ROLE)
+- [x] SUPABASE_SERVICE_ROLE variável de ambiente configurada no ambiente dev (dev server)
+- [x] AdminRoute/ProtectedRoute integradas ao painel
 
-- Formulário em Home (ReservationForm) carrega dinamicamente os tipos de quarto publicados/ativos do hotel atual.
-- O hotel atual é detectado automaticamente (primeiro hotel ativo) via hook src/hooks/useHotel.ts e cache local.
-- Ao enviar:
-  - Valida datas e campos.
-  - Calcula preço: pega base_price do room_type e aplica pricing_rules ativas que coincidam com o período e dia da semana (regras específicas do tipo têm precedência). Gera reservation_items por noite com nightly_rate.
-  - Cria/recupera customer por hotel_id + email.
-  - Insere reservations (status pending, currency BRL, total_amount) e reservation_items.
-- Erros são exibidos via toast; rollback simples evita reservas órfãs se falhar a inserção dos itens.
+Recursos implementados (detalhes)
 
-## Pré-requisitos e notas de segurança
+- Home
+  - HeroSection: banner e CTAs
+  - RoomsSection: agora um carrossel responsivo que consome `home_room_cards` publicados do Supabase;
+    quando não há registros, usa fallback estático.
+  - GallerySection: continua consumindo ImageKit / Supabase storage com fallback.
 
-- Para ambiente de produção, use chaves e segredos somente no backend. No Admin > Configurações (dev), existem campos para testes locais.
-- Políticas RLS devem permitir criar reservas/itens para usuários públicos (ou autenticados), vinculando por hotel_id. Ajuste no Supabase se necessário.
+- Admin
+  - /admin/quartos: criar, editar, excluir, publicar/rascunho, ordenar cards;
+  - Editor permite inserir URL de imagem manualmente, escolher da Galeria ImageKit ou enviar novos arquivos para ImageKit (usa `/imagekit-auth` e upload para ImageKit);
+  - Editor salva `amenities` e `features` como arrays, além de `price`, `size`, `guests`, `sort_order`.
 
-## Próximos passos
+- Supabase Edge Functions (existentes)
+  - `/imagekit-auth` - gera assinatura para upload ImageKit
+  - `/imagekit-list` - lista arquivos em /gallery no ImageKit
+  - `/imagekit-delete` - deleta arquivo no ImageKit
 
-1) Painel Admin: CRUD de room_types/rooms/pricing_rules, confirmação/cancelamento de reservas.
-2) E-mails (Resend) no criar/confirmar/cancelar.
-3) Mercado Pago: checkout e webhooks (Edge/Netlify) e conciliação em payments.
-4) Observabilidade (Sentry) e deploy/hosts (Netlify/Vercel).
+- Banco de dados
+  - Tabela: `public.home_room_cards` com campos: id, created_at, updated_at, name, price, image_url, description, size, guests, amenities (text[]), features (text[]), published, sort_order
+  - RLS: leitura pública, escrita limitada a tokens de role=admin (service_role ou JWT com role admin)
+
+---
+
+## Commands & Scripts
+
+- Dev server
+  - npm run dev
+- Build
+  - npm run build
+- Seed (local) — exige SUPABASE_SERVICE_ROLE em ambiente local (NUNCA compartilhe a chave em público):
+
+```sh
+# Unix / macOS
+SUPABASE_SERVICE_ROLE="<YOUR_SERVICE_ROLE>" node scripts/seed-rooms.mjs
+
+# Windows (PowerShell)
+$env:SUPABASE_SERVICE_ROLE='<YOUR_SERVICE_ROLE>'; node scripts/seed-rooms.mjs
+```
+
+- SQL (execute na SQL Editor se preferir):
+
+```sql
+-- cria tabela (se ainda não existir)
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+CREATE TABLE IF NOT EXISTS public.home_room_cards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  name text NOT NULL,
+  price numeric(10,2) NOT NULL DEFAULT 0,
+  image_url text NOT NULL,
+  description text DEFAULT '',
+  size text,
+  guests int,
+  amenities text[] DEFAULT '{}',
+  features text[] DEFAULT '{}',
+  published boolean NOT NULL DEFAULT true,
+  sort_order int
+);
+
+-- trigger updated_at
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END; $$;
+
+DROP TRIGGER IF EXISTS trg_home_room_cards_updated_at ON public.home_room_cards;
+CREATE TRIGGER trg_home_room_cards_updated_at
+BEFORE UPDATE ON public.home_room_cards
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.home_room_cards ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY home_room_cards_select_public ON public.home_room_cards FOR SELECT USING (true);
+
+CREATE POLICY home_room_cards_write_admin ON public.home_room_cards FOR ALL
+USING ((auth.jwt()->>'role') = 'admin')
+WITH CHECK ((auth.jwt()->>'role') = 'admin');
+```
+
+---
+
+## How to use the Editor (quick)
+
+1. Login as admin (use an account flagged as admin). If you need admin access, ask the project owner to add your user in Supabase with role 'admin' or provide the service_role for dev tasks.
+2. Go to /admin/quartos
+3. Click "Novo Card" or "Editar" on an existing card.
+4. Use "Escolher da Galeria" to pick an existing ImageKit image or use the Upload control to send new images to ImageKit.
+5. Fill fields (Nome, Preço, URL da Imagem, Descrição, Amenities/Features separated by vírgula), marque Publicado e Salvar.
+
+---
+
+## Notes & Next Steps
+
+- Uploads currently go to ImageKit (configured at `src/config/integrations.ts`) via the Supabase Edge Functions in `supabase/functions/`.
+- We can add optional sync to Supabase Storage (if you prefer storing/cropping images there) and automatic thumbnail generation.
+- Next priority tasks:
+  1. CRUD de types/stock/pricing rules no Admin
+  2. Fluxo de confirmação/cancelamento de reservas e notificações (Resend)
+  3. Pagamentos Mercado Pago: integração e conciliador
+  4. Observability (Sentry) e produção hardening
+
+---
+
+If you want, I can now update this document with screenshots or a step-by-step admin guide (with images). Tell me what additional details you'd like to include.
