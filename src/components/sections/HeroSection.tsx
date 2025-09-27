@@ -1,17 +1,8 @@
 import { Calendar, MapPin, Star, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useEffect, useState } from 'react';
 import hotelHero from '@/assets/hotel-hero.jpg';
 
 export const HeroSection = () => {
-  const [scrollY, setScrollY] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   const scrollToReservation = () => {
     const element = document.getElementById('reservation');
     element?.scrollIntoView({ behavior: 'smooth' });
@@ -19,17 +10,12 @@ export const HeroSection = () => {
 
   return (
     <section className="relative h-screen flex items-center justify-center overflow-hidden">
-      {/* Background Image with Parallax */}
-      <div 
-        className="absolute inset-0 transition-transform duration-300"
-        style={{ transform: `translateY(${scrollY * 0.5}px)` }}
+      {/* Fixed Background Image */}
+      <div
+        className="absolute inset-0 bg-center bg-cover bg-no-repeat bg-fixed"
+        style={{ backgroundImage: `url(${hotelHero})` }}
       >
-        <img
-          src={hotelHero}
-          alt="Hotel Luxury"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-overlay"></div>
+        <div className="absolute inset-0 bg-gradient-overlay" />
       </div>
 
       {/* Content */}
@@ -49,7 +35,7 @@ export const HeroSection = () => {
         </h1>
 
         <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto">
-          Desfrute do máximo em luxo e conforto. Quartos elegantes, serviço excepcional 
+          Desfrute do máximo em luxo e conforto. Quartos elegantes, serviço excepcional
           e localização privilegiada para suas férias perfeitas.
         </p>
 
@@ -66,17 +52,17 @@ export const HeroSection = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button 
-            size="lg" 
+          <Button
+            size="lg"
             onClick={scrollToReservation}
             className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-gold transition-bounce hover-scale"
           >
             <Calendar className="w-5 h-5 mr-2" />
             Reservar Agora
           </Button>
-          <Button 
-            size="lg" 
-            variant="outline" 
+          <Button
+            size="lg"
+            variant="outline"
             className="border-white/30 text-white hover:bg-white/10 transition-bounce"
           >
             Ver Quartos
@@ -85,7 +71,7 @@ export const HeroSection = () => {
       </div>
 
       {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
         <div className="flex flex-col items-center gap-2 text-white/80">
           <span className="text-sm">Role para baixo</span>
           <ChevronDown className="w-5 h-5" />
