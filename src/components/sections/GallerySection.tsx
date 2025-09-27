@@ -18,7 +18,7 @@ export const GallerySection = () => {
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
-      // Only use ImageKit when explicitly configured via env or admin settings
+      // Prefer explicit config, but keep working defaults
       let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
       if (!listEndpoint) {
         try {
@@ -28,11 +28,11 @@ export const GallerySection = () => {
           }
         } catch {}
       }
-      if (!listEndpoint) return null;
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
-        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+        const url = `${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`;
+        const res = await fetch(url);
         if (!res.ok) {
-          // tentar fallback /functions/v1
           if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
             const [left, right] = listEndpoint.split('.functions.supabase.co/');
             const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
