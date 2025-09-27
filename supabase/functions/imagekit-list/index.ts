@@ -23,7 +23,7 @@ serve(async (req) => {
   const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit") || 50)));
   const skip = Math.max(0, Number(url.searchParams.get("skip") || 0));
 
-  const endpoint = `https://api.imagekit.io/v1/files?path=${encodeURIComponent(folder)}&limit=${limit}&skip=${skip}&sort=DESC`;
+  const endpoint = `https://api.imagekit.io/v1/files?path=${encodeURIComponent(folder)}&limit=${limit}&skip=${skip}`;
   const basic = btoa(`${privateKey}:`);
   const r = await fetch(endpoint, { headers: { Authorization: `Basic ${basic}` } });
   if (!r.ok) {

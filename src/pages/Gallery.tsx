@@ -7,6 +7,8 @@ import { defaultIntegrations } from '@/config/integrations';
 
 const Gallery = () => {
   const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>('');
 
   const listFromImageKit = async (): Promise<Item[] | null> => {
     let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
@@ -56,25 +58,48 @@ const Gallery = () => {
   };
 
   const load = async () => {
-    const ik = await listFromImageKit();
-    if (ik && ik.length) {
-      setItems(ik);
-      return;
-    }
-    const sb = await listFromSupabase();
-    // Optionally merge local recent IK
+    setLoading(true);
+    setError('');
     try {
-      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
-      if (Array.isArray(recent)) {
-        const merged = [...recent, ...sb].reduce((acc: Item[], it: any) => {
-          if (!acc.find((a) => a.name === it.name && a.url === it.url)) acc.push(it);
-          return acc;
-        }, []);
-        setItems(merged);
+      console.log('🖼️ Carregando galeria...');
+      
+      const ik = await listFromImageKit();
+      console.log('📸 ImageKit response:', ik);
+      
+      if (ik && ik.length) {
+        console.log(`✅ Encontradas ${ik.length} imagens no ImageKit`);
+        setItems(ik);
+        setLoading(false);
         return;
       }
-    } catch {}
-    setItems(sb);
+      
+      console.log('📂 Tentando Supabase Storage...');
+      const sb = await listFromSupabase();
+      console.log('🗄️ Supabase response:', sb);
+      
+      // Optionally merge local recent IK
+      try {
+        const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+        if (Array.isArray(recent) && recent.length > 0) {
+          console.log(`🔄 Merging ${recent.length} imagens do localStorage`);
+          const merged = [...recent, ...sb].reduce((acc: Item[], it: any) => {
+            if (!acc.find((a) => a.name === it.name && a.url === it.url)) acc.push(it);
+            return acc;
+          }, []);
+          setItems(merged);
+          setLoading(false);
+          return;
+        }
+      } catch {}
+      
+      console.log(`📊 Total final: ${sb.length} imagens`);
+      setItems(sb);
+    } catch (err: any) {
+      console.error('❌ Erro ao carregar galeria:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -90,8 +115,28 @@ const Gallery = () => {
             <CardTitle>Fotos</CardTitle>
           </CardHeader>
           <CardContent>
-            {items.length === 0 ? (
-              <p className="text-muted-foreground">Nenhuma imagem pública encontrada. Crie o bucket "gallery" no Supabase Storage e torne-o público.</p>
+            {loading ? (
+              <p className="text-muted-foreground">Carregando imagens...</p>
+            ) : error ? (
+              <div className="space-y-4">
+                <p className="text-red-500">Erro: {error}</p>
+                <button 
+                  onClick={load} 
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : items.length === 0 ? (
+              <div className="space-y-4">
+                <p className="text-muted-foreground">Nenhuma imagem encontrada na galeria.</p>
+                <button 
+                  onClick={load} 
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
+                >
+                  Recarregar galeria
+                </button>
+              </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {items.map((it) => (
