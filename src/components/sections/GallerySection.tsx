@@ -82,14 +82,22 @@ export const GallerySection = () => {
       setLoading(true);
       const idx = await loadGalleryIndex();
       setGIndex(idx);
-      const ik = await listFromImageKit();
-      if (ik && ik.length) {
-        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
+
+      const sb = await listFromSupabase();
+      if (sb && sb.length) {
+        setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
         setLoading(false);
         return;
       }
-      const sb = await listFromSupabase();
-      setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
+
+      const ik = await listFromImageKit();
+      if (ik && ik.length >= 0) {
+        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : (ik || []));
+        setLoading(false);
+        return;
+      }
+
+      setItems([]);
       setLoading(false);
     };
 
