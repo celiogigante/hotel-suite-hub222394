@@ -131,6 +131,10 @@ const Admin = () => {
     // Initial data
     loadHotelContext();
     refreshGallery();
+    (async () => {
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
+    })();
 
     return () => {
       mounted = false;
