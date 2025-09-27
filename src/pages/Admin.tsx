@@ -14,6 +14,7 @@ import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -77,6 +78,10 @@ const Admin = () => {
   const [onlyTagged, setOnlyTagged] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [bulkTag, setBulkTag] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editDesc, setEditDesc] = useState('');
+  const [editShow, setEditShow] = useState(false);
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -88,18 +93,27 @@ const Admin = () => {
   const [imagekitPriv, setImagekitPriv] = useState('');
   const [imagekitUrlEndpoint, setImagekitUrlEndpoint] = useState('');
   const [imagekitAuthEndpoint, setImagekitAuthEndpoint] = useState('');
+  const [imagekitDeleteEndpoint, setImagekitDeleteEndpoint] = useState('');
 
   useEffect(() => {
     // Load current user and role
     let mounted = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.user;
-      setEmail(user?.email || '');
-      const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
-      setRole(isAdmin ? 'admin' : 'user');
-      setResetEmail(user?.email || '');
-    });
+    supabase.auth.getUser()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const user = data.user;
+        setEmail(user?.email || '');
+        const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+        setRole(isAdmin ? 'admin' : 'user');
+        setResetEmail(user?.email || '');
+      })
+      .catch((err: any) => {
+        if (!mounted) return;
+        setEmail('');
+        setRole('user');
+        setResetEmail('');
+        console.warn('Supabase getUser failed', err);
+      });
 
     // Load stored settings (dev convenience) and apply defaults
     try {
@@ -116,6 +130,7 @@ const Admin = () => {
       setImagekitPriv(s.imagekitPriv || '');
       setImagekitUrlEndpoint(s.imagekitUrlEndpoint || defaults.urlEndpoint || '');
       setImagekitAuthEndpoint(s.imagekitAuthEndpoint || defaults.authEndpoint || `${fnBase}/imagekit-auth`);
+      setImagekitDeleteEndpoint(s.imagekitDeleteEndpoint || (s.imagekitAuthEndpoint || defaults.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete'));
 
       // Ensure defaults saved locally for next loads
       localStorage.setItem('admin_settings', JSON.stringify({
@@ -128,6 +143,7 @@ const Admin = () => {
         imagekitPriv: s.imagekitPriv || '',
         imagekitUrlEndpoint: s.imagekitUrlEndpoint || defaultIntegrations.imagekit.urlEndpoint || '',
         imagekitAuthEndpoint: s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`,
+        imagekitDeleteEndpoint: s.imagekitDeleteEndpoint || ((s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete')),
       }));
     } catch {}
 
@@ -408,30 +424,119 @@ const Admin = () => {
   };
 
   const deleteImage = async (item: GalleryItem) => {
-    if (item.provider === 'imagekit') {
-      toast({ title: 'Exclusão não disponível', description: 'Exclusão do ImageKit requer backend (chave privada).', variant: 'destructive' });
-      return;
-    }
-    const { error } = await supabase.storage.from('gallery').remove([item.name]);
-    if (error) {
-      toast({ title: 'Erro ao excluir', description: error.message, variant: 'destructive' });
-      return;
-    }
-    toast({ title: 'Excluída', description: item.name });
     try {
-      const key = buildItemKey('supabase', item.name, item.url);
-      const next = { ...gIndex } as GalleryIndex;
-      if (next.items[key]) {
-        delete next.items[key];
-        await saveGalleryIndex(next);
-        setGIndex(next);
+      if (item.provider === 'imagekit') {
+        // Resolve delete endpoint from settings/auth endpoint
+        const candidates: string[] = [];
+        try {
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          const explicitDel = settings?.imagekitDeleteEndpoint || '';
+          if (explicitDel) candidates.push(explicitDel);
+          let base = imagekitAuthEndpoint || settings?.imagekitAuthEndpoint || '';
+          if (base) {
+            candidates.push(base.replace('imagekit-auth', 'imagekit-delete'));
+            if (base.includes('.functions.supabase.co/') && !base.includes('/functions/v1/')) {
+              const [left, right] = base.split('.functions.supabase.co/');
+              candidates.push(`${left}.functions.supabase.co/functions/v1/${right}`.replace('imagekit-auth', 'imagekit-delete'));
+            }
+          }
+          const listBase = (settings?.imagekitListEndpoint || defaultIntegrations.imagekit.listEndpoint || '').toString();
+          if (listBase.includes('.functions.supabase.co/')) {
+            candidates.push(listBase.replace('imagekit-list', 'imagekit-delete'));
+          }
+        } catch {}
+        try {
+          const def = defaultIntegrations.imagekit.authEndpoint || '';
+          if (def) candidates.push(def.replace('imagekit-auth', 'imagekit-delete'));
+        } catch {}
+        try {
+          const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+          candidates.push(`${fnBase}/functions/v1/imagekit-delete`);
+        } catch {}
+        // 1) Resolver fileId via endpoint de listagem do ImageKit
+        let fileId: string | null = null;
+        try {
+          let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+          if (!listEndpoint) {
+            try {
+              const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+              if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+              if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
+            } catch {}
+          }
+          if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
+          if (listEndpoint) {
+            let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+              const [left, right] = listEndpoint.split('.functions.supabase.co/');
+              const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+              res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            }
+            if (res.ok) {
+              const json = await res.json().catch(() => ({} as any));
+              const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+              const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
+              fileId = match?.fileId || null;
+            }
+          }
+        } catch {}
+        if (!fileId) throw new Error('fileId não encontrado via listagem.');
+        // 2) Obter JWT do Supabase (verify_jwt=true no backend)
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess?.session?.access_token;
+        if (!token) throw new Error('Sessão inválida. Faça login como admin.');
+        // 3) Tentar endpoints de delete com Authorization e fileId
+        const tried: string[] = [];
+        let ok = false;
+        for (const endpoint of candidates.filter(Boolean)) {
+          tried.push(endpoint);
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ fileId }),
+            });
+            if (res.ok) { ok = true; break; }
+          } catch {}
+        }
+        if (!ok) throw new Error(`Falha ao excluir no ImageKit (tentados: ${tried.join(', ')})`);
+        toast({ title: 'Excluída (ImageKit)', description: item.name });
+        // Remove do índice, se existir
+        try {
+          const key = buildItemKey('imagekit', item.name, item.url);
+          const next = { ...gIndex } as GalleryIndex;
+          if (next.items[key]) {
+            delete next.items[key];
+            await saveGalleryIndex(next);
+            setGIndex(next);
+          }
+        } catch {}
+        setGallery((prev) => prev.filter((g) => !(g.provider === 'imagekit' && g.url === item.url)));
+        return;
       }
-    } catch {}
-    refreshGallery();
+      const { error } = await supabase.storage.from('gallery').remove([item.name]);
+      if (error) {
+        toast({ title: 'Erro ao excluir', description: error.message, variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Excluída', description: item.name });
+      try {
+        const key = buildItemKey('supabase', item.name, item.url);
+        const next = { ...gIndex } as GalleryIndex;
+        if (next.items[key]) {
+          delete next.items[key];
+          await saveGalleryIndex(next);
+          setGIndex(next);
+        }
+      } catch {}
+      refreshGallery();
+    } catch (err: any) {
+      toast({ title: 'Erro ao excluir', description: err.message, variant: 'destructive' });
+    }
   };
 
   const saveSettings = async () => {
-    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint };
+    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint, imagekitDeleteEndpoint };
     localStorage.setItem('admin_settings', JSON.stringify(data));
 
     // Persistir no Supabase em integration_settings (apenas configs públicas)
@@ -869,11 +974,23 @@ const Admin = () => {
                           </div>
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span className="truncate" title={g.name}>{g.name}</span>
-                            {g.provider === 'supabase' ? (
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                  const k = key;
+                                  const cur = (gIndex.items[k] as any) || { url: g.url, filters: [] };
+                                  setEditKey(k);
+                                  setEditDesc(cur.description || '');
+                                  setEditShow(!!cur.show_description);
+                                  setEditOpen(true);
+                                }}
+                              >
+                                Editar
+                              </Button>
                               <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
-                            ) : (
-                              <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
-                            )}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2 text-xs">
                             <Switch
@@ -913,6 +1030,37 @@ const Admin = () => {
                   )}
                 </CardContent>
               </Card>
+
+              <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Editar imagem</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Descrição</Label>
+                      <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="Texto descritivo da foto" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Switch checked={editShow} onCheckedChange={(v) => setEditShow(!!v)} />
+                      <Label>Mostrar descrição no site</Label>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+                    <Button onClick={() => {
+                      if (!editKey) { setEditOpen(false); return; }
+                      const key = editKey;
+                      setGIndex((prev) => {
+                        const cur = prev.items[key] || { url: findUrlByKey(key), filters: [] };
+                        const updated = { ...cur, description: editDesc.trim() || null, show_description: !!editShow };
+                        return { ...prev, items: { ...prev.items, [key]: updated } } as GalleryIndex;
+                      });
+                      setEditOpen(false);
+                    }}>Aplicar</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
 
               <Card>
                 <CardHeader>
@@ -1053,7 +1201,11 @@ const Admin = () => {
                   </div>
                   <div>
                     <Label>IMAGEKIT_AUTH_ENDPOINT (backend)</Label>
-                    <Input value={imagekitAuthEndpoint} onChange={(e) => setImagekitAuthEndpoint(e.target.value)} placeholder="/api/imagekit-auth" />
+                    <Input value={imagekitAuthEndpoint} onChange={(e) => setImagekitAuthEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-auth" />
+                  </div>
+                  <div>
+                    <Label>IMAGEKIT_DELETE_ENDPOINT (backend)</Label>
+                    <Input value={imagekitDeleteEndpoint} onChange={(e) => setImagekitDeleteEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-delete" />
                   </div>
                 </div>
                 <div className="flex gap-2">
