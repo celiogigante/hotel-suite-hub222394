@@ -28,7 +28,7 @@ export const GallerySection = () => {
       }
       if (!base) base = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
 
-      // Build candidates toggling /functions/v1 presence
+      // Build candidates: base and (if applicable) its toggled /functions/v1 variant
       const candidates: string[] = [];
       const hasV1 = base.includes('/functions/v1/');
       candidates.push(base);
@@ -39,8 +39,6 @@ export const GallerySection = () => {
           : `${left}.functions.supabase.co/functions/v1/${right}`;
         if (!candidates.includes(toggled)) candidates.push(toggled);
       }
-      if (!candidates.includes('/functions/v1/imagekit-list')) candidates.push('/functions/v1/imagekit-list');
-      if (!candidates.includes('/imagekit-list')) candidates.push('/imagekit-list');
 
       const qs = `?folder=${encodeURIComponent('/gallery')}&limit=24`;
 
