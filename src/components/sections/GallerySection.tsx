@@ -6,12 +6,16 @@ import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
+import { Button } from '@/components/ui/button';
+import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, type GalleryIndex } from '@/lib/galleryIndex';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
 export const GallerySection = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
+  const [gIndex, setGIndex] = useState<GalleryIndex | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
