@@ -13,6 +13,7 @@ import Register from "./pages/Register";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import Gallery from "./pages/Gallery";
+import RoomsAdmin from "./pages/RoomsAdmin";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 
