@@ -9,10 +9,10 @@ export const HeroSection = () => {
   };
 
   return (
-    <section className="relative h-screen flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden">
       {/* Fixed Background Image */}
       <div
-        className="absolute inset-0 bg-center bg-cover bg-no-repeat bg-fixed"
+        className="absolute inset-0 bg-center bg-cover bg-no-repeat md:bg-fixed"
         style={{ backgroundImage: `url(${hotelHero})` }}
       >
         <div className="absolute inset-0 bg-gradient-overlay" />
