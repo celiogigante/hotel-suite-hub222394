@@ -97,14 +97,22 @@ const Admin = () => {
   useEffect(() => {
     // Load current user and role
     let mounted = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!mounted) return;
-      const user = data.user;
-      setEmail(user?.email || '');
-      const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
-      setRole(isAdmin ? 'admin' : 'user');
-      setResetEmail(user?.email || '');
-    });
+    supabase.auth.getUser()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const user = data.user;
+        setEmail(user?.email || '');
+        const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+        setRole(isAdmin ? 'admin' : 'user');
+        setResetEmail(user?.email || '');
+      })
+      .catch((err: any) => {
+        if (!mounted) return;
+        setEmail('');
+        setRole('user');
+        setResetEmail('');
+        console.warn('Supabase getUser failed', err);
+      });
 
     // Load stored settings (dev convenience) and apply defaults
     try {
@@ -749,7 +757,7 @@ const Admin = () => {
                       <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-brasil" />
                     </div>
                     <div>
-                      <Label>Domínio</Label>
+                      <Label>Dom��nio</Label>
                       <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotel.com.br" />
                     </div>
                     <Button type="submit" disabled={!hotelId || savingHotel}>{savingHotel ? 'Salvando...' : 'Salvar'}</Button>
