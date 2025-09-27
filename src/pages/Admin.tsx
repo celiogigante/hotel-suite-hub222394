@@ -744,47 +744,67 @@ const Admin = () => {
                   <CardTitle>Imagens</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {gallery.length === 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Input placeholder="Buscar pelo nome..." value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
+                    <div className="flex items-center gap-2 text-sm">
+                      <Checkbox checked={onlyTagged} onCheckedChange={(v) => setOnlyTagged(!!v)} />
+                      <span>Mostrar apenas etiquetadas</span>
+                    </div>
+                    <div className="ml-auto flex items-center gap-2 text-sm">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Input placeholder="Etiqueta para aplicar/remover" value={bulkTag} onChange={(e) => setBulkTag(e.target.value)} className="max-w-xs" />
+                    <Button size="sm" onClick={() => bulkApplyTag(bulkTag)} disabled={!bulkTag.trim() || selectedKeys.length === 0}>Aplicar aos selecionados</Button>
+                    <Button size="sm" variant="outline" onClick={() => bulkRemoveTag(bulkTag)} disabled={!bulkTag.trim() || selectedKeys.length === 0}>Remover dos selecionados</Button>
+                  </div>
+
+                  {visibleGallery.length === 0 ? (
                     <p className="text-muted-foreground">Nenhuma imagem.</p>
                   ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {gallery.map((g) => {
-                        const key = buildItemKey(g.provider, g.name, g.url);
-                        const meta = gIndex.items[key] || { url: g.url, thumbnail: null, filters: [] };
-                        return (
-                          <div key={`${g.provider}:${g.name}`} className="space-y-2">
+                      {visibleGallery.map(({ item: g, meta, key }) => (
+                        <div key={key} className="space-y-2">
+                          <div className="relative">
                             <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
-                            <div className="flex items-center justify-between text-xs text-muted-foreground">
-                              <span>{g.provider}</span>
-                              {g.provider === 'supabase' ? (
-                                <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
-                              ) : (
-                                <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
-                              )}
+                            <div className="absolute top-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
+                              <Checkbox checked={selectedKeys.includes(key)} onCheckedChange={() => toggleSelect(key)} />
+                              <span className="capitalize">{g.provider}</span>
                             </div>
-                            {gIndex.filters.length > 0 && (
-                              <div className="flex flex-wrap gap-2 pt-1">
-                                {gIndex.filters.map((f) => (
-                                  <label key={f} className="flex items-center gap-1 text-xs">
-                                    <Checkbox
-                                      checked={meta.filters.includes(f)}
-                                      onCheckedChange={() => toggleTag(g, f)}
-                                    />
-                                    <span>{f}</span>
-                                  </label>
-                                ))}
-                              </div>
-                            )}
-                            {meta.filters.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {meta.filters.map((t) => (
-                                  <Badge key={t} variant="secondary">{t}</Badge>
-                                ))}
-                              </div>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span className="truncate" title={g.name}>{g.name}</span>
+                            {g.provider === 'supabase' ? (
+                              <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
+                            ) : (
+                              <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
                             )}
                           </div>
-                        );
-                      })}
+                          {gIndex.filters.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {gIndex.filters.map((f) => (
+                                <label key={f} className="flex items-center gap-1 text-xs">
+                                  <Checkbox
+                                    checked={meta.filters.includes(f)}
+                                    onCheckedChange={() => toggleTag(g, f)}
+                                  />
+                                  <span>{f}</span>
+                                </label>
+                              ))}
+                            </div>
+                          )}
+                          {meta.filters.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {meta.filters.map((t) => (
+                                <Badge key={t} variant="secondary">{t}</Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </CardContent>
