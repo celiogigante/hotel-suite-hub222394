@@ -110,13 +110,13 @@ export const Footer = () => {
               <div className="flex items-center space-x-3">
                 <Phone className="w-5 h-5 text-primary" />
                 <p className="text-secondary-foreground/80">
-                  (21) 3333-4444
+                  (11) 99999-9999
                 </p>
               </div>
               <div className="flex items-center space-x-3">
                 <Mail className="w-5 h-5 text-primary" />
                 <p className="text-secondary-foreground/80">
-                  contato@hotelbrasil.com.br
+                  contato@hotelmodelo.com
                 </p>
               </div>
             </div>
