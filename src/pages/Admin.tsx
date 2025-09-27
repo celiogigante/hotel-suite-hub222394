@@ -490,6 +490,47 @@ const Admin = () => {
     }
   };
 
+  const toWebp = (url: string) => {
+    if (!url) return url;
+    if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}tr=f-webp,q-90`;
+    }
+    return url;
+  };
+
+  const applyHeroFromUrl = (url: string) => {
+    const transformed = toWebp(url);
+    try {
+      const raw = localStorage.getItem('admin_settings');
+      const s = raw ? JSON.parse(raw) : {};
+      s.heroImageOriginalUrl = url;
+      s.heroImageUrl = transformed;
+      localStorage.setItem('admin_settings', JSON.stringify(s));
+    } catch {
+      localStorage.setItem('admin_settings', JSON.stringify({ heroImageOriginalUrl: url, heroImageUrl: transformed }));
+    }
+    setHeroPreview(transformed);
+    toast({ title: 'Hero atualizado', description: 'Imagem aplicada (WebP qualidade alta).' });
+    setShowHeroPicker(false);
+  };
+
+  const handleHeroUploadInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fl = e.target.files;
+    if (!fl || fl.length === 0) return;
+    try {
+      await uploadToImageKit(fl);
+      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+      if (Array.isArray(recent) && recent[0]?.url) {
+        applyHeroFromUrl(recent[0].url);
+      }
+    } catch (err: any) {
+      toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const deleteImage = async (item: GalleryItem) => {
     try {
       if (item.provider === 'imagekit') {
