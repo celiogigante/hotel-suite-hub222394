@@ -816,13 +816,55 @@ const Admin = () => {
                     <p className="text-muted-foreground">Nenhuma imagem.</p>
                   ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {visibleGallery.map(({ item: g, meta, key }) => (
-                        <div key={key} className="space-y-2">
+                      {visibleGallery
+                        .slice()
+                        .sort((a, b) => {
+                          const oa = (gIndex.items[a.key]?.order ?? Number.MAX_SAFE_INTEGER) as number;
+                          const ob = (gIndex.items[b.key]?.order ?? Number.MAX_SAFE_INTEGER) as number;
+                          if (oa !== ob) return oa - ob;
+                          return a.item.url.localeCompare(b.item.url);
+                        })
+                        .map(({ item: g, meta, key }) => (
+                        <div
+                          key={key}
+                          className="space-y-2"
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', key);
+                            e.currentTarget.classList.add('opacity-50');
+                          }}
+                          onDragEnd={(e) => e.currentTarget.classList.remove('opacity-50')}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const from = e.dataTransfer.getData('text/plain');
+                            if (!from || from === key) return;
+                            const keys = visibleGallery.map((v) => v.key);
+                            const fromIdx = keys.indexOf(from);
+                            const toIdx = keys.indexOf(key);
+                            if (fromIdx === -1 || toIdx === -1) return;
+                            const reordered = [...keys];
+                            const [moved] = reordered.splice(fromIdx, 1);
+                            reordered.splice(toIdx, 0, moved);
+                            // update orders sequentially
+                            setGIndex((prev) => {
+                              const next = { ...prev, items: { ...prev.items } } as GalleryIndex;
+                              reordered.forEach((k, i) => {
+                                const cur = next.items[k] || { url: findUrlByKey(k), filters: [] };
+                                next.items[k] = { ...cur, order: i + 1, in_gallery: cur.in_gallery === false ? false : true };
+                              });
+                              return next;
+                            });
+                          }}
+                        >
                           <div className="relative">
                             <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
                             <div className="absolute top-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
                               <Checkbox checked={selectedKeys.includes(key)} onCheckedChange={() => toggleSelect(key)} />
                               <span className="capitalize">{g.provider}</span>
+                            </div>
+                            <div className="absolute bottom-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
+                              <span>Ordem: {(gIndex.items[key]?.order ?? '-') as any}</span>
                             </div>
                           </div>
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -832,6 +874,18 @@ const Admin = () => {
                             ) : (
                               <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
                             )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs">
+                            <Switch
+                              checked={(gIndex.items[key]?.in_gallery !== false)}
+                              onCheckedChange={(v) => {
+                                setGIndex((prev) => {
+                                  const cur = prev.items[key] || { url: g.url, filters: [] };
+                                  return { ...prev, items: { ...prev.items, [key]: { ...cur, in_gallery: !!v } } } as GalleryIndex;
+                                });
+                              }}
+                            />
+                            <span>Visível na galeria</span>
                           </div>
                           {gIndex.filters.length > 0 && (
                             <div className="flex flex-wrap gap-2 pt-1">
