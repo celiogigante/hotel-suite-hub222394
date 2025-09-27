@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Calendar, MapPin, Star, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import hotelHero from '@/assets/hotel-hero.jpg';
@@ -8,12 +9,29 @@ export const HeroSection = () => {
     element?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const [heroUrl, setHeroUrl] = useState<string>(hotelHero as string);
+  const toWebp = (url: string) => {
+    if (!url) return url;
+    if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}tr=f-webp,q-90`;
+    }
+    return url;
+  };
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+      const url = s.heroImageUrl || (s.heroImageOriginalUrl ? toWebp(s.heroImageOriginalUrl) : '');
+      if (url) setHeroUrl(url);
+    } catch {}
+  }, []);
+
   return (
     <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden">
       {/* Fixed Background Image */}
       <div
         className="absolute inset-0 bg-center bg-cover bg-no-repeat md:bg-fixed"
-        style={{ backgroundImage: `url(${hotelHero})` }}
+        style={{ backgroundImage: `url(${heroUrl})` }}
       >
         <div className="absolute inset-0 bg-gradient-overlay" />
       </div>
