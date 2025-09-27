@@ -76,7 +76,7 @@ Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/c
 
 # Plano de Ação do Projeto — Hotel com Reservas e Admin
 
-Status 26/09/2025
+Status 27/09/2025
 
 - [x] Base do app (Vite/React/Tailwind/shadcn)
 - [x] Auth Supabase (login/registro/conta) + rotas protegidas
@@ -84,24 +84,33 @@ Status 26/09/2025
 - [x] Galeria: seção na Home abaixo de Reservas consumindo apenas ImageKit via /imagekit-list; página /galeria mantém fallback até migrarmos
 - [x] Esquema Supabase completo (multi-hotel, RLS, integrações, pagamentos modelados)
 - [x] Painel Admin: Hotel (dados básicos e branding via hotel_settings), Integrações (integration_settings com enable/config/secret_ref), Galeria
-- [ ] Reservas persistentes (form + gravação + itens) e cálculo de preço
+- [x] Reservas persistentes (form + gravação + itens) e cálculo de preço (base + regras sazonais)
 - [ ] Fluxo de confirmação/cancelamento (admin/cliente) e notificações Resend
-- [ ] Pagamentos Mercado Pago (deixar por último): checkout + webhooks + reconciliação
+- [ ] Pagamentos Mercado Pago: checkout + webhooks + reconciliação
 - [ ] Painel do cliente (minhas reservas, pagamentos, cancelamento)
-- [ ] Administração de tipos de quarto/estoque/preço e sazonalidade
+- [ ] Administração de tipos de quarto/estoque/preço e sazonalidade (CRUD no Admin)
 - [ ] Branding dinâmico (Navbar/Favicon/cores aplicadas no site)
 - [ ] Observabilidade (Sentry), políticas adicionais, envs seguros e deploy
 
-Próximos passos
+## Como funciona o sistema de reservas
 
-1) Conectar Integrações MCP (se necessário): Supabase/Netlify/Resend/ImageKit via [Open MCP popover](#open-mcp-popover)
-2) Implementar gravação da Reserva no Supabase (pages/forms -> reservations + reservation_items)
-3) Painel Admin: CRUD de room_types/rooms/pricing_rules
-4) Notificações por e-mail (Resend) no criar/confirmar/cancelar
-5) Mercado Pago (último): checkout e webhooks no backend (Netlify/Supabase Edge)
+- Formulário em Home (ReservationForm) carrega dinamicamente os tipos de quarto publicados/ativos do hotel atual.
+- O hotel atual é detectado automaticamente (primeiro hotel ativo) via hook src/hooks/useHotel.ts e cache local.
+- Ao enviar:
+  - Valida datas e campos.
+  - Calcula preço: pega base_price do room_type e aplica pricing_rules ativas que coincidam com o período e dia da semana (regras específicas do tipo têm precedência). Gera reservation_items por noite com nightly_rate.
+  - Cria/recupera customer por hotel_id + email.
+  - Insere reservations (status pending, currency BRL, total_amount) e reservation_items.
+- Erros são exibidos via toast; rollback simples evita reservas órfãs se falhar a inserção dos itens.
 
-Notas
+## Pré-requisitos e notas de segurança
 
-- Segredos devem ficar no backend e referenciados por secret_ref em integration_settings.
-- Multi-tenant: escopo por hotel_id. No front, hoje carrega o primeiro hotel ativo.
-- Ao concluir uma etapa, marque acima e atualize a data.
+- Para ambiente de produção, use chaves e segredos somente no backend. No Admin > Configurações (dev), existem campos para testes locais.
+- Políticas RLS devem permitir criar reservas/itens para usuários públicos (ou autenticados), vinculando por hotel_id. Ajuste no Supabase se necessário.
+
+## Próximos passos
+
+1) Painel Admin: CRUD de room_types/rooms/pricing_rules, confirmação/cancelamento de reservas.
+2) E-mails (Resend) no criar/confirmar/cancelar.
+3) Mercado Pago: checkout e webhooks (Edge/Netlify) e conciliação em payments.
+4) Observabilidade (Sentry) e deploy/hosts (Netlify/Vercel).
