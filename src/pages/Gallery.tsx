@@ -11,6 +11,8 @@ const Gallery = () => {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
+  const [gIndex, setGIndex] = useState<GalleryIndex | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
 
   const listFromImageKit = async (): Promise<Item[] | null> => {
     let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
