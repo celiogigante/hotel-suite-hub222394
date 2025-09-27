@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
-import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, sortItemsByOrder, type GalleryIndex } from '@/lib/galleryIndex';
+import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, sortItemsByOrder, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
 
  type Item = { name: string; url: string; thumbnail?: string | null };
 
@@ -147,9 +147,18 @@ const Gallery = () => {
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {visibleItems.map((it) => (
-                  <img key={it.name} src={it.thumbnail || it.url} alt={it.name} className="w-full h-40 object-cover rounded" />
-                ))}
+                {visibleItems.map((it) => {
+                  const meta = gIndex ? findMetaByUrl(gIndex, it.url) : null;
+                  const showDesc = !!(meta && meta.show_description && meta.description);
+                  return (
+                    <div key={it.name} className="space-y-1">
+                      <img src={it.thumbnail || it.url} alt={it.name} className="w-full h-40 object-cover rounded" />
+                      {showDesc && (
+                        <div className="text-xs text-muted-foreground">{meta!.description}</div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </CardContent>
