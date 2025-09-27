@@ -691,21 +691,71 @@ const Admin = () => {
                     <p className="text-muted-foreground">Nenhuma imagem.</p>
                   ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {gallery.map((g) => (
-                        <div key={`${g.provider}:${g.name}`} className="space-y-2">
-                          <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
-                          <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span>{g.provider}</span>
-                            {g.provider === 'supabase' ? (
-                              <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
-                            ) : (
-                              <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
+                      {gallery.map((g) => {
+                        const key = buildItemKey(g.provider, g.name, g.url);
+                        const meta = gIndex.items[key] || { url: g.url, thumbnail: null, filters: [] };
+                        return (
+                          <div key={`${g.provider}:${g.name}`} className="space-y-2">
+                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <span>{g.provider}</span>
+                              {g.provider === 'supabase' ? (
+                                <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
+                              ) : (
+                                <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
+                              )}
+                            </div>
+                            {gIndex.filters.length > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                {gIndex.filters.map((f) => (
+                                  <label key={f} className="flex items-center gap-1 text-xs">
+                                    <Checkbox
+                                      checked={meta.filters.includes(f)}
+                                      onCheckedChange={() => toggleTag(g, f)}
+                                    />
+                                    <span>{f}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            )}
+                            {meta.filters.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {meta.filters.map((t) => (
+                                  <Badge key={t} variant="secondary">{t}</Badge>
+                                ))}
+                              </div>
                             )}
                           </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Filtros da Galeria</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-2">
+                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" />
+                    <Button onClick={addFilter} disabled={!newFilter.trim()}>Adicionar</Button>
+                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar filtros'}</Button>
+                  </div>
+                  {gIndex.filters.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Nenhum filtro cadastrado.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {gIndex.filters.map((f) => (
+                        <div key={f} className="flex items-center gap-2 border rounded px-2 py-1 text-sm">
+                          <span>{f}</span>
+                          <Button variant="ghost" size="sm" onClick={() => removeFilter(f)}>Remover</Button>
                         </div>
                       ))}
                     </div>
                   )}
+                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria pública.</p>
                 </CardContent>
               </Card>
               </div>
