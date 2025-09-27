@@ -163,7 +163,10 @@ const Admin = () => {
         imagekitUrlEndpoint: s.imagekitUrlEndpoint || defaultIntegrations.imagekit.urlEndpoint || '',
         imagekitAuthEndpoint: s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`,
         imagekitDeleteEndpoint: s.imagekitDeleteEndpoint || ((s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete')),
+        heroImageUrl: s.heroImageUrl || '',
+        heroImageOriginalUrl: s.heroImageOriginalUrl || '',
       }));
+      setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
     // Initial data
