@@ -19,37 +19,52 @@ export const GallerySection = () => {
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
       // Prefer explicit config, but keep working defaults
-      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
-      if (!listEndpoint) {
+      let base = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+      if (!base) {
         try {
           const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-          if (settings?.imagekitAuthEndpoint) {
-            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
-          }
+          if (settings?.imagekitAuthEndpoint) base = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
         } catch {}
       }
-      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
-      try {
-        const url = `${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`;
-        const res = await fetch(url);
-        if (!res.ok) {
-          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
-            const [left, right] = listEndpoint.split('.functions.supabase.co/');
-            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
-            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
-            if (r2.ok) {
-              const j2 = await r2.json();
-              return Array.isArray(j2?.items) ? j2.items : [];
-            }
-          }
+      if (!base) base = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+
+      // Build candidates toggling /functions/v1 presence
+      const candidates: string[] = [];
+      const hasV1 = base.includes('/functions/v1/');
+      candidates.push(base);
+      if (base.includes('.functions.supabase.co/')) {
+        const [left, right] = base.split('.functions.supabase.co/');
+        const toggled = hasV1
+          ? `${left}.functions.supabase.co/${right.replace(/^functions\/v1\//, '')}`
+          : `${left}.functions.supabase.co/functions/v1/${right}`;
+        if (!candidates.includes(toggled)) candidates.push(toggled);
+      }
+      if (!candidates.includes('/functions/v1/imagekit-list')) candidates.push('/functions/v1/imagekit-list');
+      if (!candidates.includes('/imagekit-list')) candidates.push('/imagekit-list');
+
+      const qs = `?folder=${encodeURIComponent('/gallery')}&limit=24`;
+
+      const fetchWithTimeout = async (u: string) => {
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 6000);
+        try {
+          const res = await fetch(u + qs, { signal: ctrl.signal, mode: 'cors', cache: 'no-store' });
+          clearTimeout(to);
+          if (!res.ok) return null;
+          const json = await res.json().catch(() => null);
+          const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
+          return arr;
+        } catch {
+          clearTimeout(to);
           return null;
         }
-        const json = await res.json();
-        const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
-        return arr;
-      } catch {
-        return null;
+      };
+
+      for (const c of candidates) {
+        const items = await fetchWithTimeout(c);
+        if (items && items.length >= 0) return items; // empty array is valid
       }
+      return null;
     };
 
     const listFromSupabase = async (): Promise<Item[]> => {
