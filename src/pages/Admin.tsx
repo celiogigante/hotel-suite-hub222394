@@ -413,26 +413,69 @@ const Admin = () => {
   };
 
   const deleteImage = async (item: GalleryItem) => {
-    if (item.provider === 'imagekit') {
-      toast({ title: 'Exclusão não disponível', description: 'Exclusão do ImageKit requer backend (chave privada).', variant: 'destructive' });
-      return;
-    }
-    const { error } = await supabase.storage.from('gallery').remove([item.name]);
-    if (error) {
-      toast({ title: 'Erro ao excluir', description: error.message, variant: 'destructive' });
-      return;
-    }
-    toast({ title: 'Excluída', description: item.name });
     try {
-      const key = buildItemKey('supabase', item.name, item.url);
-      const next = { ...gIndex } as GalleryIndex;
-      if (next.items[key]) {
-        delete next.items[key];
-        await saveGalleryIndex(next);
-        setGIndex(next);
+      if (item.provider === 'imagekit') {
+        // Resolve delete endpoint from settings/auth endpoint
+        let endpoint = '';
+        try {
+          let base = imagekitAuthEndpoint || '';
+          if (!base) {
+            const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+            base = settings?.imagekitAuthEndpoint || '';
+          }
+          if (!base) base = defaultIntegrations.imagekit.authEndpoint || '';
+          endpoint = base.replace('imagekit-auth', 'imagekit-delete');
+          if (endpoint.includes('.functions.supabase.co/') && !endpoint.includes('/functions/v1/')) {
+            const [left, right] = endpoint.split('.functions.supabase.co/');
+            endpoint = `${left}.functions.supabase.co/functions/v1/${right}`;
+          }
+        } catch {}
+        if (!endpoint) {
+          toast({ title: 'Endpoint indisponível', description: 'Configure IMAGEKIT_AUTH_ENDPOINT para habilitar exclusão.', variant: 'destructive' });
+          return;
+        }
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: item.url, name: item.name, folder: '/gallery' }),
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => '');
+          throw new Error(`Falha ao excluir no ImageKit: ${res.status} ${txt}`);
+        }
+        toast({ title: 'Excluída (ImageKit)', description: item.name });
+        // Remove do índice, se existir
+        try {
+          const key = buildItemKey('imagekit', item.name, item.url);
+          const next = { ...gIndex } as GalleryIndex;
+          if (next.items[key]) {
+            delete next.items[key];
+            await saveGalleryIndex(next);
+            setGIndex(next);
+          }
+        } catch {}
+        setGallery((prev) => prev.filter((g) => !(g.provider === 'imagekit' && g.url === item.url)));
+        return;
       }
-    } catch {}
-    refreshGallery();
+      const { error } = await supabase.storage.from('gallery').remove([item.name]);
+      if (error) {
+        toast({ title: 'Erro ao excluir', description: error.message, variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Excluída', description: item.name });
+      try {
+        const key = buildItemKey('supabase', item.name, item.url);
+        const next = { ...gIndex } as GalleryIndex;
+        if (next.items[key]) {
+          delete next.items[key];
+          await saveGalleryIndex(next);
+          setGIndex(next);
+        }
+      } catch {}
+      refreshGallery();
+    } catch (err: any) {
+      toast({ title: 'Erro ao excluir', description: err.message, variant: 'destructive' });
+    }
   };
 
   const saveSettings = async () => {
@@ -889,11 +932,7 @@ const Admin = () => {
                               >
                                 Editar
                               </Button>
-                              {g.provider === 'supabase' ? (
-                                <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
-                              ) : (
-                                <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
-                              )}
+                              <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 text-xs">
