@@ -908,11 +908,11 @@ const Admin = () => {
                   <form onSubmit={saveHotelBasic} className="space-y-4">
                     <div>
                       <Label>Nome</Label>
-                      <Input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Hotel Brasil" />
+                      <Input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Hotel Modelo" />
                     </div>
                     <div>
                       <Label>Slug</Label>
-                      <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-brasil" />
+                      <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-modelo" />
                     </div>
                     <div>
                       <Label>Domínio</Label>
