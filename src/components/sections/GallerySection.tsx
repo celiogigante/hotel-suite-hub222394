@@ -67,14 +67,16 @@ export const GallerySection = () => {
 
     const load = async () => {
       setLoading(true);
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
       const ik = await listFromImageKit();
       if (ik && ik.length) {
-        setItems(ik);
+        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
         setLoading(false);
         return;
       }
       const sb = await listFromSupabase();
-      setItems(sb);
+      setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
       setLoading(false);
     };
 
