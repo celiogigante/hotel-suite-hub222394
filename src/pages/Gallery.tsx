@@ -98,6 +98,9 @@ const Gallery = () => {
     load();
   }, []);
 
+  const visibleItems = gIndex ? (selected.length ? filterItemsBySelected(items, gIndex, selected) : items) : items;
+  const filters = gIndex ? getFiltersWithCounts(gIndex) : [];
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -107,31 +110,42 @@ const Gallery = () => {
             <CardTitle>Fotos</CardTitle>
           </CardHeader>
           <CardContent>
+            {gIndex && filters.length > 0 && (
+              <div className="mb-4 flex flex-wrap gap-2">
+                <Button
+                  variant={selected.length === 0 ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSelected([])}
+                >
+                  Todos
+                </Button>
+                {filters.map((f) => (
+                  <Button
+                    key={f.name}
+                    variant={selected.includes(f.name) ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setSelected((prev) => prev.includes(f.name) ? prev.filter((x) => x !== f.name) : [...prev, f.name])}
+                  >
+                    {f.name} ({f.count})
+                  </Button>
+                ))}
+              </div>
+            )}
             {loading ? (
               <p className="text-muted-foreground">Carregando imagens...</p>
             ) : error ? (
               <div className="space-y-4">
                 <p className="text-red-500">Erro: {error}</p>
-                <button 
-                  onClick={load} 
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-                >
-                  Tentar novamente
-                </button>
+                <Button onClick={load}>Tentar novamente</Button>
               </div>
-            ) : items.length === 0 ? (
+            ) : visibleItems.length === 0 ? (
               <div className="space-y-4">
-                <p className="text-muted-foreground">Nenhuma imagem encontrada na galeria.</p>
-                <button 
-                  onClick={load} 
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-                >
-                  Recarregar galeria
-                </button>
+                <p className="text-muted-foreground">Nenhuma imagem encontrada.</p>
+                <Button onClick={load}>Recarregar galeria</Button>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {items.map((it) => (
+                {visibleItems.map((it) => (
                   <img key={it.name} src={it.thumbnail || it.url} alt={it.name} className="w-full h-40 object-cover rounded" />
                 ))}
               </div>
