@@ -83,6 +83,10 @@ const Admin = () => {
   const [editDesc, setEditDesc] = useState('');
   const [editShow, setEditShow] = useState(false);
 
+  // Hero image settings (local)
+  const [heroPreview, setHeroPreview] = useState<string>('');
+  const [showHeroPicker, setShowHeroPicker] = useState(false);
+
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseAnon, setSupabaseAnon] = useState('');
