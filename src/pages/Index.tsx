@@ -11,7 +11,7 @@ const Index = () => {
     <div className="min-h-screen relative">
       {/* Global fixed background */}
       <div
-        className="fixed inset-0 -z-10 bg-center bg-cover bg-no-repeat bg-fixed"
+        className="fixed inset-0 -z-10 bg-center bg-cover bg-no-repeat md:bg-fixed"
         style={{ backgroundImage: `url(${hotelHero})` }}
       >
         <div className="absolute inset-0 bg-gradient-overlay" />
