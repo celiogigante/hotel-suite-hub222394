@@ -10,8 +10,8 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <img src={logo} alt="Hotel Brasil" className="h-8 w-auto" />
-              <span className="sr-only">Hotel Brasil</span>
+              <img src={logo} alt="Hotel Modelo" className="h-8 w-auto" />
+              <span className="sr-only">Hotel Modelo</span>
             </div>
             <p className="text-secondary-foreground/80 mb-6">
               Sua experiência de luxo e conforto começa aqui. 
@@ -129,7 +129,7 @@ export const Footer = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-secondary-foreground/60 text-sm">
-              © 2024 Hotel Brasil. Todos os direitos reservados.
+              © 2024 Hotel Modelo. Todos os direitos reservados.
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="#" className="text-secondary-foreground/60 hover:text-primary text-sm transition-elegant">
