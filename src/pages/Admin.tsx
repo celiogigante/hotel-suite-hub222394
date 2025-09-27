@@ -426,11 +426,10 @@ const Admin = () => {
         // Resolve delete endpoint from settings/auth endpoint
         const candidates: string[] = [];
         try {
-          let base = imagekitAuthEndpoint || '';
-          if (!base) {
-            const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-            base = settings?.imagekitAuthEndpoint || '';
-          }
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          const explicitDel = settings?.imagekitDeleteEndpoint || '';
+          if (explicitDel) candidates.push(explicitDel);
+          let base = imagekitAuthEndpoint || settings?.imagekitAuthEndpoint || '';
           if (base) {
             candidates.push(base.replace('imagekit-auth', 'imagekit-delete'));
             if (base.includes('.functions.supabase.co/') && !base.includes('/functions/v1/')) {
@@ -438,14 +437,15 @@ const Admin = () => {
               candidates.push(`${left}.functions.supabase.co/functions/v1/${right}`.replace('imagekit-auth', 'imagekit-delete'));
             }
           }
+          const listBase = (settings?.imagekitListEndpoint || defaultIntegrations.imagekit.listEndpoint || '').toString();
+          if (listBase.includes('.functions.supabase.co/')) {
+            candidates.push(listBase.replace('imagekit-list', 'imagekit-delete'));
+          }
         } catch {}
         try {
           const def = defaultIntegrations.imagekit.authEndpoint || '';
-          if (def) {
-            candidates.push(def.replace('imagekit-auth', 'imagekit-delete'));
-          }
+          if (def) candidates.push(def.replace('imagekit-auth', 'imagekit-delete'));
         } catch {}
-        // Fallback to current project's functions domain
         try {
           const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
           candidates.push(`${fnBase}/functions/v1/imagekit-delete`);
@@ -873,7 +873,7 @@ const Admin = () => {
                     </div>
                     <div className="ml-auto flex items-center gap-2 text-sm">
                       <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar sele��ão</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
                     </div>
                   </div>
 
