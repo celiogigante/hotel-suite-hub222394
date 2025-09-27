@@ -136,7 +136,7 @@ export const ReservationForm = () => {
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             Faça Sua <span className="text-primary">Reserva</span>
           </h2>
-          <p className="text-xl text-muted-foreground">
+          <p className="text-xl text-white">
             Preencha os dados abaixo e garanta sua estadia conosco
           </p>
         </div>
