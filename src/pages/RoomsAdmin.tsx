@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import AdminRoute from '@/components/auth/AdminRoute';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { defaultIntegrations } from '@/config/integrations';
 
  type Row = {
   id?: string;
@@ -45,6 +47,12 @@ const RoomsAdminInner = () => {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
 
+  // Gallery / upload states
+  const [gallery, setGallery] = useState<{ name: string; url: string; provider: string }[]>([]);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [uploading, setUploading] = useState(false);
+
   const load = async () => {
     setLoading(true);
     const { data, error } = await (supabase as any)
@@ -75,6 +83,61 @@ const RoomsAdminInner = () => {
 
   const startNew = () => { setEditing(emptyRow()); setOpen(true); };
   const startEdit = (r: Row) => { setEditing({ ...r }); setOpen(true); };
+
+  const fetchGallery = async () => {
+    try {
+      const listEndpoint = defaultIntegrations.imagekit.listEndpoint;
+      const resp = await fetch(`${listEndpoint}?folder=/gallery&limit=100`);
+      const json = await resp.json();
+      if (resp.ok) {
+        const items = (json.items || []).map((it: any) => ({ name: it.name, url: it.url, provider: 'imagekit' }));
+        setGallery(items);
+      } else {
+        toast({ title: 'Erro ao listar galeria', description: json.error || 'Erro desconhecido', variant: 'destructive' });
+      }
+    } catch (err: any) {
+      toast({ title: 'Erro', description: err.message, variant: 'destructive' });
+    }
+  };
+
+  const uploadToImageKit = async () => {
+    if (!files || files.length === 0) { toast({ title: 'Selecione arquivos', variant: 'destructive' }); return; }
+    setUploading(true);
+    try {
+      const authResp = await fetch(defaultIntegrations.imagekit.authEndpoint);
+      if (!authResp.ok) throw new Error('Falha na autenticação ImageKit');
+      const { signature, token, expire } = await authResp.json();
+
+      for (const file of Array.from(files)) {
+        const fileName = `${Date.now()}-${file.name}`;
+        const form = new FormData();
+        form.append('file', file);
+        form.append('fileName', fileName);
+        form.append('publicKey', defaultIntegrations.imagekit.publicKey);
+        form.append('signature', signature);
+        form.append('expire', String(expire));
+        form.append('token', token);
+        form.append('folder', '/gallery');
+
+        const uploadResp = await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: form });
+        if (!uploadResp.ok) {
+          const txt = await uploadResp.text();
+          throw new Error(`Upload falhou: ${txt}`);
+        }
+        const result = await uploadResp.json();
+        // add to gallery and set as selected image for editing
+        setGallery(prev => [{ name: result.name || fileName, url: result.url, provider: 'imagekit' }, ...prev]);
+        if (editing) setEditing({ ...editing, image_url: result.url });
+      }
+
+      toast({ title: 'Upload concluído' });
+      setFiles(null);
+    } catch (err: any) {
+      toast({ title: 'Erro no upload', description: err.message, variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const save = async () => {
     if (!editing) return;
@@ -200,7 +263,17 @@ const RoomsAdminInner = () => {
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label>URL da Imagem</Label>
-                <Input value={editing.image_url} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} placeholder="https://..." />
+                <div className="flex gap-2">
+                  <Input value={editing.image_url} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} placeholder="https://..." />
+                  <Button variant="outline" onClick={async () => { await fetchGallery(); setGalleryOpen(true); }}>Escolher da Galeria</Button>
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <Input type="file" multiple accept="image/*" onChange={(e) => setFiles(e.target.files)} />
+                  <Button onClick={uploadToImageKit} disabled={uploading || !files}>{uploading ? 'Enviando...' : 'Upload'}</Button>
+                </div>
+                {editing.image_url && (
+                  <img src={editing.image_url} alt="preview" className="mt-2 w-full h-40 object-cover rounded" />
+                )}
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label>Descrição</Label>
@@ -239,6 +312,32 @@ const RoomsAdminInner = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Gallery picker modal */}
+      {galleryOpen && (
+        <Dialog open={galleryOpen} onOpenChange={(v) => setGalleryOpen(v)}>
+          <DialogContent className="sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>Escolher imagem da Galeria</DialogTitle>
+            </DialogHeader>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-2">
+              {gallery.length === 0 ? (
+                <div className="text-muted-foreground">Nenhuma imagem encontrada.</div>
+              ) : (
+                gallery.map((g, i) => (
+                  <div key={i} className="cursor-pointer" onClick={() => { if (editing) setEditing({ ...editing, image_url: g.url }); setGalleryOpen(false); }}>
+                    <img src={g.url} alt={g.name} className="w-full h-28 object-cover rounded" />
+                    <div className="text-xs truncate mt-1">{g.name}</div>
+                  </div>
+                ))
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setGalleryOpen(false)}>Fechar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
