@@ -93,6 +93,7 @@ const Admin = () => {
   const [imagekitPriv, setImagekitPriv] = useState('');
   const [imagekitUrlEndpoint, setImagekitUrlEndpoint] = useState('');
   const [imagekitAuthEndpoint, setImagekitAuthEndpoint] = useState('');
+  const [imagekitDeleteEndpoint, setImagekitDeleteEndpoint] = useState('');
 
   useEffect(() => {
     // Load current user and role
@@ -129,6 +130,7 @@ const Admin = () => {
       setImagekitPriv(s.imagekitPriv || '');
       setImagekitUrlEndpoint(s.imagekitUrlEndpoint || defaults.urlEndpoint || '');
       setImagekitAuthEndpoint(s.imagekitAuthEndpoint || defaults.authEndpoint || `${fnBase}/imagekit-auth`);
+      setImagekitDeleteEndpoint(s.imagekitDeleteEndpoint || (s.imagekitAuthEndpoint || defaults.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete'));
 
       // Ensure defaults saved locally for next loads
       localStorage.setItem('admin_settings', JSON.stringify({
@@ -141,6 +143,7 @@ const Admin = () => {
         imagekitPriv: s.imagekitPriv || '',
         imagekitUrlEndpoint: s.imagekitUrlEndpoint || defaultIntegrations.imagekit.urlEndpoint || '',
         imagekitAuthEndpoint: s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`,
+        imagekitDeleteEndpoint: s.imagekitDeleteEndpoint || ((s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete')),
       }));
     } catch {}
 
@@ -502,7 +505,7 @@ const Admin = () => {
   };
 
   const saveSettings = async () => {
-    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint };
+    const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint, imagekitDeleteEndpoint };
     localStorage.setItem('admin_settings', JSON.stringify(data));
 
     // Persistir no Supabase em integration_settings (apenas configs públicas)
@@ -1167,7 +1170,11 @@ const Admin = () => {
                   </div>
                   <div>
                     <Label>IMAGEKIT_AUTH_ENDPOINT (backend)</Label>
-                    <Input value={imagekitAuthEndpoint} onChange={(e) => setImagekitAuthEndpoint(e.target.value)} placeholder="/api/imagekit-auth" />
+                    <Input value={imagekitAuthEndpoint} onChange={(e) => setImagekitAuthEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-auth" />
+                  </div>
+                  <div>
+                    <Label>IMAGEKIT_DELETE_ENDPOINT (backend)</Label>
+                    <Input value={imagekitDeleteEndpoint} onChange={(e) => setImagekitDeleteEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-delete" />
                   </div>
                 </div>
                 <div className="flex gap-2">
