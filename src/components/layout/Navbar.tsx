@@ -38,8 +38,8 @@ export const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
-            <img src={logo} alt="Hotel Brasil" className="h-8 w-auto" />
-            <span className="sr-only">Hotel Brasil</span>
+            <img src={logo} alt="Hotel Modelo" className="h-8 w-auto" />
+            <span className="sr-only">Hotel Modelo</span>
           </Link>
 
           {/* Desktop Navigation */}
