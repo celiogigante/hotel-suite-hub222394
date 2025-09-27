@@ -245,7 +245,7 @@ const RoomsAdminInner = () => {
       </Card>
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing?.id ? 'Editar Card' : 'Novo Card'}</DialogTitle>
           </DialogHeader>
