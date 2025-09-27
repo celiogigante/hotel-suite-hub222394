@@ -65,41 +65,29 @@ const Gallery = () => {
     setLoading(true);
     setError('');
     try {
-      console.log('🖼️ Carregando galeria...');
-      
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
+
       const ik = await listFromImageKit();
-      console.log('📸 ImageKit response:', ik);
-      
       if (ik && ik.length) {
-        console.log(`✅ Encontradas ${ik.length} imagens no ImageKit`);
-        setItems(ik);
+        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
         setLoading(false);
         return;
       }
-      
-      console.log('📂 Tentando Supabase Storage...');
+
       const sb = await listFromSupabase();
-      console.log('🗄️ Supabase response:', sb);
-      
-      // Optionally merge local recent IK
+      let merged = sb;
       try {
         const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
         if (Array.isArray(recent) && recent.length > 0) {
-          console.log(`🔄 Merging ${recent.length} imagens do localStorage`);
-          const merged = [...recent, ...sb].reduce((acc: Item[], it: any) => {
+          merged = [...recent, ...sb].reduce((acc: Item[], it: any) => {
             if (!acc.find((a) => a.name === it.name && a.url === it.url)) acc.push(it);
             return acc;
           }, []);
-          setItems(merged);
-          setLoading(false);
-          return;
         }
       } catch {}
-      
-      console.log(`📊 Total final: ${sb.length} imagens`);
-      setItems(sb);
+      setItems(idx ? merged.filter((it) => shouldShowInGallery(idx, it.url)) : merged);
     } catch (err: any) {
-      console.error('❌ Erro ao carregar galeria:', err);
       setError(err.message);
     } finally {
       setLoading(false);
