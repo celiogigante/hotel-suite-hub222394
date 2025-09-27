@@ -18,51 +18,37 @@ export const GallerySection = () => {
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
-      // Prefer explicit config, but keep working defaults
-      let base = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
-      if (!base) {
+      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+      if (!listEndpoint) {
         try {
           const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-          if (settings?.imagekitAuthEndpoint) base = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+          if (settings?.imagekitAuthEndpoint) {
+            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+          }
         } catch {}
       }
-      if (!base) base = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
-
-      // Build candidates: base and (if applicable) its toggled /functions/v1 variant
-      const candidates: string[] = [];
-      const hasV1 = base.includes('/functions/v1/');
-      candidates.push(base);
-      if (base.includes('.functions.supabase.co/')) {
-        const [left, right] = base.split('.functions.supabase.co/');
-        const toggled = hasV1
-          ? `${left}.functions.supabase.co/${right.replace(/^functions\/v1\//, '')}`
-          : `${left}.functions.supabase.co/functions/v1/${right}`;
-        if (!candidates.includes(toggled)) candidates.push(toggled);
-      }
-
-      const qs = `?folder=${encodeURIComponent('/gallery')}&limit=24`;
-
-      const fetchWithTimeout = async (u: string) => {
-        const ctrl = new AbortController();
-        const to = setTimeout(() => ctrl.abort(), 6000);
-        try {
-          const res = await fetch(u + qs, { signal: ctrl.signal, mode: 'cors', cache: 'no-store' });
-          clearTimeout(to);
-          if (!res.ok) return null;
-          const json = await res.json().catch(() => null);
-          const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
-          return arr;
-        } catch {
-          clearTimeout(to);
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+      try {
+        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+        if (!res.ok) {
+          // tentar fallback /functions/v1
+          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+            const [left, right] = listEndpoint.split('.functions.supabase.co/');
+            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              return Array.isArray(j2?.items) ? j2.items : [];
+            }
+          }
           return null;
         }
-      };
-
-      for (const c of candidates) {
-        const items = await fetchWithTimeout(c);
-        if (items && items.length >= 0) return items; // empty array is valid
+        const json = await res.json();
+        const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
+        return arr;
+      } catch {
+        return null;
       }
-      return null;
     };
 
     const listFromSupabase = async (): Promise<Item[]> => {
@@ -82,22 +68,14 @@ export const GallerySection = () => {
       setLoading(true);
       const idx = await loadGalleryIndex();
       setGIndex(idx);
-
-      const sb = await listFromSupabase();
-      if (sb && sb.length) {
-        setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
-        setLoading(false);
-        return;
-      }
-
       const ik = await listFromImageKit();
-      if (ik && ik.length >= 0) {
-        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : (ik || []));
+      if (ik && ik.length) {
+        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
         setLoading(false);
         return;
       }
-
-      setItems([]);
+      const sb = await listFromSupabase();
+      setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
       setLoading(false);
     };
 
