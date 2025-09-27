@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { emptyIndex, loadGalleryIndex, saveGalleryIndex, dedupeStrings, buildItemKey, type GalleryIndex } from '@/lib/galleryIndex';
 import { defaultIntegrations } from '@/config/integrations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
