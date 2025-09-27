@@ -407,6 +407,47 @@ const Admin = () => {
     }
   };
 
+  const addFilter = () => {
+    const f = newFilter.trim();
+    if (!f) return;
+    setGIndex((prev) => ({ ...prev, filters: dedupeStrings([...(prev.filters || []), f]) }));
+    setNewFilter('');
+  };
+
+  const removeFilter = (f: string) => {
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, filters: (prev.filters || []).filter((x) => x !== f), items: { ...prev.items } } as GalleryIndex;
+      for (const [k, v] of Object.entries(next.items)) {
+        if (v.filters?.includes(f)) {
+          next.items[k] = { ...v, filters: (v.filters || []).filter((x) => x !== f) };
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleTag = (item: GalleryItem, tag: string) => {
+    setGIndex((prev) => {
+      const key = buildItemKey(item.provider, item.name, item.url);
+      const current = prev.items[key] || { url: item.url, thumbnail: null, filters: [] };
+      const has = current.filters.includes(tag);
+      const updated = { ...current, filters: has ? current.filters.filter((t) => t !== tag) : dedupeStrings([...current.filters, tag]) };
+      return { ...prev, items: { ...prev.items, [key]: updated } } as GalleryIndex;
+    });
+  };
+
+  const saveIndex = async () => {
+    try {
+      setSavingIndex(true);
+      await saveGalleryIndex(gIndex);
+      toast({ title: 'Filtros salvos', description: 'Index da galeria atualizado.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar filtros', description: err.message, variant: 'destructive' });
+    } finally {
+      setSavingIndex(false);
+    }
+  };
+
   const clearSettings = () => {
     localStorage.removeItem('admin_settings');
     setSupabaseUrl('');
