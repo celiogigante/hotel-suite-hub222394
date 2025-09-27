@@ -271,6 +271,10 @@ const Admin = () => {
       }
     } catch {}
     setGallery([...ikRecent, ...supa]);
+    try {
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
+    } catch {}
   };
 
   const uploadToImageKit = async (files: FileList) => {
@@ -450,7 +454,7 @@ const Admin = () => {
         try {
           config = row.configJson ? JSON.parse(row.configJson) : {};
         } catch (e: any) {
-          throw new Error(`Config inválida em ${row.provider}: ${e.message}`);
+          throw new Error(`Config inv��lida em ${row.provider}: ${e.message}`);
         }
         const payload: any = {
           hotel_id: hotelId,
