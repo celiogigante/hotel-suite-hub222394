@@ -70,7 +70,8 @@ const Gallery = () => {
 
       const ik = await listFromImageKit();
       if (ik && ik.length) {
-        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
+        const base = idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik;
+        setItems(idx ? sortItemsByOrder(base, idx) : base);
         setLoading(false);
         return;
       }
