@@ -50,10 +50,10 @@ export const RoomsSection = () => {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Nossos <span className="text-gradient">Quartos</span>
+            Nossos <span className="text-primary">Quartos</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Escolha entre nossas opções de acomodaç��o, cada uma projetada para
+            Escolha entre nossas opções de acomodação, cada uma projetada para
             proporcionar máximo conforto e uma experiência inesquecível.
           </p>
         </div>

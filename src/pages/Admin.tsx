@@ -83,6 +83,10 @@ const Admin = () => {
   const [editDesc, setEditDesc] = useState('');
   const [editShow, setEditShow] = useState(false);
 
+  // Hero image settings (local)
+  const [heroPreview, setHeroPreview] = useState<string>('');
+  const [showHeroPicker, setShowHeroPicker] = useState(false);
+
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseAnon, setSupabaseAnon] = useState('');
@@ -159,7 +163,10 @@ const Admin = () => {
         imagekitUrlEndpoint: s.imagekitUrlEndpoint || defaultIntegrations.imagekit.urlEndpoint || '',
         imagekitAuthEndpoint: s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`,
         imagekitDeleteEndpoint: s.imagekitDeleteEndpoint || ((s.imagekitAuthEndpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`).replace('imagekit-auth', 'imagekit-delete')),
+        heroImageUrl: s.heroImageUrl || '',
+        heroImageOriginalUrl: s.heroImageOriginalUrl || '',
       }));
+      setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
     // Initial data
@@ -480,6 +487,47 @@ const Admin = () => {
       toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const toWebp = (url: string) => {
+    if (!url) return url;
+    if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}tr=f-webp,q-90`;
+    }
+    return url;
+  };
+
+  const applyHeroFromUrl = (url: string) => {
+    const transformed = toWebp(url);
+    try {
+      const raw = localStorage.getItem('admin_settings');
+      const s = raw ? JSON.parse(raw) : {};
+      s.heroImageOriginalUrl = url;
+      s.heroImageUrl = transformed;
+      localStorage.setItem('admin_settings', JSON.stringify(s));
+    } catch {
+      localStorage.setItem('admin_settings', JSON.stringify({ heroImageOriginalUrl: url, heroImageUrl: transformed }));
+    }
+    setHeroPreview(transformed);
+    toast({ title: 'Hero atualizado', description: 'Imagem aplicada (WebP qualidade alta).' });
+    setShowHeroPicker(false);
+  };
+
+  const handleHeroUploadInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fl = e.target.files;
+    if (!fl || fl.length === 0) return;
+    try {
+      await uploadToImageKit(fl);
+      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+      if (Array.isArray(recent) && recent[0]?.url) {
+        applyHeroFromUrl(recent[0].url);
+      }
+    } catch (err: any) {
+      toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -860,15 +908,15 @@ const Admin = () => {
                   <form onSubmit={saveHotelBasic} className="space-y-4">
                     <div>
                       <Label>Nome</Label>
-                      <Input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Hotel Brasil" />
+                      <Input value={hotelName} onChange={(e) => setHotelName(e.target.value)} placeholder="Hotel Modelo" />
                     </div>
                     <div>
                       <Label>Slug</Label>
-                      <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-brasil" />
+                      <Input value={hotelSlug} onChange={(e) => setHotelSlug(e.target.value.toLowerCase())} placeholder="hotel-modelo" />
                     </div>
                     <div>
                       <Label>Domínio</Label>
-                      <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotel.com.br" />
+                      <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotelmodelo.com" />
                     </div>
                     <Button type="submit" disabled={!hotelId || savingHotel}>{savingHotel ? 'Salvando...' : 'Salvar'}</Button>
                   </form>
@@ -929,6 +977,43 @@ const Admin = () => {
                     </div>
                     <Button type="submit" disabled={!hotelId || savingBranding}>{savingBranding ? 'Salvando...' : 'Salvar branding'}</Button>
                   </form>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Imagem do Hero</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col md:flex-row items-start gap-4">
+                    <div className="w-full md:w-64 h-36 bg-muted rounded overflow-hidden">
+                      {heroPreview ? (
+                        <img src={heroPreview} alt="Hero atual" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">Sem imagem</div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Button variant="outline" onClick={() => setShowHeroPicker((v) => !v)}>
+                        {showHeroPicker ? 'Fechar seleção' : 'Escolher da galeria'}
+                      </Button>
+                      <div>
+                        <Input type="file" accept="image/*" onChange={handleHeroUploadInput} />
+                      </div>
+                    </div>
+                  </div>
+                  {showHeroPicker && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {gallery.map((g) => (
+                        <button key={g.url} type="button" onClick={() => applyHeroFromUrl(g.url)} className="relative group border rounded overflow-hidden">
+                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
