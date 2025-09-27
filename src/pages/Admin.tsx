@@ -980,6 +980,43 @@ const Admin = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <div className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Imagem do Hero</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col md:flex-row items-start gap-4">
+                    <div className="w-full md:w-64 h-36 bg-muted rounded overflow-hidden">
+                      {heroPreview ? (
+                        <img src={heroPreview} alt="Hero atual" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">Sem imagem</div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Button variant="outline" onClick={() => setShowHeroPicker((v) => !v)}>
+                        {showHeroPicker ? 'Fechar seleção' : 'Escolher da galeria'}
+                      </Button>
+                      <div>
+                        <Input type="file" accept="image/*" onChange={handleHeroUploadInput} />
+                      </div>
+                    </div>
+                  </div>
+                  {showHeroPicker && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {gallery.map((g) => (
+                        <button key={g.url} type="button" onClick={() => applyHeroFromUrl(g.url)} className="relative group border rounded overflow-hidden">
+                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="gallery" className="mt-6">
