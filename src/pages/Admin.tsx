@@ -453,6 +453,39 @@ const Admin = () => {
           const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
           candidates.push(`${fnBase}/functions/v1/imagekit-delete`);
         } catch {}
+        // 1) Resolver fileId via endpoint de listagem do ImageKit
+        let fileId: string | null = null;
+        try {
+          let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+          if (!listEndpoint) {
+            try {
+              const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+              if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+              if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
+            } catch {}
+          }
+          if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
+          if (listEndpoint) {
+            let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+              const [left, right] = listEndpoint.split('.functions.supabase.co/');
+              const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+              res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            }
+            if (res.ok) {
+              const json = await res.json().catch(() => ({} as any));
+              const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+              const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
+              fileId = match?.fileId || null;
+            }
+          }
+        } catch {}
+        if (!fileId) throw new Error('fileId não encontrado via listagem.');
+        // 2) Obter JWT do Supabase (verify_jwt=true no backend)
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess?.session?.access_token;
+        if (!token) throw new Error('Sessão inválida. Faça login como admin.');
+        // 3) Tentar endpoints de delete com Authorization e fileId
         const tried: string[] = [];
         let ok = false;
         for (const endpoint of candidates.filter(Boolean)) {
@@ -460,15 +493,13 @@ const Admin = () => {
           try {
             const res = await fetch(endpoint, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ url: item.url, name: item.name, folder: '/gallery' }),
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ fileId }),
             });
             if (res.ok) { ok = true; break; }
           } catch {}
         }
-        if (!ok) {
-          throw new Error(`Falha ao excluir no ImageKit (endpoints tentados: ${tried.join(', ')})`);
-        }
+        if (!ok) throw new Error(`Falha ao excluir no ImageKit (tentados: ${tried.join(', ')})`);
         toast({ title: 'Excluída (ImageKit)', description: item.name });
         // Remove do índice, se existir
         try {
