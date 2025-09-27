@@ -916,7 +916,7 @@ const Admin = () => {
                     </div>
                     <div>
                       <Label>Domínio</Label>
-                      <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotel.com.br" />
+                      <Input value={hotelDomain} onChange={(e) => setHotelDomain(e.target.value)} placeholder="hotelmodelo.com" />
                     </div>
                     <Button type="submit" disabled={!hotelId || savingHotel}>{savingHotel ? 'Salvando...' : 'Salvar'}</Button>
                   </form>
