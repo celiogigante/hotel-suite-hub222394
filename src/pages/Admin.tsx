@@ -95,6 +95,21 @@ const Admin = () => {
   const [imagekitAuthEndpoint, setImagekitAuthEndpoint] = useState('');
   const [imagekitDeleteEndpoint, setImagekitDeleteEndpoint] = useState('');
 
+  // Realtime Notifications
+  type Notif = {
+    id: string;
+    created_at: string;
+    hotel_id: string;
+    provider: string;
+    template: string;
+    to_email: string | null;
+    status: 'queued' | 'sent' | 'failed';
+    reservation_id: string | null;
+    payload: any;
+  };
+  const [notifs, setNotifs] = useState<Notif[]>([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+
   useEffect(() => {
     // Load current user and role
     let mounted = true;
@@ -206,6 +221,10 @@ const Admin = () => {
     }
 
     await loadIntegrations(hotel.id);
+
+    // Load notifications and subscribe realtime
+    await loadNotifications(hotel.id);
+    subscribeNotifications(hotel.id);
   };
 
   const loadIntegrations = async (hid: string) => {
@@ -272,6 +291,47 @@ const Admin = () => {
     } finally {
       setSendingReset(false);
     }
+  };
+
+  const loadNotifications = async (hid: string) => {
+    setLoadingNotifs(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('notifications')
+        .select('*')
+        .eq('hotel_id', hid)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      setNotifs((data || []) as Notif[]);
+    } catch (err: any) {
+      toast({ title: 'Erro ao carregar notificações', description: err.message, variant: 'destructive' });
+    } finally {
+      setLoadingNotifs(false);
+    }
+  };
+
+  const subscribeNotifications = (hid: string) => {
+    try {
+      const channel = (supabase as any)
+        .channel(`notifications-${hid}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `hotel_id=eq.${hid}` }, (payload: any) => {
+          const row = payload.new as Notif;
+          setNotifs((prev) => {
+            const exists = prev.findIndex((n) => n.id === row.id);
+            if (exists >= 0) {
+              const next = [...prev];
+              next[exists] = row;
+              return next;
+            }
+            return [row, ...prev].slice(0, 50);
+          });
+          const status = row.status === 'sent' ? 'enviada' : row.status === 'failed' ? 'falhou' : 'na fila';
+          toast({ title: `Notificação ${status}`, description: `${row.provider} • ${row.template}${row.to_email ? ` • ${row.to_email}` : ''}` });
+        })
+        .subscribe();
+      (window as any).__notifChannel = channel;
+    } catch {}
   };
 
   const refreshGallery = async () => {
@@ -749,6 +809,7 @@ const Admin = () => {
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
+            <TabsTrigger value="notifications">Notificações</TabsTrigger>
             <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
           </TabsList>
 
@@ -1155,6 +1216,36 @@ const Admin = () => {
                 <p className="text-sm text-muted-foreground">
                   Ex.: Mercado Pago (deixe por último): defina secret_ref para o access token no backend e armazene apenas chaves públicas no config.
                 </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="notifications" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Notificações em tempo real</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {loadingNotifs ? (
+                  <p className="text-sm text-muted-foreground">Carregando...</p>
+                ) : notifs.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sem notificações.</p>
+                ) : (
+                  <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
+                    {notifs.map((n) => (
+                      <div key={n.id} className="flex items-start justify-between gap-3 border rounded-md p-3">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{n.provider} • {n.template}</div>
+                          <div className="text-xs text-muted-foreground truncate">{n.to_email || '—'}{n.reservation_id ? ` • reserva ${n.reservation_id}` : ''}</div>
+                          <div className="text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</div>
+                        </div>
+                        <Badge variant={n.status === 'failed' ? 'destructive' : n.status === 'sent' ? 'default' : 'secondary'} className="shrink-0 capitalize">
+                          {n.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
