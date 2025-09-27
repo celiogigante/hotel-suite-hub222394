@@ -18,6 +18,7 @@ export const GallerySection = () => {
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
+      // Only use ImageKit when explicitly configured via env or admin settings
       let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
       if (!listEndpoint) {
         try {
@@ -27,7 +28,7 @@ export const GallerySection = () => {
           }
         } catch {}
       }
-      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+      if (!listEndpoint) return null;
       try {
         const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
         if (!res.ok) {
