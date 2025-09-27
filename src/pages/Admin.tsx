@@ -818,7 +818,7 @@ const Admin = () => {
                   <div className="flex gap-2">
                     <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" />
                     <Button onClick={addFilter} disabled={!newFilter.trim()}>Adicionar</Button>
-                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar filtros'}</Button>
+                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
                   </div>
                   {gIndex.filters.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Nenhum filtro cadastrado.</p>
