@@ -36,12 +36,12 @@ const Contact = () => {
     { 
       icon: Phone, 
       title: 'Telefone',
-      content: '+55 (11) 1234-5678\n+55 (11) 9876-5432'
+      content: '+55 (11) 99999-9999'
     },
     { 
       icon: Mail, 
       title: 'E-mail',
-      content: 'reservas@hotel.com.br\ncontato@hotel.com.br'
+      content: 'contato@hotelmodelo.com'
     },
     { 
       icon: Clock, 
