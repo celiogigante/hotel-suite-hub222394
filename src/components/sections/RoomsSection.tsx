@@ -46,14 +46,14 @@ export const RoomsSection = () => {
   const { scrollToSection } = useScrollTo();
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             Nossos <span className="text-gradient">Quartos</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Escolha entre nossas opções de acomodação, cada uma projetada para 
+            Escolha entre nossas opções de acomodaç��o, cada uma projetada para
             proporcionar máximo conforto e uma experiência inesquecível.
           </p>
         </div>

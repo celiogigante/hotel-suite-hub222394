@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type RoomType = Tables<'room_types'>;
@@ -23,17 +23,13 @@ const dow = (iso: string) => new Date(iso + 'T00:00:00').getDay();
 const pickRateForDay = (day: string, base: number, rules: PricingRule[], roomTypeId: string): number => {
   const candidates = rules.filter(r => {
     if (!r.is_active) return false;
-    // overlap by date
     if (r.date_start > day || r.date_end < day) return false;
-    // days of week constraint if provided
     if (Array.isArray(r.days_of_week) && r.days_of_week.length > 0) {
       if (!r.days_of_week.includes(dow(day))) return false;
     }
-    // either global (null) or matches the selected type
     return !r.room_type_id || r.room_type_id === roomTypeId;
   });
   if (candidates.length === 0) return base;
-  // precedence: type-specific over global; within ties pick highest price
   const typeSpecific = candidates.filter(c => c.room_type_id === roomTypeId);
   const pool = typeSpecific.length > 0 ? typeSpecific : candidates;
   return pool.reduce((max, r) => Math.max(max, r.price), base);
@@ -62,7 +58,7 @@ export const computePricing = async (hotelId: string, roomTypeId: string, checkI
     nightly_rate: pickRateForDay(day, (rt as RoomType).base_price, (rules || []) as PricingRule[], roomTypeId),
   }));
   const total = items.reduce((sum, i) => sum + i.nightly_rate, 0);
-  return { items, total, base_price: (rt as RoomType).base_price };
+  return { items, total, base_price: (rt as RoomType).base_price, room_type_name: (rt as RoomType).name };
 };
 
 export const upsertCustomer = async (hotelId: string, email: string, full_name: string | null, phone: string | null, user_id: string | null) => {
@@ -95,7 +91,7 @@ export const createReservation = async (params: {
   const nights = enumerateNights(params.checkIn, params.checkOut);
   if (nights.length <= 0) throw new Error('Período inválido');
 
-  const { items, total } = await computePricing(params.hotelId, params.roomTypeId, params.checkIn, params.checkOut);
+  const { items, total, room_type_name } = await computePricing(params.hotelId, params.roomTypeId, params.checkIn, params.checkOut);
 
   const customer = await upsertCustomer(
     params.hotelId,
@@ -133,9 +129,49 @@ export const createReservation = async (params: {
     .from('reservation_items')
     .insert(payload);
   if (itemsErr) {
-    // attempt to rollback reservation to avoid orphan
     await (supabase as any).from('reservations').delete().eq('id', res.id);
     throw new Error(itemsErr.message);
+  }
+
+  try {
+    const [{ data: settings }, { data: hotel }] = await Promise.all([
+      (supabase as any)
+        .from('hotel_settings')
+        .select('contact_email')
+        .eq('hotel_id', params.hotelId)
+        .maybeSingle(),
+      (supabase as any)
+        .from('hotels')
+        .select('name,domain')
+        .eq('id', params.hotelId)
+        .maybeSingle(),
+    ]);
+
+    const adminEmail = (settings as Tables<'hotel_settings'> | null)?.contact_email || null;
+    if (adminEmail) {
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      const url = `${fnBase}/functions/v1/notify-reservation`;
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hotel_id: params.hotelId,
+          reservation_id: res.id,
+          to_admin: adminEmail,
+          to_customer: params.customer.email,
+          customer_name: params.customer.name || params.customer.email,
+          check_in: params.checkIn,
+          check_out: params.checkOut,
+          nights: nights.length,
+          total,
+          room_type_name,
+          hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
+          domain: (hotel as Tables<'hotels'> | null)?.domain || null,
+        }),
+      }).catch(() => {});
+    }
+  } catch (_) {
+    // do not block reservation if notification fails
   }
 
   return { reservation_id: res.id, total, nights: items.length };
