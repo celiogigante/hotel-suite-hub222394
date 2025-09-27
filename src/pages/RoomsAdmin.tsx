@@ -315,7 +315,7 @@ const RoomsAdminInner = () => {
       {/* Gallery picker modal */}
       {galleryOpen && (
         <Dialog open={galleryOpen} onOpenChange={(v) => setGalleryOpen(v)}>
-          <DialogContent className="sm:max-w-3xl">
+          <DialogContent className="sm:max-w-3xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Escolher imagem da Galeria</DialogTitle>
             </DialogHeader>
