@@ -1,0 +1,2 @@
+[functions.notify-reservation]
+verify_jwt = false
