@@ -4,6 +4,8 @@ export type GalleryIndexItem = {
   url: string;
   thumbnail?: string | null;
   filters: string[];
+  in_gallery?: boolean;
+  order?: number | null;
 };
 
 export type GalleryIndex = {
@@ -66,6 +68,8 @@ export function normalizeIndex(idx: Partial<GalleryIndex> | null | undefined): G
         url: (v as any).url || '',
         thumbnail: (v as any).thumbnail ?? null,
         filters: Array.isArray((v as any).filters) ? dedupeStrings((v as any).filters) : [],
+        in_gallery: (v as any).in_gallery === false ? false : true,
+        order: typeof (v as any).order === 'number' ? (v as any).order : null,
       };
     }
   }
@@ -106,6 +110,7 @@ export function getFiltersWithCounts(idx: GalleryIndex): { name: string; count: 
   const counts = new Map<string, number>();
   for (const f of idx.filters) counts.set(f, 0);
   for (const it of Object.values(idx.items)) {
+    if (it.in_gallery === false) continue;
     for (const f of it.filters || []) {
       if (!counts.has(f)) counts.set(f, 0);
       counts.set(f, (counts.get(f) || 0) + 1);
@@ -122,20 +127,22 @@ export function filterItemsBySelected<T extends { url: string }>(
   idx: GalleryIndex,
   selected: string[]
 ): T[] {
-  if (!selected.length) return items.filter((it) => shouldShowInGallery(idx, it.url));
+  const base = items.filter((it) => shouldShowInGallery(idx, it.url));
+  if (!selected.length) return sortItemsByOrder(base, idx);
   const selectedSet = new Set(selected.map((s) => s.toLowerCase()));
-  return items.filter((it) => {
+  const filtered = base.filter((it) => {
     const meta = findMetaByUrl(idx, it.url);
     if (!meta) return false;
     const tags = (meta.filters || []).map((s) => s.toLowerCase());
     return tags.some((t) => selectedSet.has(t));
   });
+  return sortItemsByOrder(filtered, idx);
 }
 
 export function shouldShowInGallery(idx: GalleryIndex, url: string): boolean {
   const meta = findMetaByUrl(idx, url);
-  if (!meta) return true; // if no index entry yet, default to show to avoid empty galleries
-  return (meta.filters || []).length > 0;
+  if (!meta) return true; // default visible unless explicitly hidden
+  return meta.in_gallery !== false;
 }
 
 export function findMetaByUrl(idx: GalleryIndex, url: string): GalleryIndexItem | null {
@@ -143,4 +150,15 @@ export function findMetaByUrl(idx: GalleryIndex, url: string): GalleryIndexItem 
     if (v.url === url) return v;
   }
   return null;
+}
+
+export function sortItemsByOrder<T extends { url: string }>(items: T[], idx: GalleryIndex): T[] {
+  return [...items].sort((a, b) => {
+    const ma = findMetaByUrl(idx, a.url);
+    const mb = findMetaByUrl(idx, b.url);
+    const oa = (ma?.order ?? Number.MAX_SAFE_INTEGER) as number;
+    const ob = (mb?.order ?? Number.MAX_SAFE_INTEGER) as number;
+    if (oa !== ob) return oa - ob;
+    return a.url.localeCompare(b.url);
+  });
 }
