@@ -49,7 +49,7 @@ export const HeroSection = () => {
 
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
           Experiência
-          <span className="block text-gradient">Inesquecível</span>
+          <span className="block text-primary">Inesquecível</span>
         </h1>
 
         <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto">
