@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useState } from 'react';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import AdminRoute from '@/components/auth/AdminRoute';
