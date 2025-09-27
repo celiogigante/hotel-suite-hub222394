@@ -144,22 +144,34 @@ const RoomsAdminInner = () => {
     if (!payload.name) { toast({ title: 'Nome é obrigatório', variant: 'destructive' }); return; }
     if (!payload.image_url) { toast({ title: 'Imagem é obrigatória', variant: 'destructive' }); return; }
     try {
-      const { error } = await (supabase as any)
-        .from('home_room_cards')
-        .upsert({
-          id: payload.id,
-          name: payload.name,
-          price: payload.price,
-          image_url: payload.image_url,
-          description: payload.description,
-          size: payload.size || null,
-          guests: payload.guests,
-          amenities: payload.amenities,
-          features: payload.features,
-          published: payload.published,
-          sort_order: payload.sort_order,
-        }, { onConflict: 'id' });
-      if (error) throw error;
+      // Call edge function to perform privileged upsert
+      const { SUPABASE_URL } = await import('@/integrations/supabase/client');
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      const endpoint = `${fnBase}/functions/v1/admin-room-upsert`;
+
+      // Get current session token to authenticate the caller
+      const { data: sessionData } = await (supabase as any).auth.getSession();
+      const token = sessionData?.session?.access_token || '';
+
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const text = await resp.text();
+      const json = (() => {
+        try { return JSON.parse(text); } catch { return null; }
+      })();
+
+      if (!resp.ok) {
+        const message = (json && (json.error || json.message)) || text || 'Erro desconhecido';
+        throw new Error(message);
+      }
+
       toast({ title: 'Salvo com sucesso' });
       setOpen(false);
       setEditing(null);
