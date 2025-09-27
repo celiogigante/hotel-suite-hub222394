@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
+import { Database } from '@/lib/supabase-types';
+import { ImageUploadDebug } from '@/components/admin/ImageUploadDebug';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -133,7 +135,7 @@ const Admin = () => {
 
   const loadHotelContext = async () => {
     // Try find active hotel (first). In production, map by domain.
-    const { data: hotel, error: hErr } = await supabase
+    const { data: hotel, error: hErr } = await (supabase as any)
       .from('hotels')
       .select('*')
       .eq('is_active', true)
@@ -153,7 +155,7 @@ const Admin = () => {
     setHotelSlug(hotel.slug || '');
     setHotelDomain(hotel.domain || '');
 
-    const { data: hs } = await supabase
+    const { data: hs } = await (supabase as any)
       .from('hotel_settings')
       .select('*')
       .eq('hotel_id', hotel.id)
@@ -178,7 +180,7 @@ const Admin = () => {
   };
 
   const loadIntegrations = async (hid: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('integration_settings')
       .select('*')
       .eq('hotel_id', hid);
@@ -191,7 +193,7 @@ const Admin = () => {
 
     // Seed ImageKit default row if missing
     if (!byProvider.has('imagekit')) {
-      await supabase.from('integration_settings').upsert({
+      await (supabase as any).from('integration_settings').upsert({
         hotel_id: hid,
         provider: 'imagekit',
         is_enabled: true,
@@ -370,7 +372,7 @@ const Admin = () => {
             auth_endpoint: imagekitAuthEndpoint || null,
           },
         };
-        const { error } = await supabase.from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
         if (error) throw error;
         toast({ title: 'Config salva', description: 'ImageKit atualizado no Supabase.' });
         await loadIntegrations(hotelId);
@@ -400,7 +402,7 @@ const Admin = () => {
     if (!hotelId) return;
     setSavingHotel(true);
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('hotels')
         .update({ name: hotelName, slug: hotelSlug, domain: hotelDomain })
         .eq('id', hotelId);
@@ -419,7 +421,7 @@ const Admin = () => {
     setSavingBranding(true);
     try {
       const payload = { ...branding, hotel_id: hotelId } as any;
-      const { error } = await supabase.from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
+      const { error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
       if (error) throw error;
       toast({ title: 'Branding salvo', description: 'Configurações de branding atualizadas.' });
     } catch (err: any) {
@@ -447,7 +449,7 @@ const Admin = () => {
           secret_ref: row.secret_ref || null,
           config,
         };
-        const { error } = await supabase.from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
         if (error) throw error;
       }
       toast({ title: 'Integrações salvas', description: 'Configurações atualizadas.' });
@@ -594,7 +596,11 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="gallery" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-6">
+              <ImageUploadDebug />
+              
+              <h3 className="text-lg font-semibold">Upload Original</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Enviar imagens</CardTitle>
@@ -638,6 +644,7 @@ const Admin = () => {
                   )}
                 </CardContent>
               </Card>
+              </div>
             </div>
           </TabsContent>
 

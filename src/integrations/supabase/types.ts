@@ -14,16 +14,677 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      customers: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          hotel_id: string
+          id: string
+          phone: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          hotel_id: string
+          id?: string
+          phone?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          hotel_id?: string
+          id?: string
+          phone?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_settings: {
+        Row: {
+          address: string | null
+          city: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          country: string | null
+          created_at: string
+          favicon_url: string | null
+          hotel_id: string
+          is_public: boolean
+          logo_url: string | null
+          primary_color: string | null
+          secondary_color: string | null
+          state: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          favicon_url?: string | null
+          hotel_id: string
+          is_public?: boolean
+          logo_url?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          state?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          country?: string | null
+          created_at?: string
+          favicon_url?: string | null
+          hotel_id?: string
+          is_public?: boolean
+          logo_url?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          state?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_settings_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: true
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotels: {
+        Row: {
+          created_at: string
+          domain: string | null
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          domain?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      integration_settings: {
+        Row: {
+          config: Json
+          created_at: string
+          hotel_id: string
+          id: string
+          is_enabled: boolean
+          provider: Database["public"]["Enums"]["integration_provider"]
+          secret_ref: string | null
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          hotel_id: string
+          id?: string
+          is_enabled?: boolean
+          provider: Database["public"]["Enums"]["integration_provider"]
+          secret_ref?: string | null
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          hotel_id?: string
+          id?: string
+          is_enabled?: boolean
+          provider?: Database["public"]["Enums"]["integration_provider"]
+          secret_ref?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_settings_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          hotel_id: string
+          id: string
+          payload: Json
+          provider: string
+          reservation_id: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          template: string
+          to_email: string | null
+        }
+        Insert: {
+          created_at?: string
+          hotel_id: string
+          id?: string
+          payload?: Json
+          provider?: string
+          reservation_id?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template: string
+          to_email?: string | null
+        }
+        Update: {
+          created_at?: string
+          hotel_id?: string
+          id?: string
+          payload?: Json
+          provider?: string
+          reservation_id?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template?: string
+          to_email?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          hotel_id: string
+          id: string
+          provider: string
+          provider_payment_id: string | null
+          raw: Json
+          reservation_id: string
+          status: Database["public"]["Enums"]["payment_status"]
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          hotel_id: string
+          id?: string
+          provider: string
+          provider_payment_id?: string | null
+          raw?: Json
+          reservation_id: string
+          status?: Database["public"]["Enums"]["payment_status"]
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          hotel_id?: string
+          id?: string
+          provider?: string
+          provider_payment_id?: string | null
+          raw?: Json
+          reservation_id?: string
+          status?: Database["public"]["Enums"]["payment_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_rules: {
+        Row: {
+          created_at: string
+          date_end: string
+          date_start: string
+          days_of_week: number[]
+          hotel_id: string
+          id: string
+          is_active: boolean
+          min_nights: number
+          price: number
+          room_type_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date_end: string
+          date_start: string
+          days_of_week?: number[]
+          hotel_id: string
+          id?: string
+          is_active?: boolean
+          min_nights?: number
+          price: number
+          room_type_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date_end?: string
+          date_start?: string
+          days_of_week?: number[]
+          hotel_id?: string
+          id?: string
+          is_active?: boolean
+          min_nights?: number
+          price?: number
+          room_type_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_rules_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_rules_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservation_items: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          nightly_rate: number
+          reservation_id: string
+          room_id: string | null
+          room_type_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          nightly_rate: number
+          reservation_id: string
+          room_id?: string | null
+          room_type_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          nightly_rate?: number
+          reservation_id?: string
+          room_id?: string | null
+          room_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_items_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_items_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_items_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservations: {
+        Row: {
+          check_in: string
+          check_out: string
+          created_at: string
+          currency: string
+          customer_id: string
+          guests: number
+          hotel_id: string
+          id: string
+          notes: string | null
+          status: Database["public"]["Enums"]["reservation_status"]
+          total_amount: number
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          check_in: string
+          check_out: string
+          created_at?: string
+          currency?: string
+          customer_id: string
+          guests: number
+          hotel_id: string
+          id?: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["reservation_status"]
+          total_amount?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          check_in?: string
+          check_out?: string
+          created_at?: string
+          currency?: string
+          customer_id?: string
+          guests?: number
+          hotel_id?: string
+          id?: string
+          notes?: string | null
+          status?: Database["public"]["Enums"]["reservation_status"]
+          total_amount?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_types: {
+        Row: {
+          amenities: Json
+          base_price: number
+          created_at: string
+          description: string | null
+          hotel_id: string
+          id: string
+          images: Json
+          is_active: boolean
+          max_guests: number
+          name: string
+          published: boolean
+          updated_at: string
+        }
+        Insert: {
+          amenities?: Json
+          base_price: number
+          created_at?: string
+          description?: string | null
+          hotel_id: string
+          id?: string
+          images?: Json
+          is_active?: boolean
+          max_guests: number
+          name: string
+          published?: boolean
+          updated_at?: string
+        }
+        Update: {
+          amenities?: Json
+          base_price?: number
+          created_at?: string
+          description?: string | null
+          hotel_id?: string
+          id?: string
+          images?: Json
+          is_active?: boolean
+          max_guests?: number
+          name?: string
+          published?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_types_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          created_at: string
+          floor: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean
+          number: string
+          room_type_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          floor?: string | null
+          hotel_id: string
+          id?: string
+          is_active?: boolean
+          number: string
+          room_type_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          floor?: string | null
+          hotel_id?: string
+          id?: string
+          is_active?: boolean
+          number?: string
+          room_type_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rooms_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rooms_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          hotel_id: string
+          role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hotel_id: string
+          role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hotel_id?: string
+          role?: Database["public"]["Enums"]["user_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_events: {
+        Row: {
+          created_at: string
+          event_type: string | null
+          hotel_id: string
+          id: string
+          payload: Json
+          processed_at: string | null
+          provider: string
+          signature: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type?: string | null
+          hotel_id: string
+          id?: string
+          payload: Json
+          processed_at?: string | null
+          provider: string
+          signature?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string | null
+          hotel_id?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          provider?: string
+          signature?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_events_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      citext: {
+        Args: { "": boolean } | { "": string } | { "": unknown }
+        Returns: string
+      }
+      citext_hash: {
+        Args: { "": string }
+        Returns: number
+      }
+      citextin: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      citextout: {
+        Args: { "": string }
+        Returns: unknown
+      }
+      citextrecv: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      citextsend: {
+        Args: { "": string }
+        Returns: string
+      }
+      is_hotel_admin: {
+        Args: { hotel: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      integration_provider:
+        | "supabase"
+        | "mercadopago"
+        | "resend"
+        | "imagekit"
+        | "builder_cms"
+      notification_status: "queued" | "sent" | "failed"
+      payment_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "refunded"
+        | "cancelled"
+      reservation_status:
+        | "pending"
+        | "confirmed"
+        | "cancelled"
+        | "paid"
+        | "refunded"
+      user_role: "admin" | "staff" | "customer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +811,30 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      integration_provider: [
+        "supabase",
+        "mercadopago",
+        "resend",
+        "imagekit",
+        "builder_cms",
+      ],
+      notification_status: ["queued", "sent", "failed"],
+      payment_status: [
+        "pending",
+        "approved",
+        "rejected",
+        "refunded",
+        "cancelled",
+      ],
+      reservation_status: [
+        "pending",
+        "confirmed",
+        "cancelled",
+        "paid",
+        "refunded",
+      ],
+      user_role: ["admin", "staff", "customer"],
+    },
   },
 } as const

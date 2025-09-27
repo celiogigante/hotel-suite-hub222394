@@ -1,1 +1,7 @@
 project_id = "tlwgkminerwzypaaypvy"
+
+[functions.imagekit-auth]
+verify_jwt = false
+
+[functions.imagekit-list]
+verify_jwt = false
