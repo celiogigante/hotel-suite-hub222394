@@ -39,15 +39,22 @@ export async function loadGalleryIndex(): Promise<GalleryIndex> {
   try {
     const { data, error } = await supabase.storage.from('gallery').download(indexObjectPath);
     if (error || !data) {
-      // Try via public URL if bucket is public
-      const pub = supabase.storage.from('gallery').getPublicUrl(indexObjectPath).data.publicUrl;
-      try {
-        const res = await fetch(pub, { cache: 'no-store' });
-        if (res.ok) {
-          const json = (await res.json()) as GalleryIndex;
-          return normalizeIndex(json);
-        }
-      } catch {}
+      // Only try network fetch if explicitly configured
+      const configuredUrl = (import.meta as any)?.env?.VITE_GALLERY_INDEX_URL || (() => {
+        try {
+          const s = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          return s?.galleryIndexUrl || null;
+        } catch { return null; }
+      })();
+      if (configuredUrl) {
+        try {
+          const res = await fetch(String(configuredUrl), { cache: 'no-store', mode: 'cors' as RequestMode });
+          if (res.ok) {
+            const json = (await res.json()) as GalleryIndex;
+            return normalizeIndex(json);
+          }
+        } catch {}
+      }
       return emptyIndex();
     }
     const text = await data.text();
