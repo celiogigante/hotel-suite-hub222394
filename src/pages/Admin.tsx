@@ -660,9 +660,7 @@ const Admin = () => {
 
           <TabsContent value="gallery" className="mt-6">
             <div className="space-y-6">
-              <ImageUploadDebug />
-              
-              <h3 className="text-lg font-semibold">Upload Original</h3>
+              <h3 className="text-lg font-semibold">Upload de Imagens</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
