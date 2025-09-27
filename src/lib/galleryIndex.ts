@@ -72,6 +72,8 @@ export function normalizeIndex(idx: Partial<GalleryIndex> | null | undefined): G
         filters: Array.isArray((v as any).filters) ? dedupeStrings((v as any).filters) : [],
         in_gallery: (v as any).in_gallery === false ? false : true,
         order: typeof (v as any).order === 'number' ? (v as any).order : null,
+        description: (v as any).description ?? null,
+        show_description: (v as any).show_description === true ? true : false,
       };
     }
   }
