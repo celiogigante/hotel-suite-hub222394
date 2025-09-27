@@ -87,7 +87,8 @@ const Gallery = () => {
           }, []);
         }
       } catch {}
-      setItems(idx ? merged.filter((it) => shouldShowInGallery(idx, it.url)) : merged);
+      const base = idx ? merged.filter((it) => shouldShowInGallery(idx, it.url)) : merged;
+      setItems(idx ? sortItemsByOrder(base, idx) : base);
     } catch (err: any) {
       setError(err.message);
     } finally {
