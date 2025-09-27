@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { emptyIndex, loadGalleryIndex, saveGalleryIndex, dedupeStrings, buildItemKey, type GalleryIndex } from '@/lib/galleryIndex';
 import { defaultIntegrations } from '@/config/integrations';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -8,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { Database } from '@/lib/supabase-types';
-import { ImageUploadDebug } from '@/components/admin/ImageUploadDebug';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -68,6 +70,13 @@ const Admin = () => {
   const [files, setFiles] = useState<FileList | null>(null);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
+  const [savingIndex, setSavingIndex] = useState(false);
+  const [newFilter, setNewFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [onlyTagged, setOnlyTagged] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [bulkTag, setBulkTag] = useState('');
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -125,6 +134,10 @@ const Admin = () => {
     // Initial data
     loadHotelContext();
     refreshGallery();
+    (async () => {
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
+    })();
 
     return () => {
       mounted = false;
@@ -246,6 +259,7 @@ const Admin = () => {
   };
 
   const refreshGallery = async () => {
+    // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
     let supa: GalleryItem[] = [];
     if (!error) {
@@ -253,14 +267,67 @@ const Admin = () => {
         .filter((f) => f.name && !f.name.endsWith('/'))
         .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl, provider: 'supabase' }));
     }
-    let ikRecent: GalleryItem[] = [];
-    try {
-      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
-      if (Array.isArray(recent)) {
-        ikRecent = recent.map((r: any) => ({ name: r.name, url: r.url, provider: 'imagekit' as const }));
+
+    // ImageKit list (server function)
+    const listFromImageKit = async (): Promise<GalleryItem[] | null> => {
+      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+      if (!listEndpoint) {
+        try {
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          if (settings?.imagekitAuthEndpoint) {
+            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+          }
+        } catch {}
       }
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+      try {
+        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+        if (!res.ok) {
+          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+            const [left, right] = listEndpoint.split('.functions.supabase.co/');
+            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              const items = Array.isArray(j2?.items) ? j2.items : [];
+              return items.map((i: any) => ({ name: i.name, url: i.url, provider: 'imagekit' as const }));
+            }
+          }
+          return null;
+        }
+        const json = await res.json();
+        const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+        return arr.map((i: any) => ({ name: i.name, url: i.url, provider: 'imagekit' as const }));
+      } catch {
+        return null;
+      }
+    };
+
+    let ik: GalleryItem[] = [];
+    const ikList = await listFromImageKit();
+    if (ikList && ikList.length) {
+      ik = ikList;
+    } else {
+      // fallback to recent local storage if no list endpoint
+      try {
+        const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+        if (Array.isArray(recent)) {
+          ik = recent.map((r: any) => ({ name: r.name, url: r.url, provider: 'imagekit' as const }));
+        }
+      } catch {}
+    }
+
+    // Merge and de-duplicate by url
+    const mergedMap = new Map<string, GalleryItem>();
+    [...ik, ...supa].forEach((it) => {
+      if (!mergedMap.has(it.url)) mergedMap.set(it.url, it);
+    });
+    setGallery(Array.from(mergedMap.values()));
+
+    try {
+      const idx = await loadGalleryIndex();
+      setGIndex(idx);
     } catch {}
-    setGallery([...ikRecent, ...supa]);
   };
 
   const uploadToImageKit = async (files: FileList) => {
@@ -351,6 +418,15 @@ const Admin = () => {
       return;
     }
     toast({ title: 'Excluída', description: item.name });
+    try {
+      const key = buildItemKey('supabase', item.name, item.url);
+      const next = { ...gIndex } as GalleryIndex;
+      if (next.items[key]) {
+        delete next.items[key];
+        await saveGalleryIndex(next);
+        setGIndex(next);
+      }
+    } catch {}
     refreshGallery();
   };
 
@@ -382,6 +458,89 @@ const Admin = () => {
     } else {
       toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
     }
+  };
+
+  const addFilter = () => {
+    const f = newFilter.trim();
+    if (!f) return;
+    setGIndex((prev) => ({ ...prev, filters: dedupeStrings([...(prev.filters || []), f]) }));
+    setNewFilter('');
+  };
+
+  const removeFilter = (f: string) => {
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, filters: (prev.filters || []).filter((x) => x !== f), items: { ...prev.items } } as GalleryIndex;
+      for (const [k, v] of Object.entries(next.items)) {
+        if (v.filters?.includes(f)) {
+          next.items[k] = { ...v, filters: (v.filters || []).filter((x) => x !== f) };
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleTag = (item: GalleryItem, tag: string) => {
+    setGIndex((prev) => {
+      const key = buildItemKey(item.provider, item.name, item.url);
+      const current = prev.items[key] || { url: item.url, thumbnail: null, filters: [] };
+      const has = current.filters.includes(tag);
+      const updated = { ...current, filters: has ? current.filters.filter((t) => t !== tag) : dedupeStrings([...current.filters, tag]) };
+      return { ...prev, items: { ...prev.items, [key]: updated } } as GalleryIndex;
+    });
+  };
+
+  const saveIndex = async () => {
+    try {
+      setSavingIndex(true);
+      await saveGalleryIndex(gIndex);
+      toast({ title: 'Filtros salvos', description: 'Index da galeria atualizado.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar filtros', description: err.message, variant: 'destructive' });
+    } finally {
+      setSavingIndex(false);
+    }
+  };
+
+  const toggleSelect = (key: string) => {
+    setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  };
+
+  const bulkApplyTag = (tag: string) => {
+    const t = tag.trim();
+    if (!t || selectedKeys.length === 0) return;
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, items: { ...prev.items } } as GalleryIndex;
+      for (const key of selectedKeys) {
+        const current = next.items[key] || { url: findUrlByKey(key), thumbnail: null, filters: [] };
+        const filters = dedupeStrings([...(current.filters || []), t]);
+        next.items[key] = { ...current, filters };
+      }
+      return next;
+    });
+  };
+
+  const bulkRemoveTag = (tag: string) => {
+    const t = tag.trim();
+    if (!t || selectedKeys.length === 0) return;
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, items: { ...prev.items } } as GalleryIndex;
+      for (const key of selectedKeys) {
+        const current = next.items[key];
+        if (!current) continue;
+        next.items[key] = { ...current, filters: (current.filters || []).filter((x) => x !== t) };
+      }
+      return next;
+    });
+  };
+
+  const findUrlByKey = (key: string): string => {
+    // Try resolve from current gallery list
+    for (const g of gallery) {
+      const k = buildItemKey(g.provider, g.name, g.url);
+      if (k === key) return g.url;
+    }
+    // Fallback from index itself
+    return gIndex.items[key]?.url || '';
   };
 
   const clearSettings = () => {
@@ -459,6 +618,20 @@ const Admin = () => {
       setSavingIntegrations(false);
     }
   };
+
+  const visibleGallery = (() => {
+    const q = search.trim().toLowerCase();
+    const rows = gallery.map((g) => {
+      const key = buildItemKey(g.provider, g.name, g.url);
+      const meta = gIndex.items[key] || { url: g.url, thumbnail: null, filters: [] };
+      return { item: g, meta, key };
+    });
+    return rows.filter((r) => {
+      const match = q ? (r.item.name.toLowerCase().includes(q) || r.item.url.toLowerCase().includes(q)) : true;
+      const tagOk = onlyTagged ? (r.meta.filters && r.meta.filters.length > 0) : true;
+      return match && tagOk;
+    });
+  })();
 
   return (
     <div className="min-h-screen p-6">
@@ -597,9 +770,7 @@ const Admin = () => {
 
           <TabsContent value="gallery" className="mt-6">
             <div className="space-y-6">
-              <ImageUploadDebug />
-              
-              <h3 className="text-lg font-semibold">Upload Original</h3>
+              <h3 className="text-lg font-semibold">Upload de Imagens</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
@@ -623,25 +794,149 @@ const Admin = () => {
                   <CardTitle>Imagens</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {gallery.length === 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Input placeholder="Buscar pelo nome..." value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
+                    <div className="flex items-center gap-2 text-sm">
+                      <Checkbox checked={onlyTagged} onCheckedChange={(v) => setOnlyTagged(!!v)} />
+                      <span>Mostrar apenas etiquetadas</span>
+                    </div>
+                    <div className="ml-auto flex items-center gap-2 text-sm">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Input placeholder="Etiqueta para aplicar/remover" value={bulkTag} onChange={(e) => setBulkTag(e.target.value)} className="max-w-xs" />
+                    <Button size="sm" onClick={() => bulkApplyTag(bulkTag)} disabled={!bulkTag.trim() || selectedKeys.length === 0}>Aplicar aos selecionados</Button>
+                    <Button size="sm" variant="outline" onClick={() => bulkRemoveTag(bulkTag)} disabled={!bulkTag.trim() || selectedKeys.length === 0}>Remover dos selecionados</Button>
+                  </div>
+
+                  {visibleGallery.length === 0 ? (
                     <p className="text-muted-foreground">Nenhuma imagem.</p>
                   ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {gallery.map((g) => (
-                        <div key={`${g.provider}:${g.name}`} className="space-y-2">
-                          <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
+                      {visibleGallery
+                        .slice()
+                        .sort((a, b) => {
+                          const oa = (gIndex.items[a.key]?.order ?? Number.MAX_SAFE_INTEGER) as number;
+                          const ob = (gIndex.items[b.key]?.order ?? Number.MAX_SAFE_INTEGER) as number;
+                          if (oa !== ob) return oa - ob;
+                          return a.item.url.localeCompare(b.item.url);
+                        })
+                        .map(({ item: g, meta, key }) => (
+                        <div
+                          key={key}
+                          className="space-y-2"
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', key);
+                            e.currentTarget.classList.add('opacity-50');
+                          }}
+                          onDragEnd={(e) => e.currentTarget.classList.remove('opacity-50')}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const from = e.dataTransfer.getData('text/plain');
+                            if (!from || from === key) return;
+                            const keys = visibleGallery.map((v) => v.key);
+                            const fromIdx = keys.indexOf(from);
+                            const toIdx = keys.indexOf(key);
+                            if (fromIdx === -1 || toIdx === -1) return;
+                            const reordered = [...keys];
+                            const [moved] = reordered.splice(fromIdx, 1);
+                            reordered.splice(toIdx, 0, moved);
+                            // update orders sequentially
+                            setGIndex((prev) => {
+                              const next = { ...prev, items: { ...prev.items } } as GalleryIndex;
+                              reordered.forEach((k, i) => {
+                                const cur = next.items[k] || { url: findUrlByKey(k), filters: [] };
+                                next.items[k] = { ...cur, order: i + 1, in_gallery: cur.in_gallery === false ? false : true };
+                              });
+                              return next;
+                            });
+                          }}
+                        >
+                          <div className="relative">
+                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
+                            <div className="absolute top-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
+                              <Checkbox checked={selectedKeys.includes(key)} onCheckedChange={() => toggleSelect(key)} />
+                              <span className="capitalize">{g.provider}</span>
+                            </div>
+                            <div className="absolute bottom-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
+                              <span>Ordem: {(gIndex.items[key]?.order ?? '-') as any}</span>
+                            </div>
+                          </div>
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
-                            <span>{g.provider}</span>
+                            <span className="truncate" title={g.name}>{g.name}</span>
                             {g.provider === 'supabase' ? (
                               <Button variant="outline" size="sm" onClick={() => deleteImage(g)}>Excluir</Button>
                             ) : (
                               <Button variant="outline" size="sm" disabled title="Requer backend">Excluir</Button>
                             )}
                           </div>
+                          <div className="flex items-center gap-2 text-xs">
+                            <Switch
+                              checked={(gIndex.items[key]?.in_gallery !== false)}
+                              onCheckedChange={(v) => {
+                                setGIndex((prev) => {
+                                  const cur = prev.items[key] || { url: g.url, filters: [] };
+                                  return { ...prev, items: { ...prev.items, [key]: { ...cur, in_gallery: !!v } } } as GalleryIndex;
+                                });
+                              }}
+                            />
+                            <span>Visível na galeria</span>
+                          </div>
+                          {gIndex.filters.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {gIndex.filters.map((f) => (
+                                <label key={f} className="flex items-center gap-1 text-xs">
+                                  <Checkbox
+                                    checked={meta.filters.includes(f)}
+                                    onCheckedChange={() => toggleTag(g, f)}
+                                  />
+                                  <span>{f}</span>
+                                </label>
+                              ))}
+                            </div>
+                          )}
+                          {meta.filters.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {meta.filters.map((t) => (
+                                <Badge key={t} variant="secondary">{t}</Badge>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Filtros da Galeria</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-2">
+                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" />
+                    <Button onClick={addFilter} disabled={!newFilter.trim()}>Adicionar</Button>
+                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
+                  </div>
+                  {gIndex.filters.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Nenhum filtro cadastrado.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {gIndex.filters.map((f) => (
+                        <div key={f} className="flex items-center gap-2 border rounded px-2 py-1 text-sm">
+                          <span>{f}</span>
+                          <Button variant="ghost" size="sm" onClick={() => removeFilter(f)}>Remover</Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria pública.</p>
                 </CardContent>
               </Card>
               </div>
