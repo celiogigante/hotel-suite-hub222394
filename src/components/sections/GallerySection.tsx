@@ -95,13 +95,35 @@ export const GallerySection = () => {
           </p>
         </div>
 
+        {gIndex && getFiltersWithCounts(gIndex).length > 0 && (
+          <div className="mb-6 flex flex-wrap gap-2 justify-center">
+            <Button
+              variant={selected.length === 0 ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setSelected([])}
+            >
+              Todos
+            </Button>
+            {getFiltersWithCounts(gIndex).map((f) => (
+              <Button
+                key={f.name}
+                variant={selected.includes(f.name) ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setSelected((prev) => prev.includes(f.name) ? prev.filter((x) => x !== f.name) : [...prev, f.name])}
+              >
+                {f.name} ({f.count})
+              </Button>
+            ))}
+          </div>
+        )}
+
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="w-full h-40" />
             ))}
           </div>
-        ) : items.length === 0 ? (
+        ) : (selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).length === 0 ? (
           <Card className="border-border/50">
             <CardContent className="p-6 text-center text-muted-foreground">
               Nenhuma imagem pública encontrada. Crie o bucket "gallery" no Supabase Storage e torne-o público.
@@ -109,7 +131,7 @@ export const GallerySection = () => {
           </Card>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {items.slice(0, 12).map((it) => (
+            {(selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).slice(0, 12).map((it) => (
               <div key={it.name} className="group overflow-hidden rounded-md shadow-elegant">
                 <AspectRatio ratio={16 / 10}>
                   <img
