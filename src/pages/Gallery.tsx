@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
+import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, type GalleryIndex } from '@/lib/galleryIndex';
 
  type Item = { name: string; url: string; thumbnail?: string | null };
 
