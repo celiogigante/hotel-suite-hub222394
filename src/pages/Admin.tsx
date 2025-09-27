@@ -259,6 +259,7 @@ const Admin = () => {
   };
 
   const refreshGallery = async () => {
+    // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
     let supa: GalleryItem[] = [];
     if (!error) {
@@ -266,14 +267,63 @@ const Admin = () => {
         .filter((f) => f.name && !f.name.endsWith('/'))
         .map((f) => ({ name: f.name, url: supabase.storage.from('gallery').getPublicUrl(f.name).data.publicUrl, provider: 'supabase' }));
     }
-    let ikRecent: GalleryItem[] = [];
-    try {
-      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
-      if (Array.isArray(recent)) {
-        ikRecent = recent.map((r: any) => ({ name: r.name, url: r.url, provider: 'imagekit' as const }));
+
+    // ImageKit list (server function)
+    const listFromImageKit = async (): Promise<GalleryItem[] | null> => {
+      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+      if (!listEndpoint) {
+        try {
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          if (settings?.imagekitAuthEndpoint) {
+            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+          }
+        } catch {}
       }
-    } catch {}
-    setGallery([...ikRecent, ...supa]);
+      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+      try {
+        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+        if (!res.ok) {
+          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+            const [left, right] = listEndpoint.split('.functions.supabase.co/');
+            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              const items = Array.isArray(j2?.items) ? j2.items : [];
+              return items.map((i: any) => ({ name: i.name, url: i.url, provider: 'imagekit' as const }));
+            }
+          }
+          return null;
+        }
+        const json = await res.json();
+        const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+        return arr.map((i: any) => ({ name: i.name, url: i.url, provider: 'imagekit' as const }));
+      } catch {
+        return null;
+      }
+    };
+
+    let ik: GalleryItem[] = [];
+    const ikList = await listFromImageKit();
+    if (ikList && ikList.length) {
+      ik = ikList;
+    } else {
+      // fallback to recent local storage if no list endpoint
+      try {
+        const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+        if (Array.isArray(recent)) {
+          ik = recent.map((r: any) => ({ name: r.name, url: r.url, provider: 'imagekit' as const }));
+        }
+      } catch {}
+    }
+
+    // Merge and de-duplicate by url
+    const mergedMap = new Map<string, GalleryItem>();
+    [...ik, ...supa].forEach((it) => {
+      if (!mergedMap.has(it.url)) mergedMap.set(it.url, it);
+    });
+    setGallery(Array.from(mergedMap.values()));
+
     try {
       const idx = await loadGalleryIndex();
       setGIndex(idx);
