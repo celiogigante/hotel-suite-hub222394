@@ -893,6 +893,7 @@ const Admin = () => {
                 <CardContent className="space-y-3">
                   <a className="text-primary hover:underline" href="https://app.supabase.com/" target="_blank" rel="noreferrer">Abrir Supabase Dashboard</a>
                   <a className="text-primary hover:underline" href="/galeria">Ver Galeria pública</a>
+                  <a className="text-primary hover:underline" href="/admin/quartos">Editor: Nossos Quartos</a>
                 </CardContent>
               </Card>
             </div>

@@ -13,6 +13,7 @@ import Register from "./pages/Register";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import Gallery from "./pages/Gallery";
+import RoomsAdmin from "./pages/RoomsAdmin";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
           <Route path="/galeria" element={<Gallery />} />
           <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+          <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
