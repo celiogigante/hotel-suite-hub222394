@@ -451,6 +451,48 @@ const Admin = () => {
     }
   };
 
+  const toggleSelect = (key: string) => {
+    setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  };
+
+  const bulkApplyTag = (tag: string) => {
+    const t = tag.trim();
+    if (!t || selectedKeys.length === 0) return;
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, items: { ...prev.items } } as GalleryIndex;
+      for (const key of selectedKeys) {
+        const current = next.items[key] || { url: findUrlByKey(key), thumbnail: null, filters: [] };
+        const filters = dedupeStrings([...(current.filters || []), t]);
+        next.items[key] = { ...current, filters };
+      }
+      return next;
+    });
+  };
+
+  const bulkRemoveTag = (tag: string) => {
+    const t = tag.trim();
+    if (!t || selectedKeys.length === 0) return;
+    setGIndex((prev) => {
+      const next: GalleryIndex = { ...prev, items: { ...prev.items } } as GalleryIndex;
+      for (const key of selectedKeys) {
+        const current = next.items[key];
+        if (!current) continue;
+        next.items[key] = { ...current, filters: (current.filters || []).filter((x) => x !== t) };
+      }
+      return next;
+    });
+  };
+
+  const findUrlByKey = (key: string): string => {
+    // Try resolve from current gallery list
+    for (const g of gallery) {
+      const k = buildItemKey(g.provider, g.name, g.url);
+      if (k === key) return g.url;
+    }
+    // Fallback from index itself
+    return gIndex.items[key]?.url || '';
+  };
+
   const clearSettings = () => {
     localStorage.removeItem('admin_settings');
     setSupabaseUrl('');
