@@ -354,6 +354,19 @@ const Admin = () => {
 
     // ImageKit list (server function)
     const listFromImageKit = async (): Promise<GalleryItem[] | null> => {
+      // Avoid network fetches when running inside a sandboxed iframe (Builder preview), which blocks some requests
+      const isSandboxedIframe = (() => {
+        try {
+          const fe = (window as any).frameElement as HTMLElement | null;
+          if (!fe) return false;
+          const s = fe.getAttribute('sandbox');
+          return s !== null && !s.includes('allow-same-origin');
+        } catch {
+          return false;
+        }
+      })();
+      if (isSandboxedIframe) return null;
+
       let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
       if (!listEndpoint) {
         try {
