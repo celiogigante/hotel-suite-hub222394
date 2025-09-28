@@ -21,20 +21,20 @@ async function readJson<T = any>(req: Request): Promise<T | null> {
   }
 }
 
-async function findFileIdByUrlOrName(basicAuth: string, url?: string | null, name?: string | null, folder: string = "/gallery"): Promise<string | null> {
+async function findFileIdByUrlOrName(basicAuth: string, url?: string | undefined, name?: string | undefined, folder: string = "/gallery"): Promise<string | undefined> {
   // Try list in folder and match by exact URL or name
   const max = 1000;
   const endpoint = `https://api.imagekit.io/v1/files?path=${encodeURIComponent(folder)}&limit=${max}&skip=0`;
   const r = await fetch(endpoint, { headers: { Authorization: `Basic ${basicAuth}` } });
-  if (!r.ok) return null;
+  if (!r.ok) return undefined;
   const arr = await r.json().catch(() => null);
-  if (!Array.isArray(arr)) return null;
+  if (!Array.isArray(arr)) return undefined;
   const target = (arr as any[]).find((f: any) => {
     if (url && (f.url === url || f.thumbnailUrl === url || f.thumbnail === url)) return true;
     if (name && f.name === name) return true;
     return false;
   });
-  return target?.fileId || null;
+  return target?.fileId || undefined;
 }
 
 serve(async (req) => {
@@ -52,7 +52,7 @@ serve(async (req) => {
   const folder = (body.folder || "/gallery").trim();
 
   if (!fileId) {
-    fileId = await findFileIdByUrlOrName(basic, body.url || null, body.name || null, folder);
+    fileId = await findFileIdByUrlOrName(basic, body.url, body.name, folder);
   }
 
   if (!fileId) {

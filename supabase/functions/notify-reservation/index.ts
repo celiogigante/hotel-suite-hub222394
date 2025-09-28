@@ -148,7 +148,7 @@ serve(async (req) => {
     });
 
     return cors(new Response(JSON.stringify({ ok: true, adminOk, custOk }), { status: 200 }));
-  } catch (e) {
+  } catch (e: any) {
     return cors(new Response(JSON.stringify({ error: String(e?.message || e) }), { status: 500 }));
   }
 });
