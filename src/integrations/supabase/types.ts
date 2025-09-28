@@ -52,6 +52,54 @@ export type Database = {
           },
         ]
       }
+      home_room_cards: {
+        Row: {
+          amenities: string[] | null
+          created_at: string
+          description: string | null
+          features: string[] | null
+          guests: number | null
+          id: string
+          image_url: string
+          name: string
+          price: number
+          published: boolean
+          size: string | null
+          sort_order: number | null
+          updated_at: string
+        }
+        Insert: {
+          amenities?: string[] | null
+          created_at?: string
+          description?: string | null
+          features?: string[] | null
+          guests?: number | null
+          id?: string
+          image_url: string
+          name: string
+          price?: number
+          published?: boolean
+          size?: string | null
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Update: {
+          amenities?: string[] | null
+          created_at?: string
+          description?: string | null
+          features?: string[] | null
+          guests?: number | null
+          id?: string
+          image_url?: string
+          name?: string
+          price?: number
+          published?: boolean
+          size?: string | null
+          sort_order?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hotel_settings: {
         Row: {
           address: string | null
