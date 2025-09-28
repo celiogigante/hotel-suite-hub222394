@@ -215,7 +215,16 @@ const Admin = () => {
       .limit(1)
       .maybeSingle();
     if (hErr) {
-      toast({ title: 'Erro ao carregar hotel', description: hErr.message, variant: 'destructive' });
+      try {
+        // Avoid passing circular/huge error objects to toast
+        // @ts-ignore
+        const { safeStringify } = await import('@/lib/utils');
+        // @ts-ignore
+        const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr);
+        toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
+      } catch (e) {
+        toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+      }
       return;
     }
     if (!hotel) {
