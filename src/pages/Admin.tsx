@@ -121,22 +121,50 @@ const Admin = () => {
   useEffect(() => {
     // Load current user and role
     let mounted = true;
-    supabase.auth.getUser()
-      .then(({ data }) => {
-        if (!mounted) return;
-        const user = data.user;
-        setEmail(user?.email || '');
-        const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
-        setRole(isAdmin ? 'admin' : 'user');
-        setResetEmail(user?.email || '');
-      })
-      .catch((err: any) => {
-        if (!mounted) return;
+    try {
+      const sandbox = isSandboxedIframe();
+      if (!sandbox) {
+        supabase.auth.getUser()
+          .then(({ data }) => {
+            if (!mounted) return;
+            const user = data.user;
+            setEmail(user?.email || '');
+            const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+            setRole(isAdmin ? 'admin' : 'user');
+            setResetEmail(user?.email || '');
+          })
+          .catch((err: any) => {
+            if (!mounted) return;
+            setEmail('');
+            setRole('user');
+            setResetEmail('');
+            console.warn('Supabase getUser failed', err);
+          });
+      } else {
+        // Running inside a sandboxed iframe (Builder preview). Avoid calling Supabase auth.
         setEmail('');
         setRole('user');
         setResetEmail('');
-        console.warn('Supabase getUser failed', err);
-      });
+      }
+    } catch (e) {
+      // fallback to original behaviour if sandbox check fails
+      supabase.auth.getUser()
+        .then(({ data }) => {
+          if (!mounted) return;
+          const user = data.user;
+          setEmail(user?.email || '');
+          const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+          setRole(isAdmin ? 'admin' : 'user');
+          setResetEmail(user?.email || '');
+        })
+        .catch((err: any) => {
+          if (!mounted) return;
+          setEmail('');
+          setRole('user');
+          setResetEmail('');
+          console.warn('Supabase getUser failed', err);
+        });
+    }
 
     // Load stored settings (dev convenience) and apply defaults
     try {
