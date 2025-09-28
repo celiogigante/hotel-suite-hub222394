@@ -29,7 +29,8 @@ serve(async (req) => {
   if (req.method !== "POST") return cors(new Response(JSON.stringify({ error: "Use POST" }), { status: 405 }));
 
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-  const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE') || Deno.env.get('SUPABASE_SERVICE_KEY') || '';
+  // Support multiple possible secret names (some dashboards disallow creating vars starting with SUPABASE_)
+  const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SERVICE_KEY') || Deno.env.get('SERVICE_ROLE') || '';
   const ADMIN_UIDS = (Deno.env.get('ADMIN_UIDS') || '').split(',').map(s => s.trim()).filter(Boolean);
 
   if (!SUPABASE_URL || !SERVICE_ROLE) return cors(new Response(JSON.stringify({ error: 'Server misconfigured' }), { status: 500 }));
@@ -43,13 +44,16 @@ serve(async (req) => {
     const userResp = await fetch(`${SUPABASE_URL.replace('.supabase.co','') ? SUPABASE_URL : SUPABASE_URL}/auth/v1/user`, {
       headers: { 'Authorization': `Bearer ${token}` },
     });
-    if (!userResp.ok) {
-      const txt = await userResp.text().catch(() => '');
-      return cors(new Response(JSON.stringify({ error: 'Invalid user token', body: txt }), { status: 401 }));
-    }
-    const userJson = await userResp.json();
+    // Read body once and attempt to parse safely to avoid 'body stream already read' errors
+    const userRespText = await userResp.text().catch(() => '');
+    let userJson: any = null;
+    try { userJson = userRespText ? JSON.parse(userRespText) : null; } catch {}
     const userId = (userJson?.id) || null;
     const role = (userJson?.app_metadata && userJson.app_metadata.role) || null;
+
+    if (!userResp.ok) {
+      return cors(new Response(JSON.stringify({ error: 'Invalid user token', body: userRespText }), { status: 401 }));
+    }
 
     const isAdmin = role === 'admin' || (userId && ADMIN_UIDS.includes(userId));
     if (!isAdmin) return cors(new Response(JSON.stringify({ error: 'Forbidden: requires admin role' }), { status: 403 }));

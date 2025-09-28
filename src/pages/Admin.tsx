@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
+import RoomsAdmin from '@/pages/RoomsAdmin';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
@@ -66,6 +67,8 @@ const Admin = () => {
   const [savingIntegrations, setSavingIntegrations] = useState(false);
   const [savingBranding, setSavingBranding] = useState(false);
   const [savingHotel, setSavingHotel] = useState(false);
+  // RLS apply state
+  const [rlsApplying, setRlsApplying] = useState(false);
 
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
@@ -334,7 +337,7 @@ const Admin = () => {
             return [row, ...prev].slice(0, 50);
           });
           const status = row.status === 'sent' ? 'enviada' : row.status === 'failed' ? 'falhou' : 'na fila';
-          toast({ title: `Notificação ${status}`, description: `${row.provider} • ${row.template}${row.to_email ? ` • ${row.to_email}` : ''}` });
+          toast({ title: `Notificação ${status}`, description: `${row.provider} ��� ${row.template}${row.to_email ? ` • ${row.to_email}` : ''}` });
         })
         .subscribe();
       (window as any).__notifChannel = channel;
@@ -353,6 +356,19 @@ const Admin = () => {
 
     // ImageKit list (server function)
     const listFromImageKit = async (): Promise<GalleryItem[] | null> => {
+      // Avoid network fetches when running inside a sandboxed iframe (Builder preview), which blocks some requests
+      const isSandboxedIframe = (() => {
+        try {
+          const fe = (window as any).frameElement as HTMLElement | null;
+          if (!fe) return false;
+          const s = fe.getAttribute('sandbox');
+          return s !== null && !s.includes('allow-same-origin');
+        } catch {
+          return false;
+        }
+      })();
+      if (isSandboxedIframe) return null;
+
       let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
       if (!listEndpoint) {
         try {
@@ -564,27 +580,40 @@ const Admin = () => {
         // 1) Resolver fileId via endpoint de listagem do ImageKit
         let fileId: string | null = null;
         try {
-          let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
-          if (!listEndpoint) {
+          // Avoid network fetches when running inside a sandboxed iframe (Builder preview)
+          const isSandboxedIframeLocal = (() => {
             try {
-              const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-              if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
-              if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
-            } catch {}
-          }
-          if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
-          if (listEndpoint) {
-            let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
-            if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
-              const [left, right] = listEndpoint.split('.functions.supabase.co/');
-              const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
-              res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              const fe = (window as any).frameElement as HTMLElement | null;
+              if (!fe) return false;
+              const s = fe.getAttribute('sandbox');
+              return s !== null && !s.includes('allow-same-origin');
+            } catch {
+              return false;
             }
-            if (res.ok) {
-              const json = await res.json().catch(() => ({} as any));
-              const arr: any[] = Array.isArray(json?.items) ? json.items : [];
-              const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
-              fileId = match?.fileId || null;
+          })();
+          if (!isSandboxedIframeLocal) {
+            let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+            if (!listEndpoint) {
+              try {
+                const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+                if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+                if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
+              } catch {}
+            }
+            if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
+            if (listEndpoint) {
+              let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+                const [left, right] = listEndpoint.split('.functions.supabase.co/');
+                const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+                res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              }
+              if (res.ok) {
+                const json = await res.json().catch(() => ({} as any));
+                const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+                const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
+                fileId = match?.fileId || null;
+              }
             }
           }
         } catch {}
@@ -645,7 +674,15 @@ const Admin = () => {
 
   const saveSettings = async () => {
     const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint, imagekitDeleteEndpoint };
-    localStorage.setItem('admin_settings', JSON.stringify(data));
+    // Merge with existing admin_settings to avoid wiping heroImage fields
+    try {
+      const raw = localStorage.getItem('admin_settings');
+      const existing = raw ? JSON.parse(raw) : {};
+      const merged = { ...existing, ...data };
+      localStorage.setItem('admin_settings', JSON.stringify(merged));
+    } catch {
+      localStorage.setItem('admin_settings', JSON.stringify(data));
+    }
 
     // Persistir no Supabase em integration_settings (apenas configs públicas)
     if (hotelId) {
@@ -832,6 +869,33 @@ const Admin = () => {
     }
   };
 
+  // One-click: call Edge Function to apply RLS on home_room_cards
+  const handleEnableRls = async () => {
+    setRlsApplying(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = (sess as any)?.session?.access_token;
+      if (!token) throw new Error('Sessão inválida. Faça login como admin.');
+
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      const functionUrl = `${fnBase}/functions/v1/enable-room-rls`;
+
+      const res = await fetch(functionUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+
+      toast({ title: 'RLS aplicada', description: 'Políticas aplicadas com sucesso.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao aplicar RLS', description: err?.message || String(err), variant: 'destructive' });
+    } finally {
+      setRlsApplying(false);
+    }
+  };
+
   const visibleGallery = (() => {
     const q = search.trim().toLowerCase();
     const rows = gallery.map((g) => {
@@ -856,6 +920,7 @@ const Admin = () => {
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
+            <TabsTrigger value="rooms">Quartos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
             <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
@@ -1238,6 +1303,10 @@ const Admin = () => {
             </div>
           </TabsContent>
 
+          <TabsContent value="rooms" className="mt-6">
+            <RoomsAdmin />
+          </TabsContent>
+
           <TabsContent value="integrations" className="mt-6">
             <Card>
               <CardHeader>
@@ -1389,6 +1458,18 @@ const Admin = () => {
                   <Button onClick={saveSettings}>Salvar</Button>
                   <Button variant="outline" onClick={clearSettings}>Limpar</Button>
                 </div>
+
+                <div className="mt-4 border rounded p-4 bg-muted/50">
+                  <h4 className="font-semibold mb-2">Habilitar RLS em public.home_room_cards</h4>
+                  <p className="text-sm text-muted-foreground mb-3">Clique para aplicar políticas de Row Level Security na tabela <code>public.home_room_cards</code>. Requer que a Edge Function <code>enable-room-rls</code> esteja implantada no seu projeto Supabase.</p>
+                  <div className="flex items-center gap-2">
+                    <Button onClick={handleEnableRls} disabled={rlsApplying}>
+                      {rlsApplying ? 'Aplicando RLS...' : 'Aplicar RLS'}
+                    </Button>
+                    <a className="text-sm text-muted-foreground" href="https://supabase.com/docs/guides/functions" target="_blank" rel="noreferrer">Como implantar funções</a>
+                  </div>
+                </div>
+
                 <p className="text-sm text-muted-foreground">
                   Crie o AUTH endpoint com Netlify Functions ou Supabase Edge Functions para gerar signature/token/expire.
                 </p>
