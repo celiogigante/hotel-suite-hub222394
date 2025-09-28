@@ -221,6 +221,7 @@ const Admin = () => {
         const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
         // @ts-ignore
         const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
+
         // Detailed console logging for debugging (will not replace user-facing toast)
         try {
           if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
@@ -237,9 +238,25 @@ const Admin = () => {
           console.error('Error while logging loadHotelContext details:', logErr);
         }
 
+        // Persist a detailed error snapshot in localStorage for later retrieval
+        try {
+          const snapshot = {
+            ts: new Date().toISOString(),
+            message: hErr?.message || null,
+            code: hErr?.code || hErr?.status || null,
+            stack: hErr?.stack || null,
+            full: safeStringify(hErr, 20000),
+            sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
+          };
+          try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
+        } catch (saveErr) {
+          console.warn('Failed to persist error snapshot', saveErr);
+        }
+
         toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
       } catch (e) {
         console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
+        try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
         toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
       }
       return;
