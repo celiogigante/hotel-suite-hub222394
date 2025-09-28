@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { isSandboxedIframe } from '@/lib/utils';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -172,13 +173,30 @@ const Admin = () => {
       setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
-    // Initial data
-    loadHotelContext();
-    refreshGallery();
-    (async () => {
-      const idx = await loadGalleryIndex();
-      setGIndex(idx);
-    })();
+    // Initial data (avoid network calls inside sandboxed iframe)
+    try {
+      const sandbox = isSandboxedIframe();
+      if (!sandbox) {
+        loadHotelContext();
+        refreshGallery();
+        (async () => {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        })();
+      } else {
+        (async () => {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        })();
+      }
+    } catch {
+      loadHotelContext();
+      refreshGallery();
+      (async () => {
+        const idx = await loadGalleryIndex();
+        setGIndex(idx);
+      })();
+    }
 
     return () => {
       mounted = false;
