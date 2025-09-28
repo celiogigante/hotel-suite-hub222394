@@ -645,7 +645,15 @@ const Admin = () => {
 
   const saveSettings = async () => {
     const data = { supabaseUrl, supabaseAnon, resendKey, mpPublic, mpAccess, imagekitPub, imagekitPriv, imagekitUrlEndpoint, imagekitAuthEndpoint, imagekitDeleteEndpoint };
-    localStorage.setItem('admin_settings', JSON.stringify(data));
+    // Merge with existing admin_settings to avoid wiping heroImage fields
+    try {
+      const raw = localStorage.getItem('admin_settings');
+      const existing = raw ? JSON.parse(raw) : {};
+      const merged = { ...existing, ...data };
+      localStorage.setItem('admin_settings', JSON.stringify(merged));
+    } catch {
+      localStorage.setItem('admin_settings', JSON.stringify(data));
+    }
 
     // Persistir no Supabase em integration_settings (apenas configs públicas)
     if (hotelId) {
