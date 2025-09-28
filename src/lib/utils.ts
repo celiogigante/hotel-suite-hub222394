@@ -15,3 +15,24 @@ export function isSandboxedIframe(): boolean {
     return false;
   }
 }
+
+export function safeStringify(inp: any, maxLen = 1000): string {
+  try {
+    const seen = new WeakSet();
+    const s = JSON.stringify(inp, function (_key, value) {
+      if (value && typeof value === 'object') {
+        if (seen.has(value)) return '[Circular]';
+        seen.add(value);
+      }
+      if (typeof value === 'function') return value.toString();
+      return value;
+    });
+    return s && s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+  } catch (e) {
+    try {
+      return String(inp).slice(0, maxLen) + (String(inp).length > maxLen ? '…' : '');
+    } catch {
+      return 'Unknown error';
+    }
+  }
+}
