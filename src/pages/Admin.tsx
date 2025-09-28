@@ -337,7 +337,7 @@ const Admin = () => {
             return [row, ...prev].slice(0, 50);
           });
           const status = row.status === 'sent' ? 'enviada' : row.status === 'failed' ? 'falhou' : 'na fila';
-          toast({ title: `Notificação ${status}`, description: `${row.provider} • ${row.template}${row.to_email ? ` • ${row.to_email}` : ''}` });
+          toast({ title: `Notificação ${status}`, description: `${row.provider} ��� ${row.template}${row.to_email ? ` • ${row.to_email}` : ''}` });
         })
         .subscribe();
       (window as any).__notifChannel = channel;
@@ -1458,6 +1458,18 @@ const Admin = () => {
                   <Button onClick={saveSettings}>Salvar</Button>
                   <Button variant="outline" onClick={clearSettings}>Limpar</Button>
                 </div>
+
+                <div className="mt-4 border rounded p-4 bg-muted/50">
+                  <h4 className="font-semibold mb-2">Habilitar RLS em public.home_room_cards</h4>
+                  <p className="text-sm text-muted-foreground mb-3">Clique para aplicar políticas de Row Level Security na tabela <code>public.home_room_cards</code>. Requer que a Edge Function <code>enable-room-rls</code> esteja implantada no seu projeto Supabase.</p>
+                  <div className="flex items-center gap-2">
+                    <Button onClick={handleEnableRls} disabled={rlsApplying}>
+                      {rlsApplying ? 'Aplicando RLS...' : 'Aplicar RLS'}
+                    </Button>
+                    <a className="text-sm text-muted-foreground" href="https://supabase.com/docs/guides/functions" target="_blank" rel="noreferrer">Como implantar funções</a>
+                  </div>
+                </div>
+
                 <p className="text-sm text-muted-foreground">
                   Crie o AUTH endpoint com Netlify Functions ou Supabase Edge Functions para gerar signature/token/expire.
                 </p>
