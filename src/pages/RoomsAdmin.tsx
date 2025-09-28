@@ -277,9 +277,12 @@ const RoomsAdminInner = () => {
       </Card>
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto" aria-describedby="room-dialog-description">
           <DialogHeader>
             <DialogTitle>{editing?.id ? 'Editar Card' : 'Novo Card'}</DialogTitle>
+            <div id="room-dialog-description" className="sr-only">
+              Formulário para criar ou editar cards de quartos do hotel
+            </div>
           </DialogHeader>
 
           {editing && (
@@ -348,9 +351,12 @@ const RoomsAdminInner = () => {
       {/* Gallery picker modal */}
       {galleryOpen && (
         <Dialog open={galleryOpen} onOpenChange={(v) => setGalleryOpen(v)}>
-          <DialogContent className="sm:max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-3xl max-h-[80vh] overflow-y-auto" aria-describedby="gallery-dialog-description">
             <DialogHeader>
               <DialogTitle>Escolher imagem da Galeria</DialogTitle>
+              <div id="gallery-dialog-description" className="sr-only">
+                Modal para selecionar imagens da galeria do ImageKit para usar nos quartos
+              </div>
             </DialogHeader>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-2">
               {gallery.length === 0 ? (

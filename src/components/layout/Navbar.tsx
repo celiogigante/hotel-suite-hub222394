@@ -14,7 +14,11 @@ export const Navbar = () => {
 
   useEffect(() => {
     let mounted = true;
-    const isUserAdmin = (u: any) => !!u && (((u.app_metadata as any)?.role === 'admin') || u.id === 'cc141dbd-1eed-40d3-b1cc-33283ce2ea70');
+    const isUserAdmin = (u: any) => !!u && (
+      ((u.app_metadata as any)?.role === 'admin') || 
+      ((u.app_metadata as any)?.roles && Array.isArray((u.app_metadata as any).roles) && (u.app_metadata as any).roles.includes('admin')) ||
+      u.id === 'cc141dbd-1eed-40d3-b1cc-33283ce2ea70'
+    );
     supabase.auth.getUser().then(({ data }) => {
       if (!mounted) return;
       const user = data.user;

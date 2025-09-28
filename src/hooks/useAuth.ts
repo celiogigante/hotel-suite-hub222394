@@ -22,7 +22,11 @@ export const useAuth = () => {
   }, []);
 
   const ADMIN_UIDS = new Set<string>(['cc141dbd-1eed-40d3-b1cc-33283ce2ea70']);
-  const isAdmin = !!user && (((user.app_metadata as any)?.role === 'admin') || ADMIN_UIDS.has(user.id));
+  const isAdmin = !!user && (
+    ((user.app_metadata as any)?.role === 'admin') || 
+    ((user.app_metadata as any)?.roles && Array.isArray((user.app_metadata as any).roles) && (user.app_metadata as any).roles.includes('admin')) ||
+    ADMIN_UIDS.has(user.id)
+  );
 
   return { user, loading, isAdmin };
 };
