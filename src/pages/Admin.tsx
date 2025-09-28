@@ -1248,6 +1248,10 @@ const Admin = () => {
             </div>
           </TabsContent>
 
+          <TabsContent value="rooms" className="mt-6">
+            <RoomsAdmin />
+          </TabsContent>
+
           <TabsContent value="integrations" className="mt-6">
             <Card>
               <CardHeader>
