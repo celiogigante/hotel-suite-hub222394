@@ -211,7 +211,7 @@ const RoomsAdminInner = () => {
     if (error) {
       toast({ title: 'Falha ao excluir', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Exclu��do' });
+      toast({ title: 'Excluído' });
       await load();
     }
   };
@@ -339,6 +339,7 @@ const RoomsAdminInner = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => { setOpen(false); setEditing(null); }}>Cancelar</Button>
+            <Button variant="secondary" onClick={saveDirect}>Aplicar (forçar)</Button>
             <Button onClick={save}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
