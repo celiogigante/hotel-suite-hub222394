@@ -218,11 +218,28 @@ const Admin = () => {
       try {
         // Avoid passing circular/huge error objects to toast
         // @ts-ignore
-        const { safeStringify } = await import('@/lib/utils');
+        const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
         // @ts-ignore
-        const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr);
+        const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
+        // Detailed console logging for debugging (will not replace user-facing toast)
+        try {
+          if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
+          console.error('loadHotelContext error object:', hErr);
+          console.log('stringified/error message:', desc);
+          try {
+            const sandbox = isSandboxedIframe();
+            console.log('isSandboxedIframe:', sandbox);
+          } catch (siErr) {
+            console.log('isSandboxedIframe check failed', siErr);
+          }
+          if (console.groupEnd) console.groupEnd();
+        } catch (logErr) {
+          console.error('Error while logging loadHotelContext details:', logErr);
+        }
+
         toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
       } catch (e) {
+        console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
         toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
       }
       return;
