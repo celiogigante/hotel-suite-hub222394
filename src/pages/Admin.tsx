@@ -864,6 +864,7 @@ const Admin = () => {
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
+            <TabsTrigger value="rooms">Quartos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
             <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
