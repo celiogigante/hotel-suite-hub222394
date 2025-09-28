@@ -29,7 +29,8 @@ serve(async (req) => {
   if (req.method !== "POST") return cors(new Response(JSON.stringify({ error: "Use POST" }), { status: 405 }));
 
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-  const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE') || Deno.env.get('SUPABASE_SERVICE_KEY') || '';
+  // Support multiple possible secret names (some dashboards disallow creating vars starting with SUPABASE_)
+  const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SERVICE_KEY') || Deno.env.get('SERVICE_ROLE') || '';
   const ADMIN_UIDS = (Deno.env.get('ADMIN_UIDS') || '').split(',').map(s => s.trim()).filter(Boolean);
 
   if (!SUPABASE_URL || !SERVICE_ROLE) return cors(new Response(JSON.stringify({ error: 'Server misconfigured' }), { status: 500 }));
