@@ -181,6 +181,26 @@ const RoomsAdminInner = () => {
     }
   };
 
+  // Fallback: direct upsert using Supabase client (one-click apply)
+  const saveDirect = async () => {
+    if (!editing) return;
+    const payload: any = { ...editing };
+    if (!payload.name) { toast({ title: 'Nome é obrigatório', variant: 'destructive' }); return; }
+    if (!payload.image_url) { toast({ title: 'Imagem é obrigatória', variant: 'destructive' }); return; }
+    try {
+      const { data, error } = await (supabase as any)
+        .from('home_room_cards')
+        .upsert(payload, { onConflict: 'id' });
+      if (error) throw error;
+      toast({ title: 'Salvo diretamente' });
+      setOpen(false);
+      setEditing(null);
+      await load();
+    } catch (err: any) {
+      toast({ title: 'Falha ao salvar diretamente', description: err.message, variant: 'destructive' });
+    }
+  };
+
   const remove = async (id?: string) => {
     if (!id) return;
     if (!confirm('Excluir este card?')) return;
@@ -191,7 +211,7 @@ const RoomsAdminInner = () => {
     if (error) {
       toast({ title: 'Falha ao excluir', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Excluído' });
+      toast({ title: 'Exclu��do' });
       await load();
     }
   };
