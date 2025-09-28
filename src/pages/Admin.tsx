@@ -67,6 +67,8 @@ const Admin = () => {
   const [savingIntegrations, setSavingIntegrations] = useState(false);
   const [savingBranding, setSavingBranding] = useState(false);
   const [savingHotel, setSavingHotel] = useState(false);
+  // RLS apply state
+  const [rlsApplying, setRlsApplying] = useState(false);
 
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
@@ -864,6 +866,33 @@ const Admin = () => {
       toast({ title: 'Erro ao salvar integrações', description: err.message, variant: 'destructive' });
     } finally {
       setSavingIntegrations(false);
+    }
+  };
+
+  // One-click: call Edge Function to apply RLS on home_room_cards
+  const handleEnableRls = async () => {
+    setRlsApplying(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = (sess as any)?.session?.access_token;
+      if (!token) throw new Error('Sessão inválida. Faça login como admin.');
+
+      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+      const functionUrl = `${fnBase}/functions/v1/enable-room-rls`;
+
+      const res = await fetch(functionUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || json?.message || `HTTP ${res.status}`);
+
+      toast({ title: 'RLS aplicada', description: 'Políticas aplicadas com sucesso.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao aplicar RLS', description: err?.message || String(err), variant: 'destructive' });
+    } finally {
+      setRlsApplying(false);
     }
   };
 
