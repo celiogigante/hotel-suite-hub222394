@@ -578,27 +578,40 @@ const Admin = () => {
         // 1) Resolver fileId via endpoint de listagem do ImageKit
         let fileId: string | null = null;
         try {
-          let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
-          if (!listEndpoint) {
+          // Avoid network fetches when running inside a sandboxed iframe (Builder preview)
+          const isSandboxedIframeLocal = (() => {
             try {
-              const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-              if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
-              if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
-            } catch {}
-          }
-          if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
-          if (listEndpoint) {
-            let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
-            if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
-              const [left, right] = listEndpoint.split('.functions.supabase.co/');
-              const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
-              res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              const fe = (window as any).frameElement as HTMLElement | null;
+              if (!fe) return false;
+              const s = fe.getAttribute('sandbox');
+              return s !== null && !s.includes('allow-same-origin');
+            } catch {
+              return false;
             }
-            if (res.ok) {
-              const json = await res.json().catch(() => ({} as any));
-              const arr: any[] = Array.isArray(json?.items) ? json.items : [];
-              const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
-              fileId = match?.fileId || null;
+          })();
+          if (!isSandboxedIframeLocal) {
+            let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+            if (!listEndpoint) {
+              try {
+                const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+                if (settings?.imagekitAuthEndpoint) listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+                if (settings?.imagekitListEndpoint) listEndpoint = settings.imagekitListEndpoint;
+              } catch {}
+            }
+            if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '';
+            if (listEndpoint) {
+              let res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              if (!res.ok && listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+                const [left, right] = listEndpoint.split('.functions.supabase.co/');
+                const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+                res = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=500`);
+              }
+              if (res.ok) {
+                const json = await res.json().catch(() => ({} as any));
+                const arr: any[] = Array.isArray(json?.items) ? json.items : [];
+                const match = arr.find((i: any) => i.url === item.url || i.name === item.name);
+                fileId = match?.fileId || null;
+              }
             }
           }
         } catch {}
