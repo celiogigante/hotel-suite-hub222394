@@ -17,99 +17,76 @@ import {
   Calendar,
   Filter
 } from 'lucide-react';
-import { useState } from 'react';
-import roomLuxury from '@/assets/room-luxury.jpg';
-import roomStandard from '@/assets/room-standard.jpg';
+import { useState, useEffect } from 'react';
+import { Navbar } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Wifi,
+  Tv,
+  Car,
+  Coffee,
+  Utensils,
+  Bath,
+  Bed,
+  Users,
+  Star,
+  Calendar,
+  Filter
+} from 'lucide-react';
+import { useHotel } from '@/hooks/useHotel';
+import { supabase } from '@/integrations/supabase/client';
 
 const Rooms = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const { hotelId } = useHotel();
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const rooms = [
-    {
-      id: 1,
-      name: 'Suíte Presidencial',
-      category: 'luxury',
-      price: 850,
-      originalPrice: 1200,
-      image: roomLuxury,
-      rating: 4.9,
-      reviews: 127,
-      capacity: 4,
-      size: '85m²',
-      description: 'Nossa suíte mais luxuosa com vista panorâmica da cidade',
-      amenities: ['Wifi', 'TV Smart', 'Frigobar', 'Banheira', 'Varanda', 'Room Service'],
-      features: [
-        'Cama King Size',
-        'Sala de estar',
-        'Banheira de hidromassagem',
-        'Vista panorâmica',
-        'Serviço de mordomo'
-      ]
-    },
-    {
-      id: 2,
-      name: 'Quarto Executivo',
-      category: 'executive',
-      price: 450,
-      originalPrice: 600,
-      image: roomStandard,
-      rating: 4.7,
-      reviews: 89,
-      capacity: 2,
-      size: '45m²',
-      description: 'Quarto elegante perfeito para viagens de negócios',
-      amenities: ['Wifi', 'TV Smart', 'Frigobar', 'Mesa de trabalho', 'Cofre'],
-      features: [
-        'Cama Queen Size',
-        'Área de trabalho',
-        'Banheiro moderno',
-        'Vista cidade',
-        'Acesso ao lounge executivo'
-      ]
-    },
-    {
-      id: 3,
-      name: 'Quarto Standard Plus',
-      category: 'standard',
-      price: 280,
-      originalPrice: 350,
-      image: roomStandard,
-      rating: 4.5,
-      reviews: 203,
-      capacity: 3,
-      size: '32m²',
-      description: 'Conforto e praticidade em um ambiente acolhedor',
-      amenities: ['Wifi', 'TV', 'Frigobar', 'Ar condicionado'],
-      features: [
-        'Cama de casal + solteiro',
-        'Banheiro completo',
-        'Vista jardim',
-        'Área de estar',
-        'Serviço de quarto'
-      ]
-    },
-    {
-      id: 4,
-      name: 'Suíte Familiar',
-      category: 'family',
-      price: 650,
-      originalPrice: 800,
-      image: roomLuxury,
-      rating: 4.8,
-      reviews: 156,
-      capacity: 6,
-      size: '65m²',
-      description: 'Espaçosa suíte ideal para famílias e grupos',
-      amenities: ['Wifi', 'TV Smart', 'Frigobar', 'Kitchenette', 'Varanda'],
-      features: [
-        '2 quartos conectados',
-        'Kitchenette',
-        'Sala de estar',
-        'Varanda privativa',
-        'Berço disponível'
-      ]
-    }
-  ];
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        if (!hotelId) {
+          // fallback to empty
+          setRooms([]);
+          return;
+        }
+        const { data, error } = await supabase
+          .from('room_types')
+          .select('id,name,base_price,description,max_guests,images')
+          .eq('hotel_id', hotelId)
+          .eq('is_active', true)
+          .order('base_price', { ascending: true });
+        if (error) throw error;
+        if (!mounted) return;
+        const mapped = (data || []).map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          category: 'standard',
+          price: r.base_price ?? 0,
+          originalPrice: Math.round((r.base_price ?? 0) * 1.2),
+          image: (Array.isArray(r.images) && r.images[0]) || '/src/assets/room-standard.jpg',
+          rating: 4.5,
+          reviews: 10,
+          capacity: r.max_guests ?? 2,
+          size: null,
+          description: r.description || '',
+          amenities: [],
+          features: [],
+        }));
+        setRooms(mapped);
+      } catch (e) {
+        setRooms([]);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [hotelId]);
 
   const categories = [
     { id: 'all', label: 'Todos os Quartos' },
@@ -119,9 +96,10 @@ const Rooms = () => {
     { id: 'standard', label: 'Standard' }
   ];
 
-  const filteredRooms = selectedCategory === 'all' 
-    ? rooms 
+  const filteredRooms = selectedCategory === 'all'
+    ? rooms
     : rooms.filter(room => room.category === selectedCategory);
+
 
   const getAmenityIcon = (amenity: string) => {
     const icons: Record<string, any> = {
