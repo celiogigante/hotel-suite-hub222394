@@ -21,6 +21,7 @@ const TestNotify = () => {
     setNotifications([]);
     try {
       const url = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/notify-reservation';
+      const hotelDomain = (window as any).localStorage && JSON.parse(localStorage.getItem('current_hotel') || 'null')?.domain;
       const payload = {
         hotel_id: hotelId || 'test-hotel-e2e',
         reservation_id: reservationId,
@@ -33,8 +34,11 @@ const TestNotify = () => {
         total: 400.0,
         room_type_name: 'Suíte Teste',
         hotel_name: 'Hotel Teste',
-        domain: 'reservas.local'
+        domain: hotelDomain || 'reservas.local'
       } as any;
+
+      // show payload for debugging
+      setResult({ payload });
 
       const res = await fetch(url, {
         method: 'POST',
@@ -46,8 +50,15 @@ const TestNotify = () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      setResult({ status: res.status, ok: res.ok, data });
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch (e) {
+        const text = await res.text();
+        data = { rawText: text };
+      }
+
+      setResult(prev => ({ ...(prev || {}), response: { status: res.status, ok: res.ok, data } }));
 
       // try to fetch notifications for this reservation (may require anon key permissions)
       try {
