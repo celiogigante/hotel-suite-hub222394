@@ -116,7 +116,8 @@ serve(async (req) => {
       }),
     });
     const adminOk = adminRes.ok;
-    await insertNotification({
+    const adminText = await adminRes.text().catch(() => '');
+    const adminInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
@@ -141,7 +142,8 @@ serve(async (req) => {
       }),
     });
     const custOk = custRes.ok;
-    await insertNotification({
+    const custText = await custRes.text().catch(() => '');
+    const custInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
@@ -151,7 +153,7 @@ serve(async (req) => {
       payload,
     });
 
-    return cors(new Response(JSON.stringify({ ok: true, adminOk, custOk }), { status: 200 }));
+    return cors(new Response(JSON.stringify({ ok: true, adminOk, custOk, adminText, custText, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {
     return cors(new Response(JSON.stringify({ error: String(e?.message || e) }), { status: 500 }));
   }
