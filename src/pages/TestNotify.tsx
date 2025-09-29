@@ -34,7 +34,7 @@ const TestNotify = () => {
         total: 400.0,
         room_type_name: 'Suíte Teste',
         hotel_name: 'Hotel Teste',
-        domain: 'reservas.local'
+        domain: domain || 'vippromozone.com'
       } as any;
 
       setResult({ payload });
