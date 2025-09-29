@@ -116,6 +116,11 @@ const TestNotify = () => {
               <Input value={authToken} onChange={(e) => setAuthToken(e.target.value)} placeholder="Paste token here (do not commit)" />
             </div>
 
+            <div>
+              <Label>Domain to use in From address (verified on Resend)</Label>
+              <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="vippromozone.com" />
+            </div>
+
             <div className="flex gap-3">
               <Button onClick={callFunction} disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground">
                 {loading ? 'Enviando...' : 'Enviar notificação de teste'}
