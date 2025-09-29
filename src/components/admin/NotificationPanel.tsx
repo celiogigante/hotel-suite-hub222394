@@ -46,6 +46,10 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
     switch (template) {
       case 'reservation_confirmation':
         return 'Confirmação de Reserva';
+      case 'reservation_admin_confirmation':
+        return 'Confirmação de Reserva (Admin)';
+      case 'reservation_customer_confirmation':
+        return 'Confirmação de Reserva (Cliente)';
       case 'reservation_cancelled':
         return 'Cancelamento de Reserva';
       case 'payment_confirmation':
