@@ -57,11 +57,10 @@ export const RoomsSection = () => {
     (async () => {
       try {
         const { data, error } = await (supabase as any)
-          .from('home_room_cards')
-          .select('id,name,price,image_url,description,size,guests,amenities,features,published,sort_order')
-          .eq('published', true)
-          .order('sort_order', { ascending: true })
-          .order('created_at', { ascending: true });
+          .from('room_types')
+          .select('id,name,base_price as price,images as image_url,description,size,max_guests as guests,amenities,features')
+          .eq('is_active', true)
+          .order('base_price', { ascending: true });
         if (error) throw error;
         if (!mounted) return;
         const mapped: RoomCard[] = (data || []).map((r: any) => ({
