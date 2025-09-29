@@ -1,27 +1,26 @@
 import React, { useState } from 'react';
-import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client';
-import { useHotel } from '@/hooks/useHotel';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client';
 
 const TestNotify = () => {
-  const { hotelId } = useHotel();
+  const [hotelId, setHotelId] = useState<string>(localStorage.getItem('current_hotel') ? JSON.parse(String(localStorage.getItem('current_hotel'))).id : '');
+  const [reservationId, setReservationId] = useState<string>('e2e-' + Math.random().toString(36).slice(2, 8));
+  const [adminEmail, setAdminEmail] = useState<string>('seu@hotel.com');
+  const [customerEmail, setCustomerEmail] = useState<string>('cliente+test@example.com');
   const [loading, setLoading] = useState(false);
-  const [reservationId, setReservationId] = useState('e2e-' + Math.random().toString(36).slice(2, 9));
-  const [adminEmail, setAdminEmail] = useState('blgmgmail16@gmail.com');
-  const [customerEmail, setCustomerEmail] = useState('cliente+test@example.com');
   const [result, setResult] = useState<any>(null);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[] | null>(null);
+  const [authToken, setAuthToken] = useState<string>(''); // optional service role or function token
 
   const callFunction = async () => {
     setLoading(true);
     setResult(null);
-    setNotifications([]);
+    setNotifications(null);
     try {
       const url = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/notify-reservation';
-      const hotelDomain = (window as any).localStorage && JSON.parse(localStorage.getItem('current_hotel') || 'null')?.domain;
       const payload = {
         hotel_id: hotelId || 'test-hotel-e2e',
         reservation_id: reservationId,
@@ -34,53 +33,56 @@ const TestNotify = () => {
         total: 400.0,
         room_type_name: 'Suíte Teste',
         hotel_name: 'Hotel Teste',
-        domain: hotelDomain || 'reservas.local'
+        domain: 'reservas.local'
       } as any;
 
-      // show payload for debugging
       setResult({ payload });
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      // prefer explicit token if provided, otherwise use publishable key
+      if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+      } else if (SUPABASE_PUBLISHABLE_KEY) {
+        headers['apikey'] = SUPABASE_PUBLISHABLE_KEY;
+        headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
+      }
 
       const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers,
         body: JSON.stringify(payload),
       });
 
       let data: any = null;
-      try {
-        data = await res.json();
-      } catch (e) {
-        const text = await res.text();
-        data = { rawText: text };
-      }
+      try { data = await res.json(); } catch (e) { data = { rawText: await res.text() }; }
 
       setResult(prev => ({ ...(prev || {}), response: { status: res.status, ok: res.ok, data } }));
 
-      // try to fetch notifications for this reservation (may require anon key permissions)
+      // attempt to fetch notifications for this reservation
       try {
-        const { data: nots, error } = await supabase
-          .from('notifications')
-          .select('*')
-          .eq('reservation_id', reservationId)
-          .order('created_at', { ascending: false })
-          .limit(10);
-        if (error) {
-          setNotifications([]);
+        if (authToken) {
+          const resp = await fetch(`${SUPABASE_URL}/rest/v1/notifications?reservation_id=eq.${reservationId}&select=*`, {
+            headers: { apikey: authToken, Authorization: `Bearer ${authToken}` }
+          });
+          const json = await resp.json();
+          setNotifications(Array.isArray(json) ? json : []);
         } else {
-          setNotifications(nots || []);
+          const { data: nots, error } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('reservation_id', reservationId)
+            .order('created_at', { ascending: false })
+            .limit(10);
+          if (error) setNotifications([]);
+          else setNotifications(nots || []);
         }
       } catch (e) {
         setNotifications([]);
       }
+
     } catch (e: any) {
       setResult({ error: String(e.message || e) });
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   return (
@@ -93,7 +95,7 @@ const TestNotify = () => {
           <div className="space-y-4">
             <div>
               <Label>Hotel ID</Label>
-              <Input value={hotelId || 'test-hotel-e2e'} readOnly />
+              <Input value={hotelId || ''} onChange={(e) => setHotelId(e.target.value)} placeholder="hotel id" />
             </div>
             <div>
               <Label>Reservation ID</Label>
@@ -108,22 +110,27 @@ const TestNotify = () => {
               <Input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
             </div>
 
+            <div>
+              <Label>Optional Authorization/token (SERVICE_ROLE or function token) — will be used for function call and notifications query if provided</Label>
+              <Input value={authToken} onChange={(e) => setAuthToken(e.target.value)} placeholder="Paste token here (do not commit)" />
+            </div>
+
             <div className="flex gap-3">
               <Button onClick={callFunction} disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground">
                 {loading ? 'Enviando...' : 'Enviar notificação de teste'}
               </Button>
             </div>
 
-            {result && (
-              <div>
-                <h4 className="font-medium">Resposta da função</h4>
-                <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(result, null, 2)}</pre>
-              </div>
-            )}
+            <div>
+              <h4 className="font-medium">Resposta da função</h4>
+              <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(result, null, 2)}</pre>
+            </div>
 
             <div>
               <h4 className="font-medium">Notifications (busca por reservation_id)</h4>
-              {notifications.length === 0 ? (
+              {notifications === null ? (
+                <div className="text-sm text-muted-foreground">Nenhuma busca executada</div>
+              ) : notifications.length === 0 ? (
                 <div className="text-sm text-muted-foreground">Nenhuma notificação encontrada</div>
               ) : (
                 <div className="space-y-2">
@@ -137,6 +144,7 @@ const TestNotify = () => {
                 </div>
               )}
             </div>
+
           </div>
         </CardContent>
       </Card>
