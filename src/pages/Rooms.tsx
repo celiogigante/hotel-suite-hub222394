@@ -1,22 +1,4 @@
 import { Navbar } from '@/components/layout/Navbar';
-import { Footer } from '@/components/layout/Footer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Wifi, 
-  Tv, 
-  Car, 
-  Coffee, 
-  Utensils, 
-  Bath, 
-  Bed,
-  Users,
-  Star,
-  Calendar,
-  Filter
-} from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -24,19 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Wifi,
-  Tv,
-  Car,
-  Coffee,
-  Utensils,
-  Bath,
-  Bed,
-  Users,
-  Star,
-  Calendar,
-  Filter
-} from 'lucide-react';
+import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
 
