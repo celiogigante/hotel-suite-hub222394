@@ -66,11 +66,11 @@ export const RoomsSection = () => {
         const mapped: RoomCard[] = (data || []).map((r: any) => ({
           id: r.id,
           name: r.name,
-          price: r.price ?? 0,
-          image_url: r.image_url || '',
+          price: r.price ?? (r.base_price ?? 0),
+          image_url: (Array.isArray(r.image_url) ? r.image_url[0] : r.image_url) || '',
           description: r.description || '',
           size: r.size || null,
-          guests: r.guests ?? null,
+          guests: r.guests ?? (r.max_guests ?? null),
           amenities: Array.isArray(r.amenities) ? r.amenities : [],
           features: Array.isArray(r.features) ? r.features : [],
         }));
