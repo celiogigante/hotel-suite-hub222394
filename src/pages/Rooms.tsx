@@ -1,11 +1,10 @@
-import { Navbar } from '@/components/layout/Navbar';
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
@@ -21,7 +20,6 @@ const Rooms = () => {
     (async () => {
       try {
         if (!hotelId) {
-          // fallback to empty
           setRooms([]);
           return;
         }
@@ -70,7 +68,6 @@ const Rooms = () => {
     ? rooms
     : rooms.filter(room => room.category === selectedCategory);
 
-
   const getAmenityIcon = (amenity: string) => {
     const icons: Record<string, any> = {
       'Wifi': Wifi,
@@ -91,22 +88,16 @@ const Rooms = () => {
   return (
     <div className="min-h-screen">
       <Navbar />
-      
       <main className="pt-16">
-        {/* Hero Section */}
         <section className="py-20 bg-gradient-hero text-white">
           <div className="container mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">
-              Nossos Quartos
-            </h1>
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">Nossos Quartos</h1>
             <p className="text-xl max-w-3xl mx-auto animate-fade-in" style={{animationDelay: '0.2s'}}>
-              Descobra opções de acomodação que atendem a todos os gostos e necessidades, 
-              do conforto essencial ao luxo mais refinado.
+              Descubra opções de acomodação que atendem a todos os gostos e necessidades, do conforto essencial ao luxo mais refinado.
             </p>
           </div>
         </section>
 
-        {/* Filter Section */}
         <section className="py-8 bg-background border-b border-border">
           <div className="container mx-auto px-4">
             <div className="flex items-center gap-4 justify-between flex-wrap">
@@ -114,7 +105,7 @@ const Rooms = () => {
                 <Filter className="w-5 h-5 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">Filtrar por categoria:</span>
               </div>
-              
+
               <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
                 <TabsList className="grid grid-cols-5 lg:w-auto">
                   {categories.map((category) => (
@@ -128,34 +119,20 @@ const Rooms = () => {
           </div>
         </section>
 
-        {/* Rooms Grid */}
         <section className="py-20 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="grid lg:grid-cols-2 gap-8">
               {filteredRooms.map((room, index) => (
-                <Card 
-                  key={room.id} 
-                  className="overflow-hidden hover-scale animate-fade-in shadow-elegant border-border/50"
-                  style={{animationDelay: `${index * 0.2}s`}}
-                >
+                <Card key={room.id} className="overflow-hidden hover-scale animate-fade-in shadow-elegant border-border/50" style={{animationDelay: `${index * 0.2}s`}}>
                   <div className="relative">
-                    <img 
-                      src={room.image} 
-                      alt={room.name}
-                      className="w-full h-64 object-cover"
-                    />
+                    <img src={room.image} alt={room.name} className="w-full h-64 object-cover" />
                     <div className="absolute top-4 right-4">
-                      <Badge className="bg-primary text-primary-foreground">
-                        {room.capacity === 1 ? '1 pessoa' : `${room.capacity} pessoas`}
-                      </Badge>
+                      <Badge className="bg-primary text-primary-foreground">{room.capacity === 1 ? '1 pessoa' : `${room.capacity} pessoas`}</Badge>
                     </div>
                     <div className="absolute top-4 left-4">
-                      <Badge variant="secondary" className="bg-background/90">
-                        {room.size}
-                      </Badge>
+                      <Badge variant="secondary" className="bg-background/90">{room.size}</Badge>
                     </div>
                   </div>
-                  
                   <CardContent className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
                       <div>
@@ -165,41 +142,28 @@ const Rooms = () => {
                             <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
                             <span className="text-sm font-medium">{room.rating}</span>
                           </div>
-                          <span className="text-sm text-muted-foreground">
-                            ({room.reviews} avaliações)
-                          </span>
+                          <span className="text-sm text-muted-foreground">({room.reviews} avaliações)</span>
                         </div>
                       </div>
-                      
                       <div className="text-right">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground line-through">
-                            R$ {room.originalPrice}
-                          </span>
-                          <Badge variant="destructive" className="text-xs">
-                            -{Math.round((1 - room.price / room.originalPrice) * 100)}%
-                          </Badge>
+                          <span className="text-sm text-muted-foreground line-through">R$ {room.originalPrice}</span>
+                          <Badge variant="destructive" className="text-xs">-{Math.round((1 - room.price / room.originalPrice) * 100)}%</Badge>
                         </div>
-                        <div className="text-2xl font-bold text-primary">
-                          R$ {room.price}
-                        </div>
+                        <div className="text-2xl font-bold text-primary">R$ {room.price}</div>
                         <div className="text-xs text-muted-foreground">por noite</div>
                       </div>
                     </div>
-                    
+
                     <p className="text-muted-foreground text-sm">{room.description}</p>
-                    
-                    {/* Amenities */}
+
                     <div>
                       <h4 className="font-medium text-foreground mb-2">Comodidades:</h4>
                       <div className="flex flex-wrap gap-2">
                         {room.amenities.map((amenity, i) => {
                           const Icon = getAmenityIcon(amenity);
                           return (
-                            <div 
-                              key={i}
-                              className="flex items-center gap-1 bg-muted/50 px-2 py-1 rounded-md text-xs"
-                            >
+                            <div key={i} className="flex items-center gap-1 bg-muted/50 px-2 py-1 rounded-md text-xs">
                               <Icon className="w-3 h-3" />
                               <span>{amenity}</span>
                             </div>
@@ -207,45 +171,31 @@ const Rooms = () => {
                         })}
                       </div>
                     </div>
-                    
-                    {/* Features */}
+
                     <div>
                       <h4 className="font-medium text-foreground mb-2">Características:</h4>
                       <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
                         {room.features.map((feature, i) => (
-                          <div key={i} className="flex items-center gap-1">
-                            <div className="w-1 h-1 bg-primary rounded-full"></div>
-                            {feature}
-                          </div>
+                          <div key={i} className="flex items-center gap-1"><div className="w-1 h-1 bg-primary rounded-full"></div>{feature}</div>
                         ))}
                       </div>
                     </div>
-                    
+
                     <div className="flex gap-3 pt-4">
-                      <Button variant="outline" className="flex-1" size="sm">
-                        Ver Detalhes
-                      </Button>
-                      <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm">
-                        <Calendar className="w-4 h-4 mr-2" />
-                        Reservar
-                      </Button>
+                      <Button variant="outline" className="flex-1" size="sm">Ver Detalhes</Button>
+                      <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm"><Calendar className="w-4 h-4 mr-2" />Reservar</Button>
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
-            
+
             {filteredRooms.length === 0 && (
-              <div className="text-center py-20">
-                <div className="text-muted-foreground">
-                  Nenhum quarto encontrado nesta categoria.
-                </div>
-              </div>
+              <div className="text-center py-20"><div className="text-muted-foreground">Nenhum quarto encontrado nesta categoria.</div></div>
             )}
           </div>
         </section>
       </main>
-
       <Footer />
     </div>
   );
