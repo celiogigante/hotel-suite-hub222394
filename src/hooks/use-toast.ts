@@ -169,18 +169,20 @@ function toast({ ...props }: Toast) {
     if (safeTitle && typeof safeTitle !== 'string') safeTitle = safeStringify(safeTitle, 500);
   } catch {}
 
+  const toastData: ToasterToast = {
+    id,
+    open: true,
+    title: safeTitle as React.ReactNode,
+    description: safeDesc,
+    action: props.action,
+    onOpenChange: (open) => {
+      if (!open) dismiss();
+    },
+  } as ToasterToast;
+
   dispatch({
     type: "ADD_TOAST",
-    toast: {
-      ...props,
-      title: safeTitle,
-      description: safeDesc,
-      id,
-      open: true,
-      onOpenChange: (open) => {
-        if (!open) dismiss();
-      },
-    },
+    toast: toastData,
   });
 
   return {
