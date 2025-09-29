@@ -85,7 +85,7 @@ export const createReservation = async (params: {
   checkOut: string;
   guests: number;
   notes: string | null;
-  customer: { email: string; name: string | null; phone: string | null };
+  customer: { email: string; name: string | null; phone: string | null; whatsapp?: string; cpf?: string };
   userId?: string | null;
 }) => {
   const nights = enumerateNights(params.checkIn, params.checkOut);

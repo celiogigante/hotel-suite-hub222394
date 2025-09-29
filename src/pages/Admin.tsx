@@ -17,6 +17,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { isSandboxedIframe } from '@/lib/utils';
+import { NotificationPanel } from '@/components/admin/NotificationPanel';
+import { ReservationModal } from '@/components/modals/ReservationModal';
+import { Plus } from 'lucide-react';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -102,6 +105,9 @@ const Admin = () => {
   const [imagekitUrlEndpoint, setImagekitUrlEndpoint] = useState('');
   const [imagekitAuthEndpoint, setImagekitAuthEndpoint] = useState('');
   const [imagekitDeleteEndpoint, setImagekitDeleteEndpoint] = useState('');
+
+  // Reservation Modal
+  const [showReservationModal, setShowReservationModal] = useState(false);
 
   // Realtime Notifications
   type Notif = {
@@ -1016,6 +1022,20 @@ const Admin = () => {
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold">Painel Administrativo</h2>
+              <div className="flex items-center gap-3">
+                <NotificationPanel />
+                <Button
+                  onClick={() => setShowReservationModal(true)}
+                  className="bg-primary hover:bg-primary-hover"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Nova Reserva
+                </Button>
+              </div>
+            </div>
+            
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <StatCard title="Usuário atual" value={email || '—'} description="E-mail autenticado" />
               <StatCard title="Papel" value={role} description="app_metadata.role" />
@@ -1567,6 +1587,12 @@ const Admin = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Reservation Modal */}
+      <ReservationModal 
+        open={showReservationModal} 
+        onOpenChange={setShowReservationModal} 
+      />
     </div>
   );
 };
