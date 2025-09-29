@@ -14,6 +14,7 @@ const TestNotify = () => {
   const [result, setResult] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[] | null>(null);
   const [authToken, setAuthToken] = useState<string>(''); // optional service role or function token
+  const [domain, setDomain] = useState<string>('vippromozone.com');
 
   const callFunction = async () => {
     setLoading(true);
