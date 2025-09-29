@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { isSandboxedIframe } from '@/lib/utils';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -120,22 +121,50 @@ const Admin = () => {
   useEffect(() => {
     // Load current user and role
     let mounted = true;
-    supabase.auth.getUser()
-      .then(({ data }) => {
-        if (!mounted) return;
-        const user = data.user;
-        setEmail(user?.email || '');
-        const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
-        setRole(isAdmin ? 'admin' : 'user');
-        setResetEmail(user?.email || '');
-      })
-      .catch((err: any) => {
-        if (!mounted) return;
+    try {
+      const sandbox = isSandboxedIframe();
+      if (!sandbox) {
+        supabase.auth.getUser()
+          .then(({ data }) => {
+            if (!mounted) return;
+            const user = data.user;
+            setEmail(user?.email || '');
+            const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+            setRole(isAdmin ? 'admin' : 'user');
+            setResetEmail(user?.email || '');
+          })
+          .catch((err: any) => {
+            if (!mounted) return;
+            setEmail('');
+            setRole('user');
+            setResetEmail('');
+            console.warn('Supabase getUser failed', err);
+          });
+      } else {
+        // Running inside a sandboxed iframe (Builder preview). Avoid calling Supabase auth.
         setEmail('');
         setRole('user');
         setResetEmail('');
-        console.warn('Supabase getUser failed', err);
-      });
+      }
+    } catch (e) {
+      // fallback to original behaviour if sandbox check fails
+      supabase.auth.getUser()
+        .then(({ data }) => {
+          if (!mounted) return;
+          const user = data.user;
+          setEmail(user?.email || '');
+          const isAdmin = !!user && (user.app_metadata as any)?.role === 'admin';
+          setRole(isAdmin ? 'admin' : 'user');
+          setResetEmail(user?.email || '');
+        })
+        .catch((err: any) => {
+          if (!mounted) return;
+          setEmail('');
+          setRole('user');
+          setResetEmail('');
+          console.warn('Supabase getUser failed', err);
+        });
+    }
 
     // Load stored settings (dev convenience) and apply defaults
     try {
@@ -172,13 +201,30 @@ const Admin = () => {
       setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
-    // Initial data
-    loadHotelContext();
-    refreshGallery();
-    (async () => {
-      const idx = await loadGalleryIndex();
-      setGIndex(idx);
-    })();
+    // Initial data (avoid network calls inside sandboxed iframe)
+    try {
+      const sandbox = isSandboxedIframe();
+      if (!sandbox) {
+        loadHotelContext();
+        refreshGallery();
+        (async () => {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        })();
+      } else {
+        (async () => {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        })();
+      }
+    } catch {
+      loadHotelContext();
+      refreshGallery();
+      (async () => {
+        const idx = await loadGalleryIndex();
+        setGIndex(idx);
+      })();
+    }
 
     return () => {
       mounted = false;
@@ -197,7 +243,50 @@ const Admin = () => {
       .limit(1)
       .maybeSingle();
     if (hErr) {
-      toast({ title: 'Erro ao carregar hotel', description: hErr.message, variant: 'destructive' });
+      try {
+        // Avoid passing circular/huge error objects to toast
+        // @ts-ignore
+        const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
+        // @ts-ignore
+        const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
+
+        // Detailed console logging for debugging (will not replace user-facing toast)
+        try {
+          if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
+          console.error('loadHotelContext error object:', hErr);
+          console.log('stringified/error message:', desc);
+          try {
+            const sandbox = isSandboxedIframe();
+            console.log('isSandboxedIframe:', sandbox);
+          } catch (siErr) {
+            console.log('isSandboxedIframe check failed', siErr);
+          }
+          if (console.groupEnd) console.groupEnd();
+        } catch (logErr) {
+          console.error('Error while logging loadHotelContext details:', logErr);
+        }
+
+        // Persist a detailed error snapshot in localStorage for later retrieval
+        try {
+          const snapshot = {
+            ts: new Date().toISOString(),
+            message: hErr?.message || null,
+            code: hErr?.code || hErr?.status || null,
+            stack: hErr?.stack || null,
+            full: safeStringify(hErr, 20000),
+            sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
+          };
+          try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
+        } catch (saveErr) {
+          console.warn('Failed to persist error snapshot', saveErr);
+        }
+
+        toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
+      } catch (e) {
+        console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
+        try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
+        toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+      }
       return;
     }
     if (!hotel) {

@@ -134,6 +134,8 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">;
 
+import { safeStringify } from '@/lib/utils';
+
 function toast({ ...props }: Toast) {
   const id = genId();
 
@@ -144,10 +146,35 @@ function toast({ ...props }: Toast) {
     });
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
 
+  // Ensure description/title are safe strings (prevent circular objects causing stack errors)
+  let safeDesc: string | undefined = undefined;
+  try {
+    if (props.description === undefined || props.description === null) {
+      safeDesc = undefined;
+    } else if (typeof props.description === 'string') {
+      safeDesc = props.description;
+    } else {
+      safeDesc = safeStringify(props.description, 1000);
+    }
+  } catch (e) {
+    try {
+      safeDesc = String(props.description);
+    } catch {
+      safeDesc = 'Error';
+    }
+  }
+
+  let safeTitle: React.ReactNode = props.title;
+  try {
+    if (safeTitle && typeof safeTitle !== 'string') safeTitle = safeStringify(safeTitle, 500);
+  } catch {}
+
   dispatch({
     type: "ADD_TOAST",
     toast: {
       ...props,
+      title: safeTitle,
+      description: safeDesc,
       id,
       open: true,
       onOpenChange: (open) => {

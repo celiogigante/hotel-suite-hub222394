@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { isSandboxedIframe } from '@/lib/utils';
 
 export type Hotel = {
   id: string;
@@ -24,10 +25,15 @@ export const useHotel = () => {
       try {
         const parsed = JSON.parse(cached) as Hotel;
         setHotel(parsed);
-      } catch (_) {
-        // ignore
-      }
+      } catch (_) {}
     }
+
+    try {
+      if (isSandboxedIframe()) {
+        setLoading(false);
+        return () => { active = false; };
+      }
+    } catch {}
 
     const load = async () => {
       setLoading(true);
