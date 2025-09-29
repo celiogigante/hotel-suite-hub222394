@@ -23,11 +23,11 @@ async function insertNotification(opts: {
 }) {
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || '';
-  if (!SERVICE_KEY || !SUPABASE_URL) return; // graceful if not configured
+  if (!SERVICE_KEY || !SUPABASE_URL) return { ok: false, error: 'SERVICE_KEY_OR_URL_MISSING' };
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.4?dts");
   const client = createClient(SUPABASE_URL, SERVICE_KEY);
   try {
-    await client.from('notifications').insert({
+    const { error } = await client.from('notifications').insert({
       hotel_id: opts.hotel_id,
       reservation_id: opts.reservation_id,
       provider: opts.provider,
@@ -36,7 +36,11 @@ async function insertNotification(opts: {
       status: opts.status,
       payload: opts.payload,
     });
-  } catch (_) {}
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  }
 }
 
 function adminEmailHtml(data: any) {
