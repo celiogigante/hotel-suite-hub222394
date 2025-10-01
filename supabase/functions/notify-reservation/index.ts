@@ -38,7 +38,7 @@ async function insertNotification(opts: {
     });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
-  } catch (e) {
+  } catch (e: any) {
     return { ok: false, error: String(e?.message || e) };
   }
 }
