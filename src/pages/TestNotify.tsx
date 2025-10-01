@@ -21,6 +21,11 @@ const TestNotify = () => {
   const [funcResult, setFuncResult] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[] | null>(null);
 
+  // Quick test states
+  const [quickEmail, setQuickEmail] = useState<string>('cliente+test@example.com');
+  const [quickResult, setQuickResult] = useState<any>(null);
+  const [quickLoading, setQuickLoading] = useState<boolean>(false);
+
   // Test Resend via server-side function to avoid CORS. Requires test-resend Edge Function deployed with RESEND_API_KEY secret.
   const testResendDirect = async () => {
     setResendResult(null);
@@ -43,6 +48,32 @@ const TestNotify = () => {
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
       setResendResult({ status: res.status, ok: res.ok, data });
     } catch (e: any) { setResendResult({ error: String(e?.message || e) }); }
+  };
+
+  // Quick send: just provide email and hit send — uses test-resend Edge Function
+  const quickSend = async () => {
+    setQuickResult(null);
+    setQuickLoading(true);
+    const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/test-resend';
+    const payload: any = {
+      to: quickEmail,
+      subject: 'Quick Test Email',
+      html: `<p>Quick test sent to ${quickEmail}</p>`,
+      domain: domain || undefined,
+    };
+    if (sendSubdomain) payload.send_subdomain = sendSubdomain;
+
+    try {
+      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
+
+      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      let data: any = null;
+      try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
+      setQuickResult({ status: res.status, ok: res.ok, data });
+    } catch (e: any) { setQuickResult({ error: String(e?.message || e) }); }
+    finally { setQuickLoading(false); }
   };
 
   // Test Edge Function invocation
@@ -115,6 +146,22 @@ const TestNotify = () => {
           <CardTitle>Teste: notify-reservation (step-by-step)</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Quick single-email tester */}
+          <div className="mb-6">
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <Label>Enviar teste rápido para e-mail</Label>
+                <Input value={quickEmail} onChange={(e) => setQuickEmail(e.target.value)} placeholder="cliente+test@example.com" />
+              </div>
+              <div className="flex-shrink-0">
+                <Button onClick={quickSend} disabled={quickLoading} className="bg-accent hover:bg-accent-hover text-accent-foreground">{quickLoading ? 'Enviando...' : 'Enviar teste'}</Button>
+              </div>
+            </div>
+            <div className="mt-3">
+              <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(quickResult, null, 2)}</pre>
+            </div>
+          </div>
+
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
