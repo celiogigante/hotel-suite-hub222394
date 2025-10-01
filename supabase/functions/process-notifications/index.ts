@@ -70,9 +70,20 @@ serve(async (req) => {
 
     for (const n of queued) {
       const payload = n.payload || {};
-      const candidates: string[] = Array.isArray(payload.send_candidates) && payload.send_candidates.length ? payload.send_candidates : [];
+      let candidates: string[] = Array.isArray(payload.send_candidates) && payload.send_candidates.length ? [...payload.send_candidates] : [];
       // ensure at least one candidate (fallback to resend.dev)
-      if (candidates.length === 0) candidates.push(null);
+      if (candidates.length === 0) candidates = [null];
+      else {
+        // prefer send.www.* hosts first when present
+        candidates.sort((a,b) => {
+          if (!a) return 1;
+          if (!b) return -1;
+          const aw = String(a).includes('www');
+          const bw = String(b).includes('www');
+          if (aw === bw) return 0;
+          return aw ? -1 : 1;
+        });
+      }
 
       let sent = false;
       let sendResp: any = null;
