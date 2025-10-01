@@ -272,13 +272,6 @@ export type Database = {
             referencedRelation: "hotels"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "notifications_reservation_id_fkey"
-            columns: ["reservation_id"]
-            isOneToOne: false
-            referencedRelation: "reservations"
-            referencedColumns: ["id"]
-          },
         ]
       }
       payments: {

@@ -101,6 +101,11 @@ serve(async (req) => {
       hotel_name,
     };
 
+    // Use default Resend domain for testing or verified custom domain
+    const fromEmail = body.domain && body.domain !== 'localhost' 
+      ? `${hotel_name} <no-reply@${body.domain.replace(/https?:\/\//,'').replace(/\/$/,'')}>`
+      : `${hotel_name} <onboarding@resend.dev>`;
+
     // Send admin email
     const adminRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -109,7 +114,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: `${hotel_name} <no-reply@${(body.domain || 'reservas.local').replace(/https?:\/\//,'').replace(/\/$/,'')}>`,
+        from: fromEmail,
         to: [body.to_admin],
         subject: `Nova reserva #${body.reservation_id}`,
         html: adminEmailHtml(payload),
@@ -135,9 +140,9 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: `${hotel_name} <no-reply@${(body.domain || 'reservas.local').replace(/https?:\/\//,'').replace(/\/$/,'')}>`,
+        from: fromEmail,
         to: [body.to_customer],
-        subject: `${hotel_name}: sua reserva #${body.reservation_id} foi confirmada` ,
+        subject: `${hotel_name}: sua reserva #${body.reservation_id} foi confirmada`,
         html: customerEmailHtml(payload),
       }),
     });
