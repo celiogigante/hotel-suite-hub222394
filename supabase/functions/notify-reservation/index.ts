@@ -102,9 +102,12 @@ serve(async (req) => {
     };
 
     // Use default Resend domain for testing or verified custom domain
+    // Based on DNS records, use send subdomain for custom domains
     const fromEmail = body.domain && body.domain !== 'localhost' 
-      ? `${hotel_name} <no-reply@${body.domain.replace(/https?:\/\//,'').replace(/\/$/,'')}>`
+      ? `${hotel_name} <no-reply@send.${body.domain.replace(/https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,'')}>`
       : `${hotel_name} <onboarding@resend.dev>`;
+    
+    console.log('Sending from:', fromEmail);
 
     // Send admin email
     const adminRes = await fetch("https://api.resend.com/emails", {
