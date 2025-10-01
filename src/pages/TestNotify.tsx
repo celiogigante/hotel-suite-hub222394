@@ -21,23 +21,27 @@ const TestNotify = () => {
   const [funcResult, setFuncResult] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[] | null>(null);
 
-  // Test Resend directly with provided key (use user-supplied key only locally)
+  // Test Resend via server-side function to avoid CORS. Requires test-resend Edge Function deployed with RESEND_API_KEY secret.
   const testResendDirect = async () => {
     setResendResult(null);
-    const key = resendKey.trim();
-    if (!key) return setResendResult({ error: 'RESEND key required' });
-    const host = sendSubdomain?.trim() || (domain ? `send.${domain}` : 'send.example.com');
-    const from = `Test <deno-reply@${host}>`;
+    const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/test-resend';
+    const payload: any = {
+      to: adminEmail,
+      subject: 'Test Resend',
+      html: '<p>test</p>',
+      domain: domain || undefined,
+    };
+    if (sendSubdomain) payload.send_subdomain = sendSubdomain;
+
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [adminEmail], subject: 'Test Resend', html: '<p>test</p>' }),
-      });
-      const text = await res.text();
-      let json: any = null;
-      try { json = JSON.parse(text); } catch { json = { raw: text }; }
-      setResendResult({ status: res.status, ok: res.ok, data: json });
+      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
+
+      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      let data: any = null;
+      try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
+      setResendResult({ status: res.status, ok: res.ok, data });
     } catch (e: any) { setResendResult({ error: String(e?.message || e) }); }
   };
 
