@@ -107,11 +107,15 @@ export const useNotifications = () => {
             sound.play();
           }
           
-          // Show toast notification for new reservations
-          if (newNotification.template === 'reservation_confirmation') {
+          // Show toast notification for new reservations (support admin/customer templates)
+          if (
+            newNotification.template === 'reservation_confirmation' ||
+            newNotification.template === 'reservation_admin_confirmation' ||
+            newNotification.template === 'reservation_customer_confirmation'
+          ) {
             toast({
               title: '🔔 Nova Reserva!',
-              description: `Reserva recebida para ${newNotification.to_email}`,
+              description: `Reserva recebida para ${newNotification.to_email || (newNotification as any)?.payload?.customer_name || 'cliente'}`,
               duration: 5000,
             });
           }
