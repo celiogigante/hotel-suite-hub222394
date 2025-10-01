@@ -10,19 +10,45 @@ const TestNotify = () => {
   const [reservationId, setReservationId] = useState<string>('e2e-' + Math.random().toString(36).slice(2, 8));
   const [adminEmail, setAdminEmail] = useState<string>('seu@hotel.com');
   const [customerEmail, setCustomerEmail] = useState<string>('cliente+test@example.com');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [notifications, setNotifications] = useState<any[] | null>(null);
-  const [authToken, setAuthToken] = useState<string>(''); // optional service role or function token
   const [domain, setDomain] = useState<string>('vippromozone.com');
+  const [sendSubdomain, setSendSubdomain] = useState<string>('');
 
-  const callFunction = async () => {
-    setLoading(true);
-    setResult(null);
-    setNotifications(null);
+  const [authToken, setAuthToken] = useState<string>(''); // optional service role or function token
+  const [resendKey, setResendKey] = useState<string>(''); // for direct Resend tests
+
+  const [loading, setLoading] = useState(false);
+  const [resendResult, setResendResult] = useState<any>(null);
+  const [funcResult, setFuncResult] = useState<any>(null);
+  const [notifications, setNotifications] = useState<any[] | null>(null);
+
+  // Test Resend directly with provided key (use user-supplied key only locally)
+  const testResendDirect = async () => {
+    setResendResult(null);
+    const key = resendKey.trim();
+    if (!key) return setResendResult({ error: 'RESEND key required' });
+    const host = sendSubdomain?.trim() || (domain ? `send.${domain}` : 'send.example.com');
+    const from = `Test <deno-reply@${host}>`;
     try {
-      const url = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/notify-reservation';
-      const payload = {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [adminEmail], subject: 'Test Resend', html: '<p>test</p>' }),
+      });
+      const text = await res.text();
+      let json: any = null;
+      try { json = JSON.parse(text); } catch { json = { raw: text }; }
+      setResendResult({ status: res.status, ok: res.ok, data: json });
+    } catch (e: any) { setResendResult({ error: String(e?.message || e) }); }
+  };
+
+  // Test Edge Function invocation
+  const testEdgeFunction = async () => {
+    setFuncResult(null);
+    setNotifications(null);
+    setLoading(true);
+    try {
+      const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/notify-reservation';
+      const payload: any = {
         hotel_id: hotelId || 'test-hotel-e2e',
         reservation_id: reservationId,
         to_admin: adminEmail,
@@ -34,106 +60,118 @@ const TestNotify = () => {
         total: 400.0,
         room_type_name: 'Suíte Teste',
         hotel_name: 'Hotel Teste',
-        domain: domain || 'vippromozone.com'
-      } as any;
+        domain: domain || undefined,
+      };
+      if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
-      setResult({ payload });
+      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      // prefer explicit token if provided, otherwise use publishable key
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      } else if (SUPABASE_PUBLISHABLE_KEY) {
-        headers['apikey'] = SUPABASE_PUBLISHABLE_KEY;
-        headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
-      }
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
-
+      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let data: any = null;
-      try { data = await res.json(); } catch (e) { data = { rawText: await res.text() }; }
+      try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
+      setFuncResult({ status: res.status, ok: res.ok, data });
 
-      setResult(prev => ({ ...(prev || {}), response: { status: res.status, ok: res.ok, data } }));
-
-      // attempt to fetch notifications for this reservation
+      // fetch notifications
       try {
         if (authToken) {
-          const resp = await fetch(`${SUPABASE_URL}/rest/v1/notifications?reservation_id=eq.${reservationId}&select=*`, {
-            headers: { apikey: authToken, Authorization: `Bearer ${authToken}` }
-          });
+          const resp = await fetch(`${SUPABASE_URL}/rest/v1/notifications?reservation_id=eq.${reservationId}&select=*`, { headers: { apikey: authToken, Authorization: `Bearer ${authToken}` } });
           const json = await resp.json();
           setNotifications(Array.isArray(json) ? json : []);
         } else {
-          const { data: nots, error } = await supabase
-            .from('notifications')
-            .select('*')
-            .eq('reservation_id', reservationId)
-            .order('created_at', { ascending: false })
-            .limit(10);
-          if (error) setNotifications([]);
-          else setNotifications(nots || []);
+          const { data: nots, error } = await supabase.from('notifications').select('*').eq('reservation_id', reservationId).order('created_at', { ascending: false }).limit(10);
+          setNotifications(nots || []);
         }
-      } catch (e) {
-        setNotifications([]);
-      }
+      } catch (_) { setNotifications([]); }
 
-    } catch (e: any) {
-      setResult({ error: String(e.message || e) });
-    } finally { setLoading(false); }
+    } catch (e: any) { setFuncResult({ error: String(e?.message || e) }); }
+    finally { setLoading(false); }
+  };
+
+  // Fetch notifications only
+  const fetchNotifications = async () => {
+    setNotifications(null);
+    try {
+      if (authToken) {
+        const resp = await fetch(`${SUPABASE_URL}/rest/v1/notifications?reservation_id=eq.${reservationId}&select=*`, { headers: { apikey: authToken, Authorization: `Bearer ${authToken}` } });
+        const json = await resp.json();
+        setNotifications(Array.isArray(json) ? json : []);
+      } else {
+        const { data: nots } = await supabase.from('notifications').select('*').eq('reservation_id', reservationId).order('created_at', { ascending: false }).limit(10);
+        setNotifications(nots || []);
+      }
+    } catch (e) { setNotifications([]); }
   };
 
   return (
     <div className="min-h-screen p-6">
       <Card className="max-w-3xl mx-auto">
         <CardHeader>
-          <CardTitle>Teste: notify-reservation</CardTitle>
+          <CardTitle>Teste: notify-reservation (step-by-step)</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div>
-              <Label>Hotel ID</Label>
-              <Input value={hotelId || ''} onChange={(e) => setHotelId(e.target.value)} placeholder="hotel id" />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Hotel ID</Label>
+                <Input value={hotelId || ''} onChange={(e) => setHotelId(e.target.value)} placeholder="hotel id" />
+              </div>
+              <div>
+                <Label>Reservation ID</Label>
+                <Input value={reservationId} onChange={(e) => setReservationId(e.target.value)} />
+              </div>
             </div>
-            <div>
-              <Label>Reservation ID</Label>
-              <Input value={reservationId} onChange={(e) => setReservationId(e.target.value)} />
-            </div>
-            <div>
-              <Label>Admin E-mail</Label>
-              <Input value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
-            </div>
-            <div>
-              <Label>Customer E-mail</Label>
-              <Input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Admin E-mail</Label>
+                <Input value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
+              </div>
+              <div>
+                <Label>Customer E-mail</Label>
+                <Input value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
+              </div>
             </div>
 
             <div>
-              <Label>Optional Authorization/token (SERVICE_ROLE or function token) — will be used for function call and notifications query if provided</Label>
+              <Label>Domain (hotel domain)</Label>
+              <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="vippromozone.com" />
+            </div>
+
+            <div>
+              <Label>Explicit send_subdomain override (optional, e.g. send.www.vippromozone.com)</Label>
+              <Input value={sendSubdomain} onChange={(e) => setSendSubdomain(e.target.value)} placeholder="send.www.vippromozone.com" />
+            </div>
+
+            <div>
+              <Label>Optional Authorization/token (SERVICE_ROLE or function token) — used for function call and notifications query</Label>
               <Input value={authToken} onChange={(e) => setAuthToken(e.target.value)} placeholder="Paste token here (do not commit)" />
             </div>
 
             <div>
-              <Label>Domain to use in From address (verified on Resend)</Label>
-              <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="vippromozone.com" />
+              <Label>RESEND API Key (for direct Resend test) — do NOT commit</Label>
+              <Input value={resendKey} onChange={(e) => setResendKey(e.target.value)} placeholder="sk_live_xxx (paste locally)" />
             </div>
 
             <div className="flex gap-3">
-              <Button onClick={callFunction} disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground">
-                {loading ? 'Enviando...' : 'Enviar notificação de teste'}
-              </Button>
+              <Button onClick={testResendDirect} className="bg-secondary hover:bg-secondary-hover text-secondary-foreground">Test Resend Direct</Button>
+              <Button onClick={testEdgeFunction} disabled={loading} className="bg-primary hover:bg-primary-hover text-primary-foreground">{loading ? 'Testing...' : 'Test Edge Function'}</Button>
+              <Button onClick={fetchNotifications} className="bg-muted hover:bg-muted-foreground text-muted-foreground">Fetch Notifications</Button>
             </div>
 
             <div>
-              <h4 className="font-medium">Resposta da função</h4>
-              <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(result, null, 2)}</pre>
+              <h4 className="font-medium">Resend direct result</h4>
+              <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(resendResult, null, 2)}</pre>
             </div>
 
             <div>
-              <h4 className="font-medium">Notifications (busca por reservation_id)</h4>
+              <h4 className="font-medium">Edge function result</h4>
+              <pre className="text-xs bg-muted/20 p-3 rounded">{JSON.stringify(funcResult, null, 2)}</pre>
+            </div>
+
+            <div>
+              <h4 className="font-medium">Notifications (by reservation_id)</h4>
               {notifications === null ? (
                 <div className="text-sm text-muted-foreground">Nenhuma busca executada</div>
               ) : notifications.length === 0 ? (
