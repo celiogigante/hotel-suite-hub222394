@@ -5,6 +5,27 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client';
 
+const buildFunctionUrl = (fnName: string) => {
+  try {
+    const url = new URL(SUPABASE_URL);
+    const host = url.hostname; // e.g. project.supabase.co
+    if (host.includes('.functions.')) return `${url.origin}/functions/v1/${fnName}`;
+    const parts = host.split('.');
+    const supabaseIndex = parts.findIndex(p => p === 'supabase');
+    if (supabaseIndex !== -1) {
+      // insert 'functions' before 'supabase'
+      const newHostParts = [...parts];
+      newHostParts.splice(supabaseIndex, 0, 'functions');
+      const functionsHost = newHostParts.join('.');
+      return `${url.protocol}//${functionsHost}/functions/v1/${fnName}`;
+    }
+    return `${url.origin}/functions/v1/${fnName}`;
+  } catch (e) {
+    // fallback
+    try { return SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co').replace(/\/$/, '') + `/functions/v1/${fnName}`; } catch { return SUPABASE_URL.replace(/\/$/, '') + `/functions/v1/${fnName}`; }
+  }
+};
+
 const TestNotify = () => {
   const [hotelId, setHotelId] = useState<string>(localStorage.getItem('current_hotel') ? JSON.parse(String(localStorage.getItem('current_hotel'))).id : '');
   const [reservationId, setReservationId] = useState<string>('e2e-' + Math.random().toString(36).slice(2, 8));
@@ -26,10 +47,18 @@ const TestNotify = () => {
   const [quickResult, setQuickResult] = useState<any>(null);
   const [quickLoading, setQuickLoading] = useState<boolean>(false);
 
+  // builds headers for function calls
+  const buildHeaders = () => {
+    const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+    else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
+    return headers;
+  };
+
   // Test Resend via server-side function to avoid CORS. Requires test-resend Edge Function deployed with RESEND_API_KEY secret.
   const testResendDirect = async () => {
     setResendResult(null);
-    const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/test-resend';
+    const fnUrl = buildFunctionUrl('test-resend');
     const payload: any = {
       to: adminEmail,
       subject: 'Test Resend',
@@ -39,22 +68,20 @@ const TestNotify = () => {
     if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
     try {
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
-      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
-
+      const headers = buildHeaders();
       const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
-      setResendResult({ status: res.status, ok: res.ok, data });
-    } catch (e: any) { setResendResult({ error: String(e?.message || e) }); }
+      setResendResult({ url: fnUrl, status: res.status, ok: res.ok, data });
+      if (!res.ok) console.error('test-resend returned non-ok:', res.status, data);
+    } catch (e: any) { console.error('testResendDirect failed', e); setResendResult({ error: String(e?.message || e), url: fnUrl }); }
   };
 
   // Quick send: just provide email and hit send — uses test-resend Edge Function
   const quickSend = async () => {
     setQuickResult(null);
     setQuickLoading(true);
-    const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/test-resend';
+    const fnUrl = buildFunctionUrl('test-resend');
     const payload: any = {
       to: quickEmail,
       subject: 'Quick Test Email',
@@ -64,15 +91,13 @@ const TestNotify = () => {
     if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
     try {
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
-      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
-
+      const headers = buildHeaders();
       const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
-      setQuickResult({ status: res.status, ok: res.ok, data });
-    } catch (e: any) { setQuickResult({ error: String(e?.message || e) }); }
+      setQuickResult({ url: fnUrl, status: res.status, ok: res.ok, data });
+      if (!res.ok) console.error('quickSend non-ok', res.status, data);
+    } catch (e: any) { console.error('quickSend failed', e); setQuickResult({ error: String(e?.message || e), url: fnUrl }); }
     finally { setQuickLoading(false); }
   };
 
@@ -82,7 +107,7 @@ const TestNotify = () => {
     setNotifications(null);
     setLoading(true);
     try {
-      const fnUrl = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1/notify-reservation';
+      const fnUrl = buildFunctionUrl('notify-reservation');
       const payload: any = {
         hotel_id: hotelId || 'test-hotel-e2e',
         reservation_id: reservationId,
@@ -99,14 +124,11 @@ const TestNotify = () => {
       };
       if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' };
-      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-      else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
-
+      const headers = buildHeaders();
       const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
-      setFuncResult({ status: res.status, ok: res.ok, data });
+      setFuncResult({ url: fnUrl, status: res.status, ok: res.ok, data });
 
       // fetch notifications
       try {
@@ -118,9 +140,9 @@ const TestNotify = () => {
           const { data: nots, error } = await supabase.from('notifications').select('*').eq('reservation_id', reservationId).order('created_at', { ascending: false }).limit(10);
           setNotifications(nots || []);
         }
-      } catch (_) { setNotifications([]); }
+      } catch (err) { console.error('fetch notifications failed', err); setNotifications([]); }
 
-    } catch (e: any) { setFuncResult({ error: String(e?.message || e) }); }
+    } catch (e: any) { console.error('testEdgeFunction failed', e); setFuncResult({ error: String(e?.message || e) }); }
     finally { setLoading(false); }
   };
 
@@ -136,7 +158,7 @@ const TestNotify = () => {
         const { data: nots } = await supabase.from('notifications').select('*').eq('reservation_id', reservationId).order('created_at', { ascending: false }).limit(10);
         setNotifications(nots || []);
       }
-    } catch (e) { setNotifications([]); }
+    } catch (e) { console.error('fetchNotifications error', e); setNotifications([]); }
   };
 
   return (
