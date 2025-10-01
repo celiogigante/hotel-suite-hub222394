@@ -77,11 +77,10 @@ const TestNotify = () => {
     } catch (e: any) { console.error('testResendDirect failed', e); setResendResult({ error: String(e?.message || e), url: fnUrl }); }
   };
 
-  // Quick send: just provide email and hit send — uses test-resend Edge Function
+  // Quick send: just provide email and hit send — try supabase.functions.invoke first, fallback to fetch
   const quickSend = async () => {
     setQuickResult(null);
     setQuickLoading(true);
-    const fnUrl = buildFunctionUrl('test-resend');
     const payload: any = {
       to: quickEmail,
       subject: 'Quick Test Email',
@@ -90,6 +89,29 @@ const TestNotify = () => {
     };
     if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
+    // try supabase.functions.invoke (handles auth/CORS via client)
+    try {
+      if ((supabase as any)?.functions?.invoke) {
+        const invokeRes: any = await (supabase as any).functions.invoke('test-resend', { method: 'POST', body: JSON.stringify(payload) });
+        // supabase v2 returns { data, error }
+        const { data, error } = invokeRes || {};
+        if (error) {
+          console.error('supabase.functions.invoke error', error);
+          setQuickResult({ error: error?.message || error, data });
+        } else {
+          // try to parse JSON data if string
+          let parsed = data;
+          try { parsed = typeof data === 'string' ? JSON.parse(data) : data; } catch {}
+          setQuickResult({ ok: true, data: parsed });
+        }
+        return;
+      }
+    } catch (e: any) {
+      console.warn('supabase.functions.invoke failed, falling back to direct fetch', e);
+    }
+
+    // fallback to direct fetch
+    const fnUrl = buildFunctionUrl('test-resend');
     try {
       const headers = buildHeaders();
       const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
