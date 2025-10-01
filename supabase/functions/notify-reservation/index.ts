@@ -103,10 +103,20 @@ serve(async (req) => {
 
     // Use default Resend domain for testing or verified custom domain
     // Based on DNS records, use send subdomain for custom domains
-    const fromEmail = body.domain && body.domain !== 'localhost' 
-      ? `${hotel_name} <no-reply@send.${body.domain.replace(/https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,'')}>`
-      : `${hotel_name} <onboarding@resend.dev>`;
-    
+    let fromEmail: string;
+    if (body.domain && body.domain !== 'localhost') {
+      const cleaned = String(body.domain)
+        .toLowerCase()
+        .replace(/https?:\/\//, '')
+        .replace(/^www\./, '')
+        .replace(/\/$/, '')
+        .trim();
+      const host = cleaned.startsWith('send.') ? cleaned : `send.${cleaned}`;
+      fromEmail = `${hotel_name} <deno-reply@${host}>`;
+    } else {
+      fromEmail = `${hotel_name} <onboarding@resend.dev>`;
+    }
+
     console.log('Sending from:', fromEmail);
 
     // Send admin email
