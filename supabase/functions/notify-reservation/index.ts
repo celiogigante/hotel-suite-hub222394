@@ -102,16 +102,17 @@ serve(async (req) => {
     };
 
     // Use default Resend domain for testing or verified custom domain
-    // Based on DNS records, use send subdomain for custom domains
+    // Based on DNS records, use send subdomain for custom domains.
+    // Keep `www` if present (Resend may verify send.www.example.com).
+    // Allow explicit override via body.send_subdomain (e.g. "send.www.example.com").
     let fromEmail: string;
     if (body.domain && body.domain !== 'localhost') {
-      const cleaned = String(body.domain)
+      const domainInput = String(body.send_subdomain || body.domain)
         .toLowerCase()
         .replace(/https?:\/\//, '')
-        .replace(/^www\./, '')
         .replace(/\/$/, '')
         .trim();
-      const host = cleaned.startsWith('send.') ? cleaned : `send.${cleaned}`;
+      const host = domainInput.startsWith('send.') ? domainInput : `send.${domainInput}`;
       fromEmail = `${hotel_name} <deno-reply@${host}>`;
     } else {
       fromEmail = `${hotel_name} <onboarding@resend.dev>`;
