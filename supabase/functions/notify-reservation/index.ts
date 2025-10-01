@@ -118,46 +118,9 @@ serve(async (req) => {
       fromEmail = `${hotel_name} <onboarding@resend.dev>`;
     }
 
-    console.log('Sending from:', fromEmail);
+    console.log('Queueing notifications (no immediate send)');
 
-    // helper: validate uuid
-    const isValidUuid = (v:any) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-
-    // helper: send with retries on 429
-    const sendWithRetries = async (from:string, to:string, subject:string, html:string) => {
-      const maxAttempts = 4;
-      let attempt = 0;
-      let last: any = null;
-      while (attempt < maxAttempts) {
-        attempt++;
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: { "Authorization": `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ from, to: [to], subject, html }),
-          });
-          const text = await res.text().catch(() => '');
-          let parsed:any = null; try { parsed = JSON.parse(text); } catch { parsed = { raw: text }; }
-          last = { status: res.status, ok: res.ok, text, data: parsed };
-          if (res.ok) return last;
-          if (res.status === 429) {
-            const wait = Math.min(500 * Math.pow(2, attempt-1), 2000);
-            console.log(`Resend rate limited, attempt=${attempt}, wait=${wait}`);
-            await new Promise(r => setTimeout(r, wait));
-            continue;
-          }
-          // other non-ok
-          return last;
-        } catch (err:any) {
-          last = { status: 0, ok: false, text: String(err?.message||err) };
-          const wait = Math.min(500 * Math.pow(2, attempt-1), 2000);
-          await new Promise(r => setTimeout(r, wait));
-        }
-      }
-      return last;
-    };
-
-    // Build candidate hosts to try (preserve www if present)
+    // Build candidate hosts to include in payload for worker
     const candidates:string[] = [];
     if (body.domain && body.domain !== 'localhost') {
       const d = String(body.send_subdomain || body.domain).toLowerCase().replace(/https?:\/\//,'').replace(/\/$/,'').trim();
@@ -167,61 +130,28 @@ serve(async (req) => {
       else candidates.push(primary.replace('send.', 'send.www.'));
     }
 
-    // Try sending to admin using candidates
-    let adminOk = false;
-    let adminText = '';
-    let adminInsert: any = { ok: false, error: 'not attempted' };
-    for (const host of (candidates.length ? candidates : [null])) {
-      const fromAddr = host ? `${hotel_name} <deno-reply@${host}>` : `${hotel_name} <onboarding@resend.dev>`;
-      console.log('Trying send to admin from', fromAddr);
-      const r = await sendWithRetries(fromAddr, body.to_admin, `Nova reserva #${body.reservation_id}`, adminEmailHtml(payload));
-      adminText = r?.text || '';
-      adminOk = !!r?.ok;
-      if (adminOk) break;
-      // if domain validation error, continue to next candidate
-      if (r && typeof r.text === 'string' && r.text.toLowerCase().includes('not verified')) continue;
-      break; // other error: stop trying
-    }
-
-    // insert notification (only if hotel_id is a valid uuid, otherwise skip with null)
-    const hid = isValidUuid(body.hotel_id) ? body.hotel_id : null;
-    adminInsert = await insertNotification({
-      hotel_id: hid as any,
+    // Insert queued notifications for admin and customer
+    const adminInsert = await insertNotification({
+      hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
       template: 'reservation_admin_confirmation',
       to_email: body.to_admin,
-      status: adminOk ? 'sent' : 'failed',
-      payload,
+      status: 'queued',
+      payload: { ...payload, send_candidates: candidates },
     });
 
-    // Try sending to customer using candidates
-    let custOk = false;
-    let custText = '';
-    let custInsert: any = { ok: false, error: 'not attempted' };
-    for (const host of (candidates.length ? candidates : [null])) {
-      const fromAddr = host ? `${hotel_name} <deno-reply@${host}>` : `${hotel_name} <onboarding@resend.dev>`;
-      console.log('Trying send to customer from', fromAddr);
-      const r = await sendWithRetries(fromAddr, body.to_customer, `${hotel_name}: sua reserva #${body.reservation_id} foi confirmada`, customerEmailHtml(payload));
-      custText = r?.text || '';
-      custOk = !!r?.ok;
-      if (custOk) break;
-      if (r && typeof r.text === 'string' && r.text.toLowerCase().includes('not verified')) continue;
-      break;
-    }
-
-    const hid2 = isValidUuid(body.hotel_id) ? body.hotel_id : null;
-    custInsert = await insertNotification({
-      hotel_id: hid2 as any,
+    const custInsert = await insertNotification({
+      hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
       template: 'reservation_customer_confirmation',
       to_email: body.to_customer,
-      status: custOk ? 'sent' : 'failed',
-      payload,
+      status: 'queued',
+      payload: { ...payload, send_candidates: candidates },
     });
 
-    return cors(new Response(JSON.stringify({ ok: true, adminOk, custOk, adminText, custText, adminInsert, custInsert }), { status: 200 }));
+    return cors(new Response(JSON.stringify({ ok: true, queued: true, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {
     return cors(new Response(JSON.stringify({ error: String(e?.message || e) }), { status: 500 }));
   }
