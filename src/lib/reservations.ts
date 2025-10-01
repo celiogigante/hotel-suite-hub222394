@@ -151,6 +151,11 @@ export const createReservation = async (params: {
     if (adminEmail) {
       const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
       const url = `${fnBase}/functions/v1/notify-reservation`;
+      // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
+      const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
+      const sendSubdomain = hotelDomain
+        ? (hotelDomain.startsWith('www.') ? `send.${hotelDomain}` : `send.www.${hotelDomain}`)
+        : null;
       await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,7 +171,8 @@ export const createReservation = async (params: {
           total,
           room_type_name,
           hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
-          domain: (hotel as Tables<'hotels'> | null)?.domain || null,
+          domain: hotelDomain,
+          send_subdomain: sendSubdomain,
         }),
       }).catch(() => {});
     }
