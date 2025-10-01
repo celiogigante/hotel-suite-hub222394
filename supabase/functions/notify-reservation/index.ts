@@ -125,9 +125,14 @@ serve(async (req) => {
     if (body.domain && body.domain !== 'localhost') {
       const d = String(body.send_subdomain || body.domain).toLowerCase().replace(/https?:\/\//,'').replace(/\/$/,'').trim();
       const primary = d.startsWith('send.') ? d : `send.${d}`;
-      candidates.push(primary);
-      if (primary.startsWith('send.www.')) candidates.push(primary.replace('send.www.', 'send.'));
-      else candidates.push(primary.replace('send.', 'send.www.'));
+      // prefer send.www when possible (some domains verified as send.www.example.com)
+      if (primary.includes('www')) {
+        candidates.push(primary);
+        candidates.push(primary.replace('send.www.', 'send.'));
+      } else {
+        candidates.push(primary.replace('send.', 'send.www.'));
+        candidates.push(primary);
+      }
     }
 
     // Insert queued notifications for admin and customer
