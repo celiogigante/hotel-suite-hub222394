@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import functionsApi from '@/lib/functionsApi';
+import { useToast } from '@/hooks/use-toast';
 
 type Room = {
   id: string;
