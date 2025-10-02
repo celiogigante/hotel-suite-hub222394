@@ -213,23 +213,23 @@ const Admin = () => {
     } catch {}
 
     // Initial data: always load hotel context and gallery index (needed in preview and production)
-    try {
-      // load hotel context (find active hotel) and gallery data
-      await loadHotelContext();
-      refreshGallery();
-      (async () => {
-        const idx = await loadGalleryIndex();
-        setGIndex(idx);
-      })();
-    } catch (e) {
-      // If something fails, still attempt to load gallery index
-      console.warn('Admin initial load failed', e);
-      try { refreshGallery(); } catch {}
+    (async () => {
       try {
+        // load hotel context (find active hotel) and gallery data
+        await loadHotelContext();
+        refreshGallery();
         const idx = await loadGalleryIndex();
         setGIndex(idx);
-      } catch {}
-    }
+      } catch (e) {
+        // If something fails, still attempt to load gallery index
+        console.warn('Admin initial load failed', e);
+        try { refreshGallery(); } catch {}
+        try {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        } catch {}
+      }
+    })();
 
     return () => {
       mounted = false;
