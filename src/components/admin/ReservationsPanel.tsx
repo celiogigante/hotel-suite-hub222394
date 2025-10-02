@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -268,12 +268,6 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       setLoading(false);
     }
   };
-
-  const roomsMap = useMemo(() => {
-    const map = new Map<string, string>();
-    rooms.forEach((room) => map.set(room.id, room.label));
-    return map;
-  }, [rooms]);
 
   return (
     <Card>
