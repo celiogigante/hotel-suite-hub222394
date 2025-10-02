@@ -1024,7 +1024,6 @@ const Admin = () => {
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
-            <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
