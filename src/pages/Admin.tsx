@@ -1020,7 +1020,10 @@ const Admin = () => {
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
-            <TabsTrigger value="rooms">Quartos</TabsTrigger>
+            <TabsTrigger value="rooms">Quartos (Cards)</TabsTrigger>
+            <TabsTrigger value="rooms-list">Quartos (Lista)</TabsTrigger>
+            <TabsTrigger value="room-types">Tipos de Quarto</TabsTrigger>
+            <TabsTrigger value="products">Produtos</TabsTrigger>
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
