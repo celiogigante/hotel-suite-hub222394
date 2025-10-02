@@ -62,11 +62,12 @@ const mapHomeCardRow = (row: HomeRoomCardRow): RoomCard => {
   const imageCandidate = Array.isArray(row.image_url) ? row.image_url[0] : row.image_url;
   const price = toNullableNumber((row as any).price);
   const guests = toNullableNumber((row as any).guests);
+  const optimizedImage = optimizeImageUrl(imageCandidate);
   return {
     id: row.id,
     name: row.name || 'Acomodação',
     price: price ?? 0,
-    image_url: optimizeImageUrl(imageCandidate),
+    image_url: optimizedImage || '/placeholder.svg',
     description: row.description || '',
     size: typeof row.size === 'string' && row.size.trim() ? row.size : null,
     guests: guests ?? null,
