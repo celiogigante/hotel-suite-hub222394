@@ -23,11 +23,14 @@ async function insertNotification(opts: {
 }) {
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || '';
-  if (!SERVICE_KEY || !SUPABASE_URL) return { ok: false, error: 'SERVICE_KEY_OR_URL_MISSING' };
+  if (!SERVICE_KEY || !SUPABASE_URL) {
+    console.log('insertNotification: missing SERVICE_KEY or SUPABASE_URL', { hasServiceKey: !!SERVICE_KEY, hasUrl: !!SUPABASE_URL });
+    return { ok: false, error: 'SERVICE_KEY_OR_URL_MISSING' };
+  }
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.4?dts");
   const client = createClient(SUPABASE_URL, SERVICE_KEY);
   try {
-    const { error } = await client.from('notifications').insert({
+    const { data, error } = await client.from('notifications').insert({
       hotel_id: opts.hotel_id,
       reservation_id: opts.reservation_id,
       provider: opts.provider,
@@ -35,10 +38,12 @@ async function insertNotification(opts: {
       to_email: opts.to_email,
       status: opts.status,
       payload: opts.payload,
-    });
+    }).select();
     if (error) return { ok: false, error: error.message };
-    return { ok: true };
+    console.log('insertNotification: inserted row', JSON.stringify(data));
+    return { ok: true, data };
   } catch (e: any) {
+    console.log('insertNotification: exception', String(e?.message || e));
     return { ok: false, error: String(e?.message || e) };
   }
 }
