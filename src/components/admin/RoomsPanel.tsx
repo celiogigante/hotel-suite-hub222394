@@ -17,6 +17,7 @@ type Room = {
 };
 
 export default function RoomsPanel({ hotelId }: { hotelId: string }) {
+  const { toast } = useToast();
   const [items, setItems] = useState<Room[]>([]);
   const [types, setTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,7 +31,8 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       const r = await functionsApi.getRooms({ hotel_id: hotelId });
       if (r?.data) setItems(r.data as Room[]);
     } catch (e: any) {
-      // ignore
+      console.error('RoomsPanel.load error', e);
+      try { toast({ title: 'Erro ao carregar quartos', description: e?.message || String(e), variant: 'destructive' }); } catch {}
     }
     setLoading(false);
   };
