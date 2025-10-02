@@ -1421,6 +1421,18 @@ const Admin = () => {
             <RoomsAdmin />
           </TabsContent>
 
+          <TabsContent value="rooms-list" className="mt-6">
+            <RoomsPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="room-types" className="mt-6">
+            <RoomTypesPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="products" className="mt-6">
+            <ProductsPanel hotelId={hotelId} />
+          </TabsContent>
+
           <TabsContent value="reservations" className="mt-6">
             <ReservationsPanel hotelId={hotelId} />
           </TabsContent>
