@@ -100,14 +100,16 @@ const TestNotify = () => {
         const { data, error } = invokeRes || {};
         if (error) {
           console.error('supabase.functions.invoke error', error);
-          setQuickResult({ error: error?.message || error, data });
+          // do not return here — fall back to direct fetch so preview/sandbox origins can still call the function
+          // set a transient result so the UI shows something
+          setQuickResult({ warning: 'invoke_error', error: error?.message || error, data });
         } else {
           // try to parse JSON data if string
           let parsed = data;
           try { parsed = typeof data === 'string' ? JSON.parse(data) : data; } catch {}
           setQuickResult({ ok: true, data: parsed });
+          return; // success, no need to fallback
         }
-        return;
       }
     } catch (e: any) {
       console.warn('supabase.functions.invoke failed, falling back to direct fetch', e);
