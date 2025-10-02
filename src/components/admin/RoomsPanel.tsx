@@ -239,7 +239,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Sem tipo</SelectItem>
+                  <SelectItem value="__none">Sem tipo</SelectItem>
                   {roomTypes.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
