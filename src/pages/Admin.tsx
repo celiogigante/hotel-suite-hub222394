@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 import RoomsAdmin from '@/pages/RoomsAdmin';
 import RoomTypesPanel from '@/components/admin/RoomTypesPanel';
 import RoomsPanel from '@/components/admin/RoomsPanel';
