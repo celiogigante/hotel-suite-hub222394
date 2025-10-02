@@ -335,7 +335,6 @@ const Admin = () => {
         .maybeSingle();
       if (hs) {
         hotelSettings = hs;
-        toast({ title: 'Dados de branding via fallback', description: 'Usando conexão direta com Supabase.' });
       }
     }
     if (hotelSettings) {
