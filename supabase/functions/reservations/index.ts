@@ -65,14 +65,12 @@ serve(async (req) => {
       const payload: any = {
         hotel_id: body.hotel_id,
         customer_id: customerId,
-        reservation_code: body.reservation_code || ('R-' + Math.random().toString(36).slice(2,8).toUpperCase()),
         check_in: body.check_in,
         check_out: body.check_out,
         guests: body.guests || 1,
         total_amount: body.total ?? body.total_amount ?? 0,
         currency: body.currency || 'BRL',
         status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
-        room_id: body.room_id || null,
         notes: body.notes || null,
       };
       const { data, error } = await client.from('reservations').insert(payload).select('*, customers:customer_id(full_name,email)');
@@ -85,7 +83,6 @@ serve(async (req) => {
       const idv = body.id;
       const update: any = {};
       if (body.status !== undefined) update.status = body.status;
-      if (body.room_id !== undefined) update.room_id = body.room_id;
       if (body.check_in !== undefined) update.check_in = body.check_in;
       if (body.check_out !== undefined) update.check_out = body.check_out;
       if (body.guests !== undefined) update.guests = body.guests;

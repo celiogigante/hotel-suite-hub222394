@@ -129,6 +129,72 @@ export const addCharge = async (payload: any) => {
   return (await fetchJson('/charges', { method: 'POST', body: JSON.stringify(payload) })) as any;
 };
 
+// Home Room Cards
+export const getHomeRoomCards = async (opts: { published?: boolean } = {}) => {
+  const params = new URLSearchParams();
+  if (typeof opts.published === 'boolean') params.set('published', String(opts.published));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/home-room-cards${qs}`, { method: 'GET' })) as any;
+};
+export const getHomeRoomCard = async (id: string) => {
+  return (await fetchJson(`/home-room-cards?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+};
+export const createHomeRoomCard = async (payload: any) => {
+  return (await fetchJson('/home-room-cards', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updateHomeRoomCard = async (payload: any) => {
+  return (await fetchJson('/home-room-cards', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteHomeRoomCard = async (id: string) => {
+  return (await fetchJson(`/home-room-cards?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
+// Payments
+export const getPayments = async (opts: { hotel_id?: string; reservation_id?: string; status?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
+  if (opts.reservation_id) params.set('reservation_id', opts.reservation_id);
+  if (opts.status) params.set('status', opts.status);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/payments${qs}`, { method: 'GET' })) as any;
+};
+export const getPayment = async (id: string) => {
+  return (await fetchJson(`/payments?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+};
+export const createPayment = async (payload: any) => {
+  return (await fetchJson('/payments', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updatePayment = async (payload: any) => {
+  return (await fetchJson('/payments', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deletePayment = async (id: string) => {
+  return (await fetchJson(`/payments?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
+// Notifications
+export const getNotifications = async (opts: { hotel_id?: string; reservation_id?: string; provider?: string; template?: string; status?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
+  if (opts.reservation_id) params.set('reservation_id', opts.reservation_id);
+  if (opts.provider) params.set('provider', opts.provider);
+  if (opts.template) params.set('template', opts.template);
+  if (opts.status) params.set('status', opts.status);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/notifications${qs}`, { method: 'GET' })) as any;
+};
+export const getNotification = async (id: string) => {
+  return (await fetchJson(`/notifications?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+};
+export const createNotification = async (payload: any) => {
+  return (await fetchJson('/notifications', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updateNotification = async (payload: any) => {
+  return (await fetchJson('/notifications', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteNotification = async (id: string) => {
+  return (await fetchJson(`/notifications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
 export default {
   // room-types
   getRoomTypes, getRoomType, createRoomType, updateRoomType, deleteRoomType,
@@ -142,4 +208,10 @@ export default {
   doCheckin, doCheckout,
   // charges
   getCharges, addCharge,
+  // home room cards
+  getHomeRoomCards, getHomeRoomCard, createHomeRoomCard, updateHomeRoomCard, deleteHomeRoomCard,
+  // payments
+  getPayments, getPayment, createPayment, updatePayment, deletePayment,
+  // notifications
+  getNotifications, getNotification, createNotification, updateNotification, deleteNotification,
 };
