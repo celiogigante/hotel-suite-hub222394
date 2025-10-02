@@ -58,6 +58,23 @@ const toNullableNumber = (value: unknown): number | null => {
   return null;
 };
 
+const mapHomeCardRow = (row: HomeRoomCardRow): RoomCard => {
+  const imageCandidate = Array.isArray(row.image_url) ? row.image_url[0] : row.image_url;
+  const price = toNullableNumber((row as any).price);
+  const guests = toNullableNumber((row as any).guests);
+  return {
+    id: row.id,
+    name: row.name || 'Acomodação',
+    price: price ?? 0,
+    image_url: optimizeImageUrl(imageCandidate),
+    description: row.description || '',
+    size: typeof row.size === 'string' && row.size.trim() ? row.size : null,
+    guests: guests ?? null,
+    amenities: normalizeStringArray(row.amenities),
+    features: normalizeStringArray(row.features),
+  };
+};
+
 const fallbackRooms: RoomCard[] = [
   {
     id: 1,
@@ -94,29 +111,16 @@ export const RoomsSection = () => {
       try {
         const { data, error } = await supabase
           .from('home_room_cards')
-          .select('id,name,price,image_url,description,size,guests,amenities,features')
-          .eq('published', true)
+          .select('id,name,price,image_url,description,size,guests,amenities,features,published,sort_order,created_at')
           .order('sort_order', { ascending: true, nullsLast: true })
+          .order('published', { ascending: false })
           .order('created_at', { ascending: false });
         if (error) throw error;
         if (!mounted) return;
         const rowsData: HomeRoomCardRow[] = Array.isArray(data) ? (data as HomeRoomCardRow[]) : [];
-        const mapped: RoomCard[] = rowsData.map((row) => {
-          const imageCandidate = Array.isArray(row.image_url) ? row.image_url[0] : row.image_url;
-          const price = toNullableNumber((row as any).price);
-          const guests = toNullableNumber((row as any).guests);
-          return {
-            id: row.id,
-            name: row.name || 'Acomodação',
-            price: price ?? 0,
-            image_url: optimizeImageUrl(imageCandidate),
-            description: row.description || '',
-            size: typeof row.size === 'string' && row.size.trim() ? row.size : null,
-            guests: guests ?? null,
-            amenities: normalizeStringArray(row.amenities),
-            features: normalizeStringArray(row.features),
-          };
-        });
+        const prioritized = rowsData.filter((row) => row.published);
+        const source = prioritized.length ? prioritized : rowsData;
+        const mapped: RoomCard[] = source.map(mapHomeCardRow).filter((card) => card.name.trim());
         setRows(mapped.length ? mapped : null);
       } catch (error) {
         console.error('RoomsSection: failed to load home_room_cards', error);
