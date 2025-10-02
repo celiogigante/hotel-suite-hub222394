@@ -95,6 +95,7 @@ serve(async (req) => {
     const results: any[] = [];
 
     for (const n of queued) {
+      console.log('process-notifications: processing id=', n.id, 'to=', n.to_email, 'template=', n.template);
       const payload = n.payload || {};
       let candidates: (string | null)[] = Array.isArray(payload.send_candidates) && payload.send_candidates.length ? [...payload.send_candidates] : [];
       // ensure at least one candidate (fallback to resend.dev)
