@@ -9,16 +9,13 @@ import functionsApi from '@/lib/functionsApi';
 type Reservation = {
   id: string;
   reservation_code: string;
-  customer_name: string;
-  customer_email?: string;
-  customer_phone?: string;
   check_in: string;
   check_out: string;
   guests?: number;
-  nights?: number;
-  total?: number;
+  total_amount?: number;
   status?: string;
   room_id?: string;
+  customers?: { full_name?: string | null; email?: string | null };
 };
 
 export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
