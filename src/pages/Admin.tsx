@@ -1422,6 +1422,10 @@ const Admin = () => {
             <RoomsAdmin />
           </TabsContent>
 
+          <TabsContent value="reservations" className="mt-6">
+            <ReservationsPanel hotelId={hotelId} />
+          </TabsContent>
+
           <TabsContent value="integrations" className="mt-6">
             <Card>
               <CardHeader>
