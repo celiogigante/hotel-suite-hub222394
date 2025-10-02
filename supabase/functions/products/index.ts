@@ -41,7 +41,7 @@ serve(async (req) => {
 
     if (req.method === 'POST') {
       const payload = {
-        hotel_id: body.hotel_id,
+        hotel_id: body.hotel_id || null,
         name: body.name,
         sku: body.sku || null,
         price: body.price || 0,
