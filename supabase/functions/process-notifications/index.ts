@@ -124,7 +124,9 @@ serve(async (req) => {
           ? adminEmailHtml(payload)
           : customerEmailHtml(payload);
 
+        console.log('process-notifications: attempting send from=', from, 'to=', n.to_email);
         sendResp = await sendWithRetries(from, n.to_email, subject, html);
+        console.log('process-notifications: sendResp for', n.id, '->', JSON.stringify(sendResp));
 
         // respect rate limit 2 req/sec
         await new Promise(r => setTimeout(r, 500));
