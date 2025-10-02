@@ -1078,6 +1078,7 @@ const Admin = () => {
     if (!hotelId) return;
     setSavingIntegrations(true);
     try {
+      const fallbackProviders = new Set<string>();
       for (const row of integrations) {
         let config: any = {};
         try {
@@ -1092,10 +1093,22 @@ const Admin = () => {
           secret_ref: row.secret_ref || null,
           config,
         };
-        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-        if (error) throw error;
+
+        try {
+          await functionsApi.upsertIntegrationSetting(payload);
+        } catch (fnErr) {
+          console.error(`Admin: upsertIntegrationSetting via edge function falhou (${row.provider})`, fnErr);
+          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+          if (error) throw error;
+          fallbackProviders.add(row.provider);
+        }
       }
-      toast({ title: 'Integrações salvas', description: 'Configurações atualizadas.' });
+
+      const fallbackNote = fallbackProviders.size
+        ? `Configurações atualizadas (fallback: ${Array.from(fallbackProviders).join(', ')}).`
+        : 'Configurações atualizadas.';
+      toast({ title: 'Integrações salvas', description: fallbackNote });
+      await loadIntegrations(hotelId);
     } catch (err: any) {
       toast({ title: 'Erro ao salvar integrações', description: err.message, variant: 'destructive' });
     } finally {
