@@ -50,15 +50,14 @@ serve(async (req) => {
       const { data, error } = await client.from('room_charges').insert(payload).select();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
 
-      // update reservation total (sum charges)
-      try {
-        const { data: sums } = await client.from('room_charges').select('sum:sum(total)').eq('reservation_id', body.reservation_id).maybeSingle();
-      } catch {}
-      // simple approach: compute total from aggregation
-      const { data: agg } = await client.rpc('get_reservation_total', { res_id: body.reservation_id }).catch(() => ({ data: null }));
-      const newTotal = (agg && agg[0] && agg[0].total) ? agg[0].total : null;
-      if (newTotal !== null) {
-        await client.from('reservations').update({ total: newTotal }).eq('id', body.reservation_id);
+      // update reservation total_amount from sum of room_charges.total
+      const { data: sumRes, error: sumErr } = await client
+        .from('room_charges')
+        .select('total')
+        .eq('reservation_id', body.reservation_id);
+      if (!sumErr) {
+        const sum = (sumRes || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+        await client.from('reservations').update({ total_amount: sum }).eq('id', body.reservation_id);
       }
 
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));

@@ -86,11 +86,11 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
               <Input value={form.name || ''} onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))} />
             </div>
             <div>
-              <Label>Preço (R$)</Label>
+              <Label>Preço base (R$)</Label>
               <Input value={String(form.price ?? '')} onChange={(e) => setForm(f => ({ ...f, price: e.target.value }))} />
             </div>
             <div>
-              <Label>Capacidade</Label>
+              <Label>Máx. hóspedes</Label>
               <Input type="number" value={String(form.capacity ?? '')} onChange={(e) => setForm(f => ({ ...f, capacity: parseInt(e.target.value || '0') }))} />
             </div>
             <div>
@@ -124,8 +124,8 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
               {items.map(it => (
                 <tr key={it.id} className="border-t">
                   <td className="py-2">{it.name}</td>
-                  <td>R$ {Number(it.price).toFixed(2)}</td>
-                  <td>{it.capacity}</td>
+                  <td>R$ {Number((it as any).base_price ?? (it as any).price ?? 0).toFixed(2)}</td>
+                  <td>{(it as any).max_guests ?? (it as any).capacity}</td>
                   <td>{it.beds}</td>
                   <td>{it.active ? 'Sim' : 'Não'}</td>
                   <td className="text-right">

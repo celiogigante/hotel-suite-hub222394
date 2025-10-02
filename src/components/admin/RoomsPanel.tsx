@@ -12,8 +12,8 @@ type Room = {
   hotel_id: string;
   room_type_id?: string;
   room_number: string;
-  floor?: number;
-  status?: string;
+  floor?: number | string | null;
+  is_active?: boolean;
 };
 
 export default function RoomsPanel({ hotelId }: { hotelId: string }) {
@@ -21,7 +21,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const [items, setItems] = useState<Room[]>([]);
   const [types, setTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState<Partial<Room>>({ hotel_id: hotelId, status: 'available' });
+  const [form, setForm] = useState<Partial<Room>>({ hotel_id: hotelId, is_active: true });
 
   const load = async () => {
     setLoading(true);
@@ -29,7 +29,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       const t = await functionsApi.getRoomTypes(hotelId);
       if (t?.data) setTypes(t.data as any[]);
       const r = await functionsApi.getRooms({ hotel_id: hotelId });
-      if (r?.data) setItems(r.data as Room[]);
+      if (r?.data) setItems((r.data as any[]).map((x:any) => ({...x, room_number: x.room_number || x.number })) as Room[]);
     } catch (e: any) {
       console.error('RoomsPanel.load error', e);
       try { toast({ title: 'Erro ao carregar quartos via Functions (fallback)', description: e?.message || String(e), variant: 'destructive' }); } catch {}
@@ -63,7 +63,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       } else {
         await functionsApi.createRoom(form);
       }
-      setForm({ hotel_id: hotelId, status: 'available' });
+      setForm({ hotel_id: hotelId, is_active: true });
       await load();
     } catch (e: any) {
       alert(e.message || String(e));
@@ -108,12 +108,10 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
             </Select>
           </div>
           <div>
-            <Label>Status</Label>
-            <Select value={form.status || 'available'} onChange={(e) => setForm(f => ({ ...f, status: e.target.value }))}>
-              <option value="available">available</option>
-              <option value="occupied">occupied</option>
-              <option value="reserved">reserved</option>
-              <option value="maintenance">maintenance</option>
+            <Label>Ativo</Label>
+            <Select value={String(form.is_active ?? true)} onChange={(e) => setForm(f => ({ ...f, is_active: e.target.value === 'true' }))}>
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
             </Select>
           </div>
         </div>
@@ -129,7 +127,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
               <tr className="text-left">
                 <th>Número</th>
                 <th>Tipo</th>
-                <th>Status</th>
+                <th>Ativo</th>
                 <th></th>
               </tr>
             </thead>
@@ -138,7 +136,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
                 <tr key={r.id} className="border-t">
                   <td className="py-2">{r.room_number}</td>
                   <td>{types.find(t => t.id === r.room_type_id)?.name || '-'}</td>
-                  <td>{r.status}</td>
+                  <td>{r.is_active ? 'Sim' : 'Não'}</td>
                   <td className="text-right">
                     <Button variant="ghost" onClick={() => setForm(r)}>Editar</Button>
                     <Button variant="link" onClick={() => remove(r.id)}>Excluir</Button>

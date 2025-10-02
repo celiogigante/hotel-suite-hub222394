@@ -27,38 +27,46 @@ serve(async (req) => {
       if (id) {
         const { data, error } = await client.from('rooms').select('*').eq('id', id).maybeSingle();
         if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-        return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+        // Normalize response field name for UI: expose room_number if only number exists
+        const normalized = data ? { ...data, room_number: (data as any).room_number ?? (data as any).number } : data;
+        return cors(new Response(JSON.stringify({ ok: true, data: normalized }), { status: 200 }));
       }
       let q:any = client.from('rooms').select('*');
       if (hotel_id) q = q.eq('hotel_id', hotel_id);
       if (room_type_id) q = q.eq('room_type_id', room_type_id);
-      const { data, error } = await q.order('room_number', { ascending: true });
+      const { data, error } = await q.order('number', { ascending: true });
       if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+      const normalized = (data || []).map((r: any) => ({ ...r, room_number: r.room_number ?? r.number }));
+      return cors(new Response(JSON.stringify({ ok: true, data: normalized }), { status: 200 }));
     }
 
     const body = await req.json().catch(() => ({}));
 
     if (req.method === 'POST') {
-      const payload = {
+      const payload: any = {
         hotel_id: body.hotel_id,
-        room_type_id: body.room_type_id || null,
-        room_number: body.room_number,
-        floor: body.floor || null,
-        status: body.status || 'available',
-        features: body.features || [],
-        notes: body.notes || null,
+        room_type_id: body.room_type_id,
+        number: body.room_number ?? body.number,
+        floor: body.floor ?? null,
+        is_active: body.is_active !== undefined ? !!body.is_active : true,
       };
       const { data, error } = await client.from('rooms').insert(payload).select();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+      const normalized = (data || []).map((r: any) => ({ ...r, room_number: r.room_number ?? r.number }));
+      return cors(new Response(JSON.stringify({ ok: true, data: normalized }), { status: 200 }));
     }
 
     if (req.method === 'PUT') {
       if (!body.id) return cors(new Response(JSON.stringify({ error: 'missing id' }), { status: 400 }));
-      const { data, error } = await client.from('rooms').update(body).eq('id', body.id).select();
+      const update: any = {};
+      if (body.room_type_id !== undefined) update.room_type_id = body.room_type_id;
+      if (body.room_number !== undefined || body.number !== undefined) update.number = body.room_number ?? body.number;
+      if (body.floor !== undefined) update.floor = body.floor;
+      if (body.is_active !== undefined) update.is_active = !!body.is_active;
+      const { data, error } = await client.from('rooms').update(update).eq('id', body.id).select();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+      const normalized = (data || []).map((r: any) => ({ ...r, room_number: r.room_number ?? r.number }));
+      return cors(new Response(JSON.stringify({ ok: true, data: normalized }), { status: 200 }));
     }
 
     if (req.method === 'DELETE') {

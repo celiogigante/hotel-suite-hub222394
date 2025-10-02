@@ -38,17 +38,18 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
 
     if (req.method === 'POST') {
+      // Map incoming payload to schema columns
       const payload = {
         hotel_id: body.hotel_id,
         name: body.name,
-        slug: body.slug || null,
         description: body.description || null,
-        capacity: body.capacity || 1,
-        beds: body.beds || 1,
-        bed_configuration: body.bed_configuration || [],
-        price: body.price || 0,
-        active: body.active !== undefined ? body.active : true,
-      };
+        base_price: body.price ?? body.base_price ?? 0,
+        max_guests: body.capacity ?? body.max_guests ?? 1,
+        amenities: Array.isArray(body.amenities) ? body.amenities : [],
+        images: Array.isArray(body.images) ? body.images : [],
+        is_active: body.active !== undefined ? !!body.active : true,
+        published: body.published !== undefined ? !!body.published : true,
+      } as any;
       const { data, error } = await client.from('room_types').insert(payload).select();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
@@ -56,7 +57,16 @@ serve(async (req) => {
 
     if (req.method === 'PUT') {
       if (!body.id) return cors(new Response(JSON.stringify({ error: 'missing id' }), { status: 400 }));
-      const { data, error } = await client.from('room_types').update(body).eq('id', body.id).select();
+      const update: any = {};
+      if (body.name !== undefined) update.name = body.name;
+      if (body.description !== undefined) update.description = body.description;
+      if (body.price !== undefined || body.base_price !== undefined) update.base_price = body.price ?? body.base_price;
+      if (body.capacity !== undefined || body.max_guests !== undefined) update.max_guests = body.capacity ?? body.max_guests;
+      if (body.amenities !== undefined) update.amenities = Array.isArray(body.amenities) ? body.amenities : [];
+      if (body.images !== undefined) update.images = Array.isArray(body.images) ? body.images : [];
+      if (body.active !== undefined) update.is_active = !!body.active;
+      if (body.published !== undefined) update.published = !!body.published;
+      const { data, error } = await client.from('room_types').update(update).eq('id', body.id).select();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
     }

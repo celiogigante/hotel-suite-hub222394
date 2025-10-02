@@ -25,29 +25,20 @@ serve(async (req) => {
     if (!['checkin','checkout'].includes(action)) return cors(new Response(JSON.stringify({ error: 'invalid action' }), { status: 400 }));
 
     if (action === 'checkin') {
-      // set reservation status and set room occupied
-      const updates: any = { status: 'checked_in', checked_in_at: new Date().toISOString() };
+      // Set reservation status using enum values and optionally assign room
+      const updates: any = { status: 'confirmed' };
       if (room_id) updates.room_id = room_id;
       const { error: rErr } = await client.from('reservations').update(updates).eq('id', reservation_id);
       if (rErr) return cors(new Response(JSON.stringify({ ok: false, error: rErr.message }), { status: 500 }));
-      if (room_id) {
-        const { error: roomErr } = await client.from('rooms').update({ status: 'occupied' }).eq('id', room_id);
-        if (roomErr) return cors(new Response(JSON.stringify({ ok: false, error: roomErr.message }), { status: 500 }));
-      }
       return cors(new Response(JSON.stringify({ ok: true, action: 'checked_in' }), { status: 200 }));
     }
 
     if (action === 'checkout') {
-      // mark reservation checked_out and free room
-      const { data: resRow, error: rErr } = await client.from('reservations').select('*').eq('id', reservation_id).maybeSingle();
+      // Mark reservation paid (or keep status if already paid). Do not touch rooms table (no status column in schema).
+      const { data: resRow, error: rErr } = await client.from('reservations').select('status, room_id').eq('id', reservation_id).maybeSingle();
       if (rErr) return cors(new Response(JSON.stringify({ ok: false, error: rErr.message }), { status: 500 }));
-      const roomId = room_id || resRow?.room_id || null;
-      const { error: uErr } = await client.from('reservations').update({ status: 'checked_out', checked_out_at: new Date().toISOString() }).eq('id', reservation_id);
+      const { error: uErr } = await client.from('reservations').update({ status: resRow?.status === 'paid' ? 'paid' : 'paid' }).eq('id', reservation_id);
       if (uErr) return cors(new Response(JSON.stringify({ ok: false, error: uErr.message }), { status: 500 }));
-      if (roomId) {
-        const { error: roomErr } = await client.from('rooms').update({ status: 'available' }).eq('id', roomId);
-        if (roomErr) return cors(new Response(JSON.stringify({ ok: false, error: roomErr.message }), { status: 500 }));
-      }
       return cors(new Response(JSON.stringify({ ok: true, action: 'checked_out' }), { status: 200 }));
     }
 

@@ -9,16 +9,13 @@ import functionsApi from '@/lib/functionsApi';
 type Reservation = {
   id: string;
   reservation_code: string;
-  customer_name: string;
-  customer_email?: string;
-  customer_phone?: string;
   check_in: string;
   check_out: string;
   guests?: number;
-  nights?: number;
-  total?: number;
+  total_amount?: number;
   status?: string;
   room_id?: string;
+  customers?: { full_name?: string | null; email?: string | null };
 };
 
 export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
@@ -26,7 +23,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [form, setForm] = useState<Partial<Reservation>>({ hotel_id: hotelId });
+  const [form, setForm] = useState<any>({ hotel_id: hotelId });
 
   const load = async () => {
     setLoading(true);
@@ -34,7 +31,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       const r = await functionsApi.getReservations(hotelId);
       if (r?.data) setItems(r.data as Reservation[]);
       const rm = await functionsApi.getRooms({ hotel_id: hotelId });
-      if (rm?.data) setRooms(rm.data as any[]);
+      if (rm?.data) setRooms((rm.data as any[]).map((x:any) => ({...x, room_number: x.room_number || x.number })) as any[]);
     } catch (e) {}
     setLoading(false);
   };
