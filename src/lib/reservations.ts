@@ -165,15 +165,25 @@ export const createReservation = async (params: {
           to_admin: adminEmail,
           to_customer: params.customer.email,
           customer_name: params.customer.name || params.customer.email,
+          customer_phone: params.customer.phone || params.customer.whatsapp || null,
           check_in: params.checkIn,
           check_out: params.checkOut,
           nights: nights.length,
+          guests: params.guests,
           total,
           room_type_name,
           hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
           domain: hotelDomain,
           send_subdomain: sendSubdomain,
         }),
+      }).catch(() => {});
+      
+      // Chamar process-notifications para enviar emails imediatamente
+      const processUrl = `${fnBase}/functions/v1/process-notifications`;
+      fetch(processUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
       }).catch(() => {});
     }
   } catch (_) {

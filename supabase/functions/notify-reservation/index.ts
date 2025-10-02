@@ -92,10 +92,12 @@ serve(async (req) => {
     const payload = {
       reservation_id: body.reservation_id,
       customer_name: body.customer_name,
+      customer_phone: body.customer_phone || null,
       to_customer: body.to_customer,
       check_in: body.check_in,
       check_out: body.check_out,
       nights: body.nights,
+      guests: body.guests || 1,
       total_brl: Number(body.total).toFixed(2),
       room_type_name: body.room_type_name,
       hotel_name,
