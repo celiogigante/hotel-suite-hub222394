@@ -20,28 +20,32 @@ import AdminRoute from "./components/auth/AdminRoute";
 
 const queryClient = new QueryClient();
 
+import ErrorBoundary from '@/components/ErrorBoundary';
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/sobre" element={<About />} />
-          <Route path="/contato" element={<Contact />} />
-          <Route path="/quartos" element={<Rooms />} />
-          <Route path="/test-notify" element={<TestNotify />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/registro" element={<Register />} />
-          <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
-          <Route path="/galeria" element={<Gallery />} />
-          <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-          <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/sobre" element={<About />} />
+            <Route path="/contato" element={<Contact />} />
+            <Route path="/quartos" element={<Rooms />} />
+            <Route path="/test-notify" element={<TestNotify />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/registro" element={<Register />} />
+            <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+            <Route path="/galeria" element={<Gallery />} />
+            <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+            <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
     </TooltipProvider>
   </QueryClientProvider>
 );

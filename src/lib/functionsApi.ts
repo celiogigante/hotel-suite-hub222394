@@ -3,7 +3,11 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/
 const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1';
 
 async function fetchJson(path: string, opts: RequestInit = {}) {
-  const url = path.startsWith('http') ? path : `${fnBase}${path}`;
+  // build URL robustly
+  const base = fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
+  const rel = path.startsWith('/') ? path : `/${path}`;
+  const url = path.startsWith('http') ? path : `${base}${rel}`;
+
   const headers = new Headers(opts.headers || {});
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   // include the public/anon key so Supabase Functions that require an apikey/Authorization header accept calls from the frontend
@@ -11,12 +15,20 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     if (!headers.has('apikey')) headers.set('apikey', SUPABASE_PUBLISHABLE_KEY);
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
-  const res = await fetch(url, { ...opts, headers });
-  const text = await res.text();
+
+  let res: Response;
+  try {
+    res = await fetch(url, { ...opts, headers });
+  } catch (err: any) {
+    // network-level failure
+    throw new Error(`Network error while fetching ${url}: ${err?.message || String(err)}`);
+  }
+
+  const text = await res.text().catch(() => '');
   let json: any = null;
-  try { json = text ? JSON.parse(text) : null; } catch {};
+  try { json = text ? JSON.parse(text) : null; } catch {}
   if (!res.ok) {
-    const message = json?.error || json?.message || `HTTP ${res.status}`;
+    const message = json?.error || json?.message || `HTTP ${res.status} ${res.statusText}`;
     throw new Error(String(message));
   }
   return json;

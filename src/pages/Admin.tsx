@@ -212,30 +212,24 @@ const Admin = () => {
       setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
-    // Initial data (avoid network calls inside sandboxed iframe)
-    try {
-      const sandbox = isSandboxedIframe();
-      if (!sandbox) {
-        loadHotelContext();
+    // Initial data: always load hotel context and gallery index (needed in preview and production)
+    (async () => {
+      try {
+        // load hotel context (find active hotel) and gallery data
+        await loadHotelContext();
         refreshGallery();
-        (async () => {
-          const idx = await loadGalleryIndex();
-          setGIndex(idx);
-        })();
-      } else {
-        (async () => {
-          const idx = await loadGalleryIndex();
-          setGIndex(idx);
-        })();
-      }
-    } catch {
-      loadHotelContext();
-      refreshGallery();
-      (async () => {
         const idx = await loadGalleryIndex();
         setGIndex(idx);
-      })();
-    }
+      } catch (e) {
+        // If something fails, still attempt to load gallery index
+        console.warn('Admin initial load failed', e);
+        try { refreshGallery(); } catch {}
+        try {
+          const idx = await loadGalleryIndex();
+          setGIndex(idx);
+        } catch {}
+      }
+    })();
 
     return () => {
       mounted = false;
@@ -376,7 +370,7 @@ const Admin = () => {
     });
     setIntegrations(rows);
 
-    // Popular campos do formulário dev a partir das integrações
+    // Popular campos do formul��rio dev a partir das integrações
     const ik = byProvider.get('imagekit');
     if (ik?.config) {
       try {
@@ -1020,7 +1014,10 @@ const Admin = () => {
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
-            <TabsTrigger value="rooms">Quartos</TabsTrigger>
+            <TabsTrigger value="rooms">Quartos (Cards)</TabsTrigger>
+            <TabsTrigger value="rooms-list">Quartos (Lista)</TabsTrigger>
+            <TabsTrigger value="room-types">Tipos de Quarto</TabsTrigger>
+            <TabsTrigger value="products">Produtos</TabsTrigger>
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
@@ -1419,6 +1416,18 @@ const Admin = () => {
 
           <TabsContent value="rooms" className="mt-6">
             <RoomsAdmin />
+          </TabsContent>
+
+          <TabsContent value="rooms-list" className="mt-6">
+            <RoomsPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="room-types" className="mt-6">
+            <RoomTypesPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="products" className="mt-6">
+            <ProductsPanel hotelId={hotelId} />
           </TabsContent>
 
           <TabsContent value="reservations" className="mt-6">

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import functionsApi from '@/lib/functionsApi';
+import { useToast } from '@/hooks/use-toast';
 
 type Room = {
   id: string;
@@ -16,6 +17,7 @@ type Room = {
 };
 
 export default function RoomsPanel({ hotelId }: { hotelId: string }) {
+  const { toast } = useToast();
   const [items, setItems] = useState<Room[]>([]);
   const [types, setTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,7 +31,23 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       const r = await functionsApi.getRooms({ hotel_id: hotelId });
       if (r?.data) setItems(r.data as Room[]);
     } catch (e: any) {
-      // ignore
+      console.error('RoomsPanel.load error', e);
+      try { toast({ title: 'Erro ao carregar quartos via Functions (fallback)', description: e?.message || String(e), variant: 'destructive' }); } catch {}
+      // Fallback: try direct Supabase client if functions endpoint is unreachable
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const [{ data: tdata, error: terr }, { data: rdata, error: rerr }] = await Promise.all([
+          (supabase as any).from('room_types').select('*').eq('hotel_id', hotelId),
+          (supabase as any).from('rooms').select('*').eq('hotel_id', hotelId),
+        ]);
+        if (terr) console.warn('Supabase room_types error', terr);
+        if (rerr) console.warn('Supabase rooms error', rerr);
+        if (tdata) setTypes(tdata as any[]);
+        if (rdata) setItems(rdata as Room[]);
+        try { toast({ title: 'Dados carregados via Supabase', description: 'Usando fallback direto ao banco', variant: 'default' }); } catch {}
+      } catch (innerErr) {
+        console.error('RoomsPanel fallback error', innerErr);
+      }
     }
     setLoading(false);
   };
