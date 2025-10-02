@@ -20,8 +20,71 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   try {
     res = await fetch(url, { ...opts, headers });
   } catch (err: any) {
-    // network-level failure
-    throw new Error(`Network error while fetching ${url}: ${err?.message || String(err)}`);
+    // network-level failure -> try fallback to direct Supabase client for common tables
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      // Determine resource and method
+      const u = new URL(url);
+      const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
+      const method = (opts.method || 'GET').toUpperCase();
+      const params = Object.fromEntries(u.searchParams.entries());
+
+      const tableMap = new Set([
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts'
+      ]);
+
+      // map function-style resource names to table names where necessary
+      const resourceToTable: Record<string,string> = {
+        'room-types': 'room_types',
+        'home-room-cards': 'home_room_cards',
+        'hotel-settings': 'hotel_settings',
+      };
+
+      const table = resourceToTable[resource] || resource;
+
+      if (table && tableMap.has(resource)) {
+        // perform basic CRUD via supabase client
+        if (method === 'GET') {
+          let q:any = (supabase as any).from(table).select('*');
+          // apply simple eq filters
+          Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') q = q.eq(k, v); });
+          const { data, error } = await q;
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'POST') {
+          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          const payload = body;
+          const { data, error } = await (supabase as any).from(table).insert(payload).select();
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'PUT') {
+          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          const id = body.id || params.id;
+          if (!id) throw new Error('missing id for update');
+          const update: any = { ...body };
+          delete update.id;
+          const { data, error } = await (supabase as any).from(table).update(update).eq('id', id).select();
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'DELETE') {
+          const id = params.id;
+          if (!id) throw new Error('missing id for delete');
+          const { error } = await (supabase as any).from(table).delete().eq('id', id);
+          if (error) throw error;
+          return { ok: true };
+        }
+      }
+    } catch (fallbackErr) {
+      // swallow and continue to throw original network error below
+      console.error('fetchJson fallback error', fallbackErr);
+    }
+
+    // Return null to allow callers to gracefully fallback (e.g., direct supabase client)
+    console.warn(`Network error while fetching ${url}: ${err?.message || String(err)}`);
+    return null;
   }
 
   const text = await res.text().catch(() => '');

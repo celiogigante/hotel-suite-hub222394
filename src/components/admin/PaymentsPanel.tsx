@@ -26,7 +26,7 @@ export default function PaymentsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<Payment[]>([]);
-  const [status, setStatus] = useState<string>('');
+  const [status, setStatus] = useState<string>('__all');
   const [reservationId, setReservationId] = useState('');
 
   // form
@@ -42,7 +42,7 @@ export default function PaymentsPanel({ hotelId }: { hotelId: string }) {
     if (!hotelId) return;
     setLoading(true);
     try {
-      const data = await getPayments({ hotel_id: hotelId, reservation_id: reservationId || undefined, status: status || undefined });
+      const data = await getPayments({ hotel_id: hotelId, reservation_id: reservationId || undefined, status: status && status !== '__all' ? status : undefined });
       setRows(Array.isArray(data?.data) ? data.data : []);
     } catch (e:any) {
       toast({ title: 'Erro ao carregar pagamentos', description: String(e?.message || e), variant: 'destructive' });
@@ -108,7 +108,7 @@ export default function PaymentsPanel({ hotelId }: { hotelId: string }) {
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="__all">Todos</SelectItem>
                 {STATUS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
               </SelectContent>
             </Select>

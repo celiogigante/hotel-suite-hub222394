@@ -318,12 +318,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
           </div>
           <div>
             <Label>Quarto</Label>
-            <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value)}>
+            <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value === '__none' ? '' : value)}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione um quarto" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Sem quarto</SelectItem>
+                <SelectItem value="__none">Sem quarto</SelectItem>
                 {rooms.map((room) => (
                   <SelectItem key={room.id} value={room.id}>
                     {room.label}
@@ -391,15 +391,15 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   </td>
                   <td className="w-[160px]">
                     <Select
-                      value={reservation.room_id ?? ''}
-                      onValueChange={(value) => handleRoomChange(reservation.id, value || null)}
+                      value={reservation.room_id ?? '__none'}
+                      onValueChange={(value) => handleRoomChange(reservation.id, value === '__none' ? null : value)}
                       disabled={loading}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Sem quarto" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Sem quarto</SelectItem>
+                        <SelectItem value="__none">Sem quarto</SelectItem>
                         {rooms.map((room) => (
                           <SelectItem key={room.id} value={room.id}>
                             {room.label}
