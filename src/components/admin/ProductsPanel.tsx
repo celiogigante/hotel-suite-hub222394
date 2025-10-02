@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 
 type Product = {
   id: string;
@@ -22,8 +22,12 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any).from('products').select('*').eq('hotel_id', hotelId).order('created_at');
-    if (!error && data) setItems(data);
+    try {
+      const r = await functionsApi.getProducts({ hotel_id: hotelId });
+      if (r?.data) setItems(r.data as Product[]);
+    } catch (e:any) {
+      // ignore
+    }
     setLoading(false);
   };
 
@@ -32,23 +36,30 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const save = async () => {
     if (!form.name) return alert('Nome é obrigatório');
     setLoading(true);
-    if (form.id) {
-      const { error } = await (supabase as any).from('products').update(form).eq('id', form.id);
-      if (error) alert(error.message);
-    } else {
-      const { error } = await (supabase as any).from('products').insert(form);
-      if (error) alert(error.message);
+    try {
+      if (form.id) {
+        await functionsApi.updateProduct(form);
+      } else {
+        await functionsApi.createProduct(form);
+      }
+      setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' });
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
     }
-    setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' });
-    await load(); setLoading(false);
+    setLoading(false);
   };
 
   const remove = async (id?: string) => {
     if (!id) return; if (!confirm('Excluir produto?')) return;
     setLoading(true);
-    const { error } = await (supabase as any).from('products').delete().eq('id', id);
-    if (error) alert(error.message);
-    await load(); setLoading(false);
+    try {
+      await functionsApi.deleteProduct(id);
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
+    }
+    setLoading(false);
   };
 
   return (
