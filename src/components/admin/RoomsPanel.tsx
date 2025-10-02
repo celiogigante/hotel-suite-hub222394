@@ -32,7 +32,22 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       if (r?.data) setItems(r.data as Room[]);
     } catch (e: any) {
       console.error('RoomsPanel.load error', e);
-      try { toast({ title: 'Erro ao carregar quartos', description: e?.message || String(e), variant: 'destructive' }); } catch {}
+      try { toast({ title: 'Erro ao carregar quartos via Functions (fallback)', description: e?.message || String(e), variant: 'destructive' }); } catch {}
+      // Fallback: try direct Supabase client if functions endpoint is unreachable
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const [{ data: tdata, error: terr }, { data: rdata, error: rerr }] = await Promise.all([
+          (supabase as any).from('room_types').select('*').eq('hotel_id', hotelId),
+          (supabase as any).from('rooms').select('*').eq('hotel_id', hotelId),
+        ]);
+        if (terr) console.warn('Supabase room_types error', terr);
+        if (rerr) console.warn('Supabase rooms error', rerr);
+        if (tdata) setTypes(tdata as any[]);
+        if (rdata) setItems(rdata as Room[]);
+        try { toast({ title: 'Dados carregados via Supabase', description: 'Usando fallback direto ao banco', variant: 'default' }); } catch {}
+      } catch (innerErr) {
+        console.error('RoomsPanel fallback error', innerErr);
+      }
     }
     setLoading(false);
   };
