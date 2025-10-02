@@ -31,7 +31,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       const r = await functionsApi.getReservations(hotelId);
       if (r?.data) setItems(r.data as Reservation[]);
       const rm = await functionsApi.getRooms({ hotel_id: hotelId });
-      if (rm?.data) setRooms(rm.data as any[]);
+      if (rm?.data) setRooms((rm.data as any[]).map((x:any) => ({...x, room_number: x.room_number || x.number })) as any[]);
     } catch (e) {}
     setLoading(false);
   };
