@@ -23,11 +23,14 @@ async function insertNotification(opts: {
 }) {
   const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || '';
-  if (!SERVICE_KEY || !SUPABASE_URL) return { ok: false, error: 'SERVICE_KEY_OR_URL_MISSING' };
+  if (!SERVICE_KEY || !SUPABASE_URL) {
+    console.log('insertNotification: missing SERVICE_KEY or SUPABASE_URL', { hasServiceKey: !!SERVICE_KEY, hasUrl: !!SUPABASE_URL });
+    return { ok: false, error: 'SERVICE_KEY_OR_URL_MISSING' };
+  }
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.4?dts");
   const client = createClient(SUPABASE_URL, SERVICE_KEY);
   try {
-    const { error } = await client.from('notifications').insert({
+    const { data, error } = await client.from('notifications').insert({
       hotel_id: opts.hotel_id,
       reservation_id: opts.reservation_id,
       provider: opts.provider,
@@ -35,10 +38,12 @@ async function insertNotification(opts: {
       to_email: opts.to_email,
       status: opts.status,
       payload: opts.payload,
-    });
+    }).select();
     if (error) return { ok: false, error: error.message };
-    return { ok: true };
+    console.log('insertNotification: inserted row', JSON.stringify(data));
+    return { ok: true, data };
   } catch (e: any) {
+    console.log('insertNotification: exception', String(e?.message || e));
     return { ok: false, error: String(e?.message || e) };
   }
 }
@@ -81,6 +86,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
+    console.log('notify-reservation: received body ->', JSON.stringify(body));
     const required = ["hotel_id", "reservation_id", "to_admin", "to_customer", "customer_name", "check_in", "check_out", "nights", "total", "room_type_name"];
     for (const k of required) if (!body[k]) return cors(new Response(JSON.stringify({ error: `Campo ausente: ${k}` }), { status: 400 }));
 
@@ -120,6 +126,7 @@ serve(async (req) => {
       fromEmail = `${hotel_name} <onboarding@resend.dev>`;
     }
 
+    console.log('notify-reservation: computed fromEmail ->', fromEmail);
     console.log('Queueing notifications (no immediate send)');
 
     // Build candidate hosts to include in payload for worker
@@ -129,15 +136,18 @@ serve(async (req) => {
       const primary = d.startsWith('send.') ? d : `send.${d}`;
       // prefer send.www when possible (some domains verified as send.www.example.com)
       if (primary.includes('www')) {
+        // If the primary already includes www (e.g. send.www.example.com), prefer it only
         candidates.push(primary);
-        candidates.push(primary.replace('send.www.', 'send.'));
       } else {
         candidates.push(primary.replace('send.', 'send.www.'));
         candidates.push(primary);
       }
     }
 
+    console.log('notify-reservation: candidates ->', JSON.stringify(candidates));
+
     // Insert queued notifications for admin and customer
+    console.log('notify-reservation: inserting admin notification');
     const adminInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
@@ -147,7 +157,9 @@ serve(async (req) => {
       status: 'queued',
       payload: { ...payload, send_candidates: candidates },
     });
+    console.log('notify-reservation: adminInsert result ->', JSON.stringify(adminInsert));
 
+    console.log('notify-reservation: inserting customer notification');
     const custInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
@@ -157,6 +169,7 @@ serve(async (req) => {
       status: 'queued',
       payload: { ...payload, send_candidates: candidates },
     });
+    console.log('notify-reservation: custInsert result ->', JSON.stringify(custInsert));
 
     return cors(new Response(JSON.stringify({ ok: true, queued: true, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {

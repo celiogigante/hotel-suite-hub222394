@@ -11,6 +11,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import RoomsAdmin from '@/pages/RoomsAdmin';
+import RoomTypesPanel from '@/components/admin/RoomTypesPanel';
+import RoomsPanel from '@/components/admin/RoomsPanel';
+import ProductsPanel from '@/components/admin/ProductsPanel';
+import ReservationsPanel from '@/components/admin/ReservationsPanel';
+import NotificationsManager from '@/components/admin/NotificationsManager';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
@@ -1016,9 +1021,9 @@ const Admin = () => {
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
             <TabsTrigger value="rooms">Quartos</TabsTrigger>
+            <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
-            <TabsTrigger value="settings">Configurações (dev)</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
@@ -1414,6 +1419,10 @@ const Admin = () => {
 
           <TabsContent value="rooms" className="mt-6">
             <RoomsAdmin />
+          </TabsContent>
+
+          <TabsContent value="reservations" className="mt-6">
+            <ReservationsPanel hotelId={hotelId} />
           </TabsContent>
 
           <TabsContent value="integrations" className="mt-6">

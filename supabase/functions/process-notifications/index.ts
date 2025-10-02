@@ -31,7 +31,12 @@ serve(async (req) => {
       .limit(50);
 
     if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-    if (!queued || queued.length === 0) return cors(new Response(JSON.stringify({ ok: true, processed: 0 }), { status: 200 }));
+    if (!queued || queued.length === 0) {
+      console.log('process-notifications: no queued notifications');
+      return cors(new Response(JSON.stringify({ ok: true, processed: 0 }), { status: 200 }));
+    }
+
+    console.log('process-notifications: queued count ->', queued.length);
 
     // helper send with retry on 429
     const sendWithRetries = async (from:string, to:string, subject:string, html:string) => {
@@ -90,6 +95,7 @@ serve(async (req) => {
     const results: any[] = [];
 
     for (const n of queued) {
+      console.log('process-notifications: processing id=', n.id, 'to=', n.to_email, 'template=', n.template);
       const payload = n.payload || {};
       let candidates: (string | null)[] = Array.isArray(payload.send_candidates) && payload.send_candidates.length ? [...payload.send_candidates] : [];
       // ensure at least one candidate (fallback to resend.dev)
@@ -106,16 +112,21 @@ serve(async (req) => {
         });
       }
 
+      console.log('process-notifications: candidates for', n.id, '->', JSON.stringify(candidates));
+
       let sent = false;
       let sendResp: any = null;
       for (const host of candidates) {
-        const from = host ? `${payload.hotel_name || 'Hotel'} <no-reply@${host}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
+        const emailDomain = host ? host.replace(/^send\./, '') : null;
+        const from = emailDomain ? `${payload.hotel_name || 'Hotel'} <no-reply@${emailDomain}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
         const subject = n.template === 'reservation_admin_confirmation' ? `🔔 Nova reserva #${n.reservation_id}` : `✨ Reserva confirmada #${n.reservation_id} - ${payload.hotel_name || 'Hotel'}`;
         const html = n.template === 'reservation_admin_confirmation' 
           ? adminEmailHtml(payload)
           : customerEmailHtml(payload);
 
+        console.log('process-notifications: attempting send from=', from, 'to=', n.to_email);
         sendResp = await sendWithRetries(from, n.to_email, subject, html);
+        console.log('process-notifications: sendResp for', n.id, '->', JSON.stringify(sendResp));
 
         // respect rate limit 2 req/sec
         await new Promise(r => setTimeout(r, 500));
