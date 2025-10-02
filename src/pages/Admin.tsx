@@ -920,14 +920,24 @@ const Admin = () => {
             public_key: imagekitPub || null,
             url_endpoint: imagekitUrlEndpoint || null,
             auth_endpoint: imagekitAuthEndpoint || null,
+            delete_endpoint: imagekitDeleteEndpoint || null,
           },
         };
-        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-        if (error) throw error;
-        toast({ title: 'Config salva', description: 'ImageKit atualizado no Supabase.' });
+
+        let usedFallback = false;
+        try {
+          await functionsApi.upsertIntegrationSetting(payload);
+        } catch (fnErr) {
+          console.error('Admin: upsertIntegrationSetting via edge function failed', fnErr);
+          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+          if (error) throw error;
+          usedFallback = true;
+        }
+
+        toast({ title: 'Config salva', description: usedFallback ? 'ImageKit atualizado via fallback direto no Supabase.' : 'ImageKit atualizado no Supabase.' });
         await loadIntegrations(hotelId);
       } catch (err: any) {
-        toast({ title: 'Falha ao salvar no Supabase', description: err.message, variant: 'destructive' });
+        toast({ title: 'Falha ao salvar integrações', description: err.message, variant: 'destructive' });
       }
     } else {
       toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
