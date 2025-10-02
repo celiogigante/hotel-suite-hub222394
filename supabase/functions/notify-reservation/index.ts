@@ -136,8 +136,8 @@ serve(async (req) => {
       const primary = d.startsWith('send.') ? d : `send.${d}`;
       // prefer send.www when possible (some domains verified as send.www.example.com)
       if (primary.includes('www')) {
+        // If the primary already includes www (e.g. send.www.example.com), prefer it only
         candidates.push(primary);
-        candidates.push(primary.replace('send.www.', 'send.'));
       } else {
         candidates.push(primary.replace('send.', 'send.www.'));
         candidates.push(primary);
