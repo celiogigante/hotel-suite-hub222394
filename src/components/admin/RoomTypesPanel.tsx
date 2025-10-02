@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 
 type RoomType = {
   id: string;
@@ -24,12 +24,12 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any)
-      .from('room_types')
-      .select('*')
-      .eq('hotel_id', hotelId)
-      .order('created_at', { ascending: true });
-    if (!error && data) setItems(data as RoomType[]);
+    try {
+      const res = await functionsApi.getRoomTypes(hotelId);
+      if (res?.data) setItems(res.data as RoomType[]);
+    } catch (e: any) {
+      alert(e.message || String(e));
+    }
     setLoading(false);
   };
 
@@ -41,23 +41,30 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
   const save = async () => {
     if (!form.name) return alert('Nome é obrigatório');
     setLoading(true);
-    if (editing) {
-      const { error } = await (supabase as any).from('room_types').update(form).eq('id', editing.id);
-      if (error) alert(error.message);
-    } else {
-      const { error } = await (supabase as any).from('room_types').insert(form);
-      if (error) alert(error.message);
+    try {
+      if (editing) {
+        await functionsApi.updateRoomType(form);
+      } else {
+        await functionsApi.createRoomType(form);
+      }
+      setForm({}); setEditing(null);
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
     }
-    setForm({}); setEditing(null); await load(); setLoading(false);
+    setLoading(false);
   };
 
   const remove = async (id?: string) => {
-    if (!id) return;
-    if (!confirm('Excluir tipo de quarto?')) return;
+    if (!id) return; if (!confirm('Excluir tipo de quarto?')) return;
     setLoading(true);
-    const { error } = await (supabase as any).from('room_types').delete().eq('id', id);
-    if (error) alert(error.message);
-    await load(); setLoading(false);
+    try {
+      await functionsApi.deleteRoomType(id);
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
+    }
+    setLoading(false);
   };
 
   return (
