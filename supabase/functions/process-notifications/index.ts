@@ -31,7 +31,12 @@ serve(async (req) => {
       .limit(50);
 
     if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-    if (!queued || queued.length === 0) return cors(new Response(JSON.stringify({ ok: true, processed: 0 }), { status: 200 }));
+    if (!queued || queued.length === 0) {
+      console.log('process-notifications: no queued notifications');
+      return cors(new Response(JSON.stringify({ ok: true, processed: 0 }), { status: 200 }));
+    }
+
+    console.log('process-notifications: queued count ->', queued.length);
 
     // helper send with retry on 429
     const sendWithRetries = async (from:string, to:string, subject:string, html:string) => {
