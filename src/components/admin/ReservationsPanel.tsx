@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { supabase } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 
 type Reservation = {
   id: string;
@@ -31,10 +31,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const load = async () => {
     setLoading(true);
     try {
-      const { data: r } = await (supabase as any).from('reservations').select('*').eq('hotel_id', hotelId).order('created_at', { ascending: false }).limit(200);
-      if (r) setItems(r);
-      const { data: rm } = await (supabase as any).from('rooms').select('*').eq('hotel_id', hotelId).order('room_number');
-      if (rm) setRooms(rm);
+      const r = await functionsApi.getReservations(hotelId);
+      if (r?.data) setItems(r.data as Reservation[]);
+      const rm = await functionsApi.getRooms({ hotel_id: hotelId });
+      if (rm?.data) setRooms(rm.data as any[]);
     } catch (e) {}
     setLoading(false);
   };
@@ -45,7 +45,6 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     if (!form.customer_name || !form.check_in || !form.check_out) return alert('Preencha nome, check-in e check-out');
     setLoading(true);
     try {
-      // generate code
       const code = 'R-' + Math.random().toString(36).slice(2, 8).toUpperCase();
       const payload = {
         hotel_id: hotelId,
@@ -59,20 +58,25 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
         total: form.total || 0,
         status: 'booked',
       };
-      const { data, error } = await (supabase as any).from('reservations').insert(payload).select();
-      if (error) { alert(error.message); }
-      else { setForm({}); await load(); }
-    } catch (e:any) { alert(e.message); }
+      await functionsApi.createReservationFn(payload);
+      setForm({}); await load();
+    } catch (e:any) { alert(e.message || String(e)); }
     setLoading(false);
   };
 
   const updateStatus = async (id: string, status: string, roomId?: string) => {
     setLoading(true);
     try {
-      const { error } = await (supabase as any).from('reservations').update({ status, room_id: roomId || null }).eq('id', id);
-      if (error) alert(error.message);
+      if (status === 'checked_in') {
+        // try checkin function to handle room status updates
+        await functionsApi.doCheckin(id, roomId);
+      } else if (status === 'checked_out') {
+        await functionsApi.doCheckout(id, roomId);
+      } else {
+        await functionsApi.updateReservationFn({ id, status, room_id: roomId || null });
+      }
       await load();
-    } catch (e:any) { alert(e.message); }
+    } catch (e:any) { alert(e.message || String(e)); }
     setLoading(false);
   };
 
