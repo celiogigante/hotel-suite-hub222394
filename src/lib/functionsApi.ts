@@ -82,7 +82,9 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       console.error('fetchJson fallback error', fallbackErr);
     }
 
-    throw new Error(`Network error while fetching ${url}: ${err?.message || String(err)}`);
+    // Return null to allow callers to gracefully fallback (e.g., direct supabase client)
+    console.warn(`Network error while fetching ${url}: ${err?.message || String(err)}`);
+    return null;
   }
 
   const text = await res.text().catch(() => '');
