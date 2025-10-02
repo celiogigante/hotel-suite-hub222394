@@ -34,6 +34,62 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   return json;
 }
 
+// Hotels
+export const getHotels = async (params: { id?: string; slug?: string; domain?: string; is_active?: boolean } = {}) => {
+  const search = new URLSearchParams();
+  if (params.id) search.set('id', params.id);
+  if (params.slug) search.set('slug', params.slug);
+  if (params.domain) search.set('domain', params.domain);
+  if (typeof params.is_active === 'boolean') search.set('is_active', params.is_active ? 'true' : 'false');
+  const qs = search.toString() ? `?${search.toString()}` : '';
+  return (await fetchJson(`/hotels${qs}`, { method: 'GET' })) as any;
+};
+export const createHotel = async (payload: any) => {
+  return (await fetchJson('/hotels', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updateHotel = async (payload: any) => {
+  return (await fetchJson('/hotels', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteHotel = async (id: string) => {
+  return (await fetchJson(`/hotels?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
+// Hotel settings
+export const getHotelSettings = async (hotel_id: string) => {
+  return (await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'GET' })) as any;
+};
+export const upsertHotelSettings = async (payload: any) => {
+  return (await fetchJson('/hotel-settings', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteHotelSettings = async (hotel_id: string) => {
+  return (await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'DELETE' })) as any;
+};
+
+// Integration settings
+export const getIntegrationSettings = async (params: { hotel_id: string; provider?: string }) => {
+  const search = new URLSearchParams();
+  search.set('hotel_id', params.hotel_id);
+  if (params.provider) search.set('provider', params.provider);
+  const qs = `?${search.toString()}`;
+  return (await fetchJson(`/integration-settings${qs}`, { method: 'GET' })) as any;
+};
+export const upsertIntegrationSetting = async (payload: any) => {
+  return (await fetchJson('/integration-settings', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteIntegrationSetting = async (params: { id?: string; hotel_id?: string; provider?: string }) => {
+  if (params.id) {
+    return (await fetchJson(`/integration-settings?id=${encodeURIComponent(params.id)}`, { method: 'DELETE' })) as any;
+  }
+  const search = new URLSearchParams();
+  if (params.hotel_id) search.set('hotel_id', params.hotel_id);
+  if (params.provider) search.set('provider', params.provider);
+  const qs = search.toString();
+  if (!qs) {
+    throw new Error('deleteIntegrationSetting requires id or hotel_id/provider');
+  }
+  return (await fetchJson(`/integration-settings?${qs}`, { method: 'DELETE' })) as any;
+};
+
 // Room Types
 export const getRoomTypes = async (hotel_id?: string) => {
   const qs = hotel_id ? `?hotel_id=${encodeURIComponent(hotel_id)}` : '';
@@ -196,6 +252,12 @@ export const deleteNotification = async (id: string) => {
 };
 
 export default {
+  // hotels
+  getHotels, createHotel, updateHotel, deleteHotel,
+  // hotel settings
+  getHotelSettings, upsertHotelSettings, deleteHotelSettings,
+  // integration settings
+  getIntegrationSettings, upsertIntegrationSetting, deleteIntegrationSetting,
   // room-types
   getRoomTypes, getRoomType, createRoomType, updateRoomType, deleteRoomType,
   // rooms
