@@ -400,18 +400,27 @@ const Admin = () => {
   };
 
   const loadNotifications = async (hid: string) => {
+    if (!hid) return;
     setLoadingNotifs(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from('notifications')
-        .select('*')
-        .eq('hotel_id', hid)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      setNotifs((data || []) as Notif[]);
-    } catch (err: any) {
-      toast({ title: 'Erro ao carregar notificações', description: err.message, variant: 'destructive' });
+      const res = await functionsApi.getNotifications({ hotel_id: hid });
+      const rows = Array.isArray(res?.data) ? res.data : [];
+      setNotifs(rows as Notif[]);
+    } catch (error: any) {
+      console.error('Admin: loadNotifications via edge function failed', error);
+      try {
+        const { data, error: supaError } = await (supabase as any)
+          .from('notifications')
+          .select('*')
+          .eq('hotel_id', hid)
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (supaError) throw supaError;
+        setNotifs((data || []) as Notif[]);
+        toast({ title: 'Dados carregados via fallback', description: 'Usando conexão direta com Supabase.' });
+      } catch (fallbackError: any) {
+        toast({ title: 'Erro ao carregar notificações', description: fallbackError?.message ?? String(fallbackError), variant: 'destructive' });
+      }
     } finally {
       setLoadingNotifs(false);
     }
