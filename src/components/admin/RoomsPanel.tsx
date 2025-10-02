@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { supabase } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 
 type Room = {
   id: string;
@@ -23,10 +23,14 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
 
   const load = async () => {
     setLoading(true);
-    const { data: t } = await (supabase as any).from('room_types').select('*').eq('hotel_id', hotelId).order('name');
-    if (t) setTypes(t);
-    const { data, error } = await (supabase as any).from('rooms').select('*').eq('hotel_id', hotelId).order('room_number');
-    if (!error && data) setItems(data);
+    try {
+      const t = await functionsApi.getRoomTypes(hotelId);
+      if (t?.data) setTypes(t.data as any[]);
+      const r = await functionsApi.getRooms({ hotel_id: hotelId });
+      if (r?.data) setItems(r.data as Room[]);
+    } catch (e: any) {
+      // ignore
+    }
     setLoading(false);
   };
 
@@ -35,23 +39,30 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const save = async () => {
     if (!form.room_number) return alert('Número do quarto é obrigatório');
     setLoading(true);
-    if (form.id) {
-      const { error } = await (supabase as any).from('rooms').update(form).eq('id', form.id);
-      if (error) alert(error.message);
-    } else {
-      const { error } = await (supabase as any).from('rooms').insert(form);
-      if (error) alert(error.message);
+    try {
+      if (form.id) {
+        await functionsApi.updateRoom(form);
+      } else {
+        await functionsApi.createRoom(form);
+      }
+      setForm({ hotel_id: hotelId, status: 'available' });
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
     }
-    setForm({ hotel_id: hotelId, status: 'available' });
-    await load(); setLoading(false);
+    setLoading(false);
   };
 
   const remove = async (id?: string) => {
     if (!id) return; if (!confirm('Excluir quarto?')) return;
     setLoading(true);
-    const { error } = await (supabase as any).from('rooms').delete().eq('id', id);
-    if (error) alert(error.message);
-    await load(); setLoading(false);
+    try {
+      await functionsApi.deleteRoom(id);
+      await load();
+    } catch (e: any) {
+      alert(e.message || String(e));
+    }
+    setLoading(false);
   };
 
   return (
