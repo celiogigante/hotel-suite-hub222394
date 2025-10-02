@@ -102,66 +102,61 @@ serve(async (req) => {
     };
 
     // Use default Resend domain for testing or verified custom domain
-    // Based on DNS records, use send subdomain for custom domains
-    const fromEmail = body.domain && body.domain !== 'localhost' 
-      ? `${hotel_name} <no-reply@send.${body.domain.replace(/https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,'')}>`
-      : `${hotel_name} <onboarding@resend.dev>`;
-    
-    console.log('Sending from:', fromEmail);
+    // Based on DNS records, use send subdomain for custom domains.
+    // Keep `www` if present (Resend may verify send.www.example.com).
+    // Allow explicit override via body.send_subdomain (e.g. "send.www.example.com").
+    let fromEmail: string;
+    if (body.domain && body.domain !== 'localhost') {
+      const domainInput = String(body.send_subdomain || body.domain)
+        .toLowerCase()
+        .replace(/https?:\/\//, '')
+        .replace(/\/$/, '')
+        .trim();
+      const host = domainInput.startsWith('send.') ? domainInput : `send.${domainInput}`;
+      fromEmail = `${hotel_name} <deno-reply@${host}>`;
+    } else {
+      fromEmail = `${hotel_name} <onboarding@resend.dev>`;
+    }
 
-    // Send admin email
-    const adminRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [body.to_admin],
-        subject: `Nova reserva #${body.reservation_id}`,
-        html: adminEmailHtml(payload),
-      }),
-    });
-    const adminOk = adminRes.ok;
-    const adminText = await adminRes.text().catch(() => '');
+    console.log('Queueing notifications (no immediate send)');
+
+    // Build candidate hosts to include in payload for worker
+    const candidates:string[] = [];
+    if (body.domain && body.domain !== 'localhost') {
+      const d = String(body.send_subdomain || body.domain).toLowerCase().replace(/https?:\/\//,'').replace(/\/$/,'').trim();
+      const primary = d.startsWith('send.') ? d : `send.${d}`;
+      // prefer send.www when possible (some domains verified as send.www.example.com)
+      if (primary.includes('www')) {
+        candidates.push(primary);
+        candidates.push(primary.replace('send.www.', 'send.'));
+      } else {
+        candidates.push(primary.replace('send.', 'send.www.'));
+        candidates.push(primary);
+      }
+    }
+
+    // Insert queued notifications for admin and customer
     const adminInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
       template: 'reservation_admin_confirmation',
       to_email: body.to_admin,
-      status: adminOk ? 'sent' : 'failed',
-      payload,
+      status: 'queued',
+      payload: { ...payload, send_candidates: candidates },
     });
 
-    // Send customer email
-    const custRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [body.to_customer],
-        subject: `${hotel_name}: sua reserva #${body.reservation_id} foi confirmada`,
-        html: customerEmailHtml(payload),
-      }),
-    });
-    const custOk = custRes.ok;
-    const custText = await custRes.text().catch(() => '');
     const custInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
       provider: 'resend',
       template: 'reservation_customer_confirmation',
       to_email: body.to_customer,
-      status: custOk ? 'sent' : 'failed',
-      payload,
+      status: 'queued',
+      payload: { ...payload, send_candidates: candidates },
     });
 
-    return cors(new Response(JSON.stringify({ ok: true, adminOk, custOk, adminText, custText, adminInsert, custInsert }), { status: 200 }));
+    return cors(new Response(JSON.stringify({ ok: true, queued: true, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {
     return cors(new Response(JSON.stringify({ error: String(e?.message || e) }), { status: 500 }));
   }
