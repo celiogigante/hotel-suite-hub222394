@@ -81,6 +81,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
+    console.log('notify-reservation: received body ->', JSON.stringify(body));
     const required = ["hotel_id", "reservation_id", "to_admin", "to_customer", "customer_name", "check_in", "check_out", "nights", "total", "room_type_name"];
     for (const k of required) if (!body[k]) return cors(new Response(JSON.stringify({ error: `Campo ausente: ${k}` }), { status: 400 }));
 
@@ -120,6 +121,7 @@ serve(async (req) => {
       fromEmail = `${hotel_name} <onboarding@resend.dev>`;
     }
 
+    console.log('notify-reservation: computed fromEmail ->', fromEmail);
     console.log('Queueing notifications (no immediate send)');
 
     // Build candidate hosts to include in payload for worker
@@ -137,7 +139,10 @@ serve(async (req) => {
       }
     }
 
+    console.log('notify-reservation: candidates ->', JSON.stringify(candidates));
+
     // Insert queued notifications for admin and customer
+    console.log('notify-reservation: inserting admin notification');
     const adminInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
@@ -147,7 +152,9 @@ serve(async (req) => {
       status: 'queued',
       payload: { ...payload, send_candidates: candidates },
     });
+    console.log('notify-reservation: adminInsert result ->', JSON.stringify(adminInsert));
 
+    console.log('notify-reservation: inserting customer notification');
     const custInsert = await insertNotification({
       hotel_id: body.hotel_id,
       reservation_id: body.reservation_id,
@@ -157,6 +164,7 @@ serve(async (req) => {
       status: 'queued',
       payload: { ...payload, send_candidates: candidates },
     });
+    console.log('notify-reservation: custInsert result ->', JSON.stringify(custInsert));
 
     return cors(new Response(JSON.stringify({ ok: true, queued: true, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {
