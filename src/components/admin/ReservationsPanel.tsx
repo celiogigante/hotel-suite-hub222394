@@ -1,106 +1,349 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import functionsApi from '@/lib/functionsApi';
+import { useToast } from '@/hooks/use-toast';
 
-type Reservation = {
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pendente' },
+  { value: 'confirmed', label: 'Confirmada' },
+  { value: 'paid', label: 'Paga' },
+  { value: 'cancelled', label: 'Cancelada' },
+  { value: 'refunded', label: 'Reembolsada' },
+] as const;
+
+type ReservationStatus = (typeof STATUS_OPTIONS)[number]['value'];
+
+type ReservationItem = {
   id: string;
   reservation_code: string;
   check_in: string;
   check_out: string;
-  guests?: number;
-  total_amount?: number;
-  status?: string;
-  room_id?: string;
-  customers?: { full_name?: string | null; email?: string | null };
+  guests: number;
+  total_amount: number;
+  currency: string;
+  status: ReservationStatus;
+  room_id: string | null;
+  notes: string | null;
+  customer: {
+    name: string;
+    email: string;
+  };
 };
 
+type RoomOption = {
+  id: string;
+  label: string;
+};
+
+type ReservationForm = {
+  hotel_id: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  check_in: string;
+  check_out: string;
+  guests: string;
+  total: string;
+  status: ReservationStatus;
+  room_id: string;
+  notes: string;
+};
+
+const normalizeReservation = (row: any): ReservationItem => ({
+  id: row.id,
+  reservation_code: row.reservation_code ?? '',
+  check_in: row.check_in ?? '',
+  check_out: row.check_out ?? '',
+  guests: Number(row.guests ?? 0),
+  total_amount: Number(row.total_amount ?? row.total ?? 0),
+  currency: row.currency ?? 'BRL',
+  status: (row.status ?? 'pending') as ReservationStatus,
+  room_id: row.room_id ?? null,
+  notes: row.notes ?? null,
+  customer: {
+    name: row.customers?.full_name ?? row.customer_name ?? '',
+    email: row.customers?.email ?? row.customer_email ?? '',
+  },
+});
+
+const normalizeRoom = (row: any): RoomOption => ({
+  id: row.id,
+  label: String(row.room_number ?? row.number ?? ''),
+});
+
+const createEmptyForm = (hotelId: string): ReservationForm => ({
+  hotel_id: hotelId,
+  customer_name: '',
+  customer_email: '',
+  customer_phone: '',
+  check_in: '',
+  check_out: '',
+  guests: '1',
+  total: '',
+  status: 'pending',
+  room_id: '',
+  notes: '',
+});
+
+const formatCurrency = (value: number, currency: string) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: currency || 'BRL',
+    minimumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
+
 export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
-  const [items, setItems] = useState<Reservation[]>([]);
-  const [rooms, setRooms] = useState<any[]>([]);
+  const { toast } = useToast();
+  const [reservations, setReservations] = useState<ReservationItem[]>([]);
+  const [rooms, setRooms] = useState<RoomOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState<ReservationForm>(() => createEmptyForm(hotelId));
 
-  const [form, setForm] = useState<any>({ hotel_id: hotelId });
-
-  const load = async () => {
+  const load = useCallback(async () => {
+    if (!hotelId) return;
     setLoading(true);
     try {
-      const r = await functionsApi.getReservations(hotelId);
-      if (r?.data) setItems(r.data as Reservation[]);
-      const rm = await functionsApi.getRooms({ hotel_id: hotelId });
-      if (rm?.data) setRooms((rm.data as any[]).map((x:any) => ({...x, room_number: x.room_number || x.number })) as any[]);
-    } catch (e) {}
-    setLoading(false);
+      const [reservationsResponse, roomsResponse] = await Promise.all([
+        functionsApi.getReservations(hotelId),
+        functionsApi.getRooms({ hotel_id: hotelId }),
+      ]);
+      const reservationRows = Array.isArray(reservationsResponse?.data) ? reservationsResponse.data : [];
+      const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
+      setReservations(reservationRows.map(normalizeReservation));
+      setRooms(roomRows.map(normalizeRoom));
+    } catch (error) {
+      toast({
+        title: 'Erro ao carregar reservas',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [hotelId, toast]);
+
+  useEffect(() => {
+    setForm(createEmptyForm(hotelId));
+    if (hotelId) {
+      load();
+    }
+  }, [hotelId, load]);
+
+  const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  useEffect(() => { if (hotelId) load(); }, [hotelId]);
+  const handleCreate = async () => {
+    const name = form.customer_name.trim();
+    const email = form.customer_email.trim();
+    if (!name || !email || !form.check_in || !form.check_out) {
+      toast({
+        title: 'Campos obrigatórios',
+        description: 'Informe nome, e-mail, check-in e check-out.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
-  const create = async () => {
-    if (!form.customer_name || !form.check_in || !form.check_out) return alert('Preencha nome, check-in e check-out');
+    const payload: any = {
+      hotel_id: hotelId,
+      customer_name: name,
+      customer_email: email,
+      customer_phone: form.customer_phone.trim() || null,
+      check_in: form.check_in,
+      check_out: form.check_out,
+      guests: Number(form.guests) || 1,
+      total: form.total.trim() ? Number(form.total) : 0,
+      status: form.status,
+      room_id: form.room_id || null,
+      notes: form.notes.trim() || null,
+    };
+
+    if (Number.isNaN(payload.total)) {
+      toast({ title: 'Valor inválido', description: 'Informe um total numérico.', variant: 'destructive' });
+      return;
+    }
+
     setLoading(true);
     try {
-      const code = 'R-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-      const payload = {
-        hotel_id: hotelId,
-        reservation_code: code,
-        customer_name: form.customer_name,
-        customer_email: form.customer_email || null,
-        customer_phone: form.customer_phone || null,
-        check_in: form.check_in,
-        check_out: form.check_out,
-        guests: form.guests || 1,
-        total: form.total || 0,
-        status: 'booked',
-      };
       await functionsApi.createReservationFn(payload);
-      setForm({}); await load();
-    } catch (e:any) { alert(e.message || String(e)); }
-    setLoading(false);
+      toast({ title: 'Reserva criada' });
+      setForm(createEmptyForm(hotelId));
+      await load();
+    } catch (error) {
+      toast({
+        title: 'Erro ao criar reserva',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const updateStatus = async (id: string, status: string, roomId?: string) => {
+  const handleStatusChange = async (id: string, status: ReservationStatus) => {
     setLoading(true);
     try {
-      if (status === 'checked_in') {
-        // try checkin function to handle room status updates
-        await functionsApi.doCheckin(id, roomId);
-      } else if (status === 'checked_out') {
-        await functionsApi.doCheckout(id, roomId);
-      } else {
-        await functionsApi.updateReservationFn({ id, status, room_id: roomId || null });
-      }
+      await functionsApi.updateReservationFn({ id, status });
+      setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
+      toast({ title: 'Status atualizado' });
+    } catch (error) {
+      toast({
+        title: 'Erro ao atualizar status',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRoomChange = async (id: string, roomId: string | null) => {
+    setLoading(true);
+    try {
+      await functionsApi.updateReservationFn({ id, room_id: roomId });
+      setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, room_id: roomId } : item)));
+      toast({ title: 'Quarto atribuído' });
+    } catch (error) {
+      toast({
+        title: 'Erro ao atribuir quarto',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCheckin = async (reservation: ReservationItem) => {
+    if (!reservation.room_id) {
+      toast({
+        title: 'Atribua um quarto',
+        description: 'Defina um quarto antes de realizar o check-in.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setLoading(true);
+    try {
+      await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      toast({ title: 'Check-in realizado' });
       await load();
-    } catch (e:any) { alert(e.message || String(e)); }
-    setLoading(false);
+    } catch (error) {
+      toast({
+        title: 'Erro no check-in',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCheckout = async (reservation: ReservationItem) => {
+    setLoading(true);
+    try {
+      await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      toast({ title: 'Check-out realizado' });
+      await load();
+    } catch (error) {
+      toast({
+        title: 'Erro no check-out',
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Reservas</CardTitle>
-        <p className="text-sm text-muted-foreground">Liste, crie e gerencie reservas; faça check-in/check-out.</p>
+        <p className="text-sm text-muted-foreground">Liste, crie e gerencie reservas; faça check-in e check-out.</p>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid gap-4 mb-6 md:grid-cols-3">
           <div>
             <Label>Nome do Cliente</Label>
-            <Input value={form.customer_name || ''} onChange={(e) => setForm(f => ({ ...f, customer_name: e.target.value }))} />
+            <Input value={form.customer_name} onChange={(event) => handleInputChange('customer_name', event.target.value)} />
+          </div>
+          <div>
+            <Label>E-mail do Cliente</Label>
+            <Input type="email" value={form.customer_email} onChange={(event) => handleInputChange('customer_email', event.target.value)} />
+          </div>
+          <div>
+            <Label>Telefone</Label>
+            <Input value={form.customer_phone} onChange={(event) => handleInputChange('customer_phone', event.target.value)} />
           </div>
           <div>
             <Label>Check-in</Label>
-            <Input type="date" value={form.check_in || ''} onChange={(e) => setForm(f => ({ ...f, check_in: e.target.value }))} />
+            <Input type="date" value={form.check_in} onChange={(event) => handleInputChange('check_in', event.target.value)} />
           </div>
           <div>
             <Label>Check-out</Label>
-            <Input type="date" value={form.check_out || ''} onChange={(e) => setForm(f => ({ ...f, check_out: e.target.value }))} />
+            <Input type="date" value={form.check_out} onChange={(event) => handleInputChange('check_out', event.target.value)} />
+          </div>
+          <div>
+            <Label>Hóspedes</Label>
+            <Input type="number" min="1" value={form.guests} onChange={(event) => handleInputChange('guests', event.target.value)} />
+          </div>
+          <div>
+            <Label>Status</Label>
+            <Select value={form.status} onValueChange={(value) => handleInputChange('status', value as ReservationStatus)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((status) => (
+                  <SelectItem key={status.value} value={status.value}>
+                    {status.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Quarto</Label>
+            <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione um quarto" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Sem quarto</SelectItem>
+                {rooms.map((room) => (
+                  <SelectItem key={room.id} value={room.id}>
+                    {room.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Total (R$)</Label>
+            <Input type="number" min="0" step="0.01" value={form.total} onChange={(event) => handleInputChange('total', event.target.value)} />
+          </div>
+          <div className="md:col-span-3">
+            <Label>Observações</Label>
+            <Textarea value={form.notes} onChange={(event) => handleInputChange('notes', event.target.value)} rows={3} />
           </div>
         </div>
         <div className="flex gap-2 mb-6">
-          <Button onClick={create} disabled={loading}>Criar Reserva</Button>
-          <Button variant="outline" onClick={load}>Atualizar</Button>
+          <Button onClick={handleCreate} disabled={loading}>Criar Reserva</Button>
+          <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
         </div>
 
         <div className="overflow-auto">
@@ -110,26 +353,70 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                 <th>Código</th>
                 <th>Cliente</th>
                 <th>Período</th>
+                <th>Hóspedes</th>
+                <th>Total</th>
                 <th>Status</th>
                 <th>Quarto</th>
-                <th></th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
-              {items.map(r => (
-                <tr key={r.id} className="border-t">
-                  <td className="py-2">{r.reservation_code}</td>
-                  <td>{r.customer_name} {r.customer_email ? `• ${r.customer_email}` : ''}</td>
-                  <td>{r.check_in} → {r.check_out}</td>
-                  <td>{r.status}</td>
-                  <td>{rooms.find(x => x.id === r.room_id)?.room_number || '-'}</td>
-                  <td className="text-right">
-                    {r.status !== 'checked_in' && (
-                      <Button size="sm" onClick={() => updateStatus(r.id, 'checked_in', rooms.find(x => x.room_type_id)?.id)}>Check-in</Button>
-                    )}
-                    {r.status === 'checked_in' && (
-                      <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, 'checked_out')}>Check-out</Button>
-                    )}
+              {reservations.map((reservation) => (
+                <tr key={reservation.id} className="border-t align-top">
+                  <td className="py-2 whitespace-nowrap">{reservation.reservation_code}</td>
+                  <td className="whitespace-nowrap">
+                    <div className="font-medium">{reservation.customer.name || '—'}</div>
+                    <div className="text-xs text-muted-foreground">{reservation.customer.email || 'Sem e-mail'}</div>
+                  </td>
+                  <td className="whitespace-nowrap">{reservation.check_in} → {reservation.check_out}</td>
+                  <td>{reservation.guests}</td>
+                  <td>{formatCurrency(reservation.total_amount, reservation.currency)}</td>
+                  <td className="w-[160px]">
+                    <Select
+                      value={reservation.status}
+                      onValueChange={(value) => handleStatusChange(reservation.id, value as ReservationStatus)}
+                      disabled={loading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            {status.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="w-[160px]">
+                    <Select
+                      value={reservation.room_id ?? ''}
+                      onValueChange={(value) => handleRoomChange(reservation.id, value || null)}
+                      disabled={loading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sem quarto" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Sem quarto</SelectItem>
+                        {rooms.map((room) => (
+                          <SelectItem key={room.id} value={room.id}>
+                            {room.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="text-right whitespace-nowrap">
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading}>
+                        Check-in
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading}>
+                        Check-out
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
