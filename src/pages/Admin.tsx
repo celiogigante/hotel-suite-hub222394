@@ -212,29 +212,23 @@ const Admin = () => {
       setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
-    // Initial data (avoid network calls inside sandboxed iframe)
+    // Initial data: always load hotel context and gallery index (needed in preview and production)
     try {
-      const sandbox = isSandboxedIframe();
-      if (!sandbox) {
-        loadHotelContext();
-        refreshGallery();
-        (async () => {
-          const idx = await loadGalleryIndex();
-          setGIndex(idx);
-        })();
-      } else {
-        (async () => {
-          const idx = await loadGalleryIndex();
-          setGIndex(idx);
-        })();
-      }
-    } catch {
-      loadHotelContext();
+      // load hotel context (find active hotel) and gallery data
+      await loadHotelContext();
       refreshGallery();
       (async () => {
         const idx = await loadGalleryIndex();
         setGIndex(idx);
       })();
+    } catch (e) {
+      // If something fails, still attempt to load gallery index
+      console.warn('Admin initial load failed', e);
+      try { refreshGallery(); } catch {}
+      try {
+        const idx = await loadGalleryIndex();
+        setGIndex(idx);
+      } catch {}
     }
 
     return () => {
@@ -376,7 +370,7 @@ const Admin = () => {
     });
     setIntegrations(rows);
 
-    // Popular campos do formulário dev a partir das integrações
+    // Popular campos do formul��rio dev a partir das integrações
     const ik = byProvider.get('imagekit');
     if (ik?.config) {
       try {
