@@ -233,7 +233,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
               <Label>Tipo</Label>
               <Select
                 value={form.room_type_id}
-                onValueChange={(value) => setForm((prev) => ({ ...prev, room_type_id: value }))}
+                onValueChange={(value) => setForm((prev) => ({ ...prev, room_type_id: value === '__none' ? '' : value }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o tipo" />
