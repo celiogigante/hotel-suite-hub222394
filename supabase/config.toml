@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.imagekit-list]
 verify_jwt = false
+
+[functions.notify-reservation]
+verify_jwt = false
+
+[functions.process-notifications]
+verify_jwt = false
