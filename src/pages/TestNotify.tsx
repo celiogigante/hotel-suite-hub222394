@@ -70,7 +70,9 @@ const TestNotify = () => {
 
     try {
       const headers = buildHeaders();
-      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      const fetchOptions: any = { method: 'POST', body: JSON.stringify(payload) };
+      if (Object.keys(headers).length) fetchOptions.headers = headers;
+      const res = await fetch(fnUrl, fetchOptions);
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
       setResendResult({ url: fnUrl, status: res.status, ok: res.ok, data });
@@ -115,7 +117,9 @@ const TestNotify = () => {
     const fnUrl = buildFunctionUrl('test-resend');
     try {
       const headers = buildHeaders();
-      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      const fetchOptions: any = { method: 'POST', body: JSON.stringify(payload) };
+      if (Object.keys(headers).length) fetchOptions.headers = headers;
+      const res = await fetch(fnUrl, fetchOptions);
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
       setQuickResult({ url: fnUrl, status: res.status, ok: res.ok, data });
@@ -148,7 +152,9 @@ const TestNotify = () => {
       if (sendSubdomain) payload.send_subdomain = sendSubdomain;
 
       const headers = buildHeaders();
-      const res = await fetch(fnUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      const fetchOptions: any = { method: 'POST', body: JSON.stringify(payload) };
+      if (Object.keys(headers).length) fetchOptions.headers = headers;
+      const res = await fetch(fnUrl, fetchOptions);
       let data: any = null;
       try { data = await res.json(); } catch { data = { rawText: await res.text() }; }
       setFuncResult({ url: fnUrl, status: res.status, ok: res.ok, data });
