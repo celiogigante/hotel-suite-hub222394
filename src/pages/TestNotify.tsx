@@ -48,10 +48,11 @@ const TestNotify = () => {
   const [quickLoading, setQuickLoading] = useState<boolean>(false);
 
   // builds headers for function calls
+  // IMPORTANT: avoid sending automatic publishable key or 'Content-Type' to prevent CORS preflight from non-matching origins.
+  // Only include Authorization if user explicitly provided authToken.
   const buildHeaders = () => {
-    const headers: Record<string,string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string,string> = {};
     if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-    else if (SUPABASE_PUBLISHABLE_KEY) { headers['apikey'] = SUPABASE_PUBLISHABLE_KEY; headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`; }
     return headers;
   };
 
