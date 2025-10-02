@@ -23,7 +23,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [form, setForm] = useState<Partial<Reservation>>({ hotel_id: hotelId });
+  const [form, setForm] = useState<any>({ hotel_id: hotelId });
 
   const load = async () => {
     setLoading(true);
