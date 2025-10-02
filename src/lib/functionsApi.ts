@@ -1,4 +1,4 @@
-import { SUPABASE_URL } from '@/integrations/supabase/client';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 
 const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1';
 
@@ -6,6 +6,11 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   const url = path.startsWith('http') ? path : `${fnBase}${path}`;
   const headers = new Headers(opts.headers || {});
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  // include the public/anon key so Supabase Functions that require an apikey/Authorization header accept calls from the frontend
+  if (typeof SUPABASE_PUBLISHABLE_KEY === 'string' && SUPABASE_PUBLISHABLE_KEY) {
+    if (!headers.has('apikey')) headers.set('apikey', SUPABASE_PUBLISHABLE_KEY);
+    if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
+  }
   const res = await fetch(url, { ...opts, headers });
   const text = await res.text();
   let json: any = null;
