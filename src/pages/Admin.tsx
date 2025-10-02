@@ -361,20 +361,26 @@ const Admin = () => {
   };
 
   const loadIntegrations = async (hid: string) => {
-    const { data, error } = await (supabase as any)
-      .from('integration_settings')
-      .select('*')
-      .eq('hotel_id', hid);
-    if (error) {
-      toast({ title: 'Erro ao carregar integrações', description: error.message, variant: 'destructive' });
-      return;
-    }
-    const byProvider = new Map<string, any>();
-    (data || []).forEach((row: any) => byProvider.set(row.provider, row));
+    if (!hid) return;
 
-    // Seed ImageKit default row if missing
-    if (!byProvider.has('imagekit')) {
-      await (supabase as any).from('integration_settings').upsert({
+    const fetchViaFunctions = async () => {
+      const res = await functionsApi.getIntegrationSettings({ hotel_id: hid });
+      if (Array.isArray(res?.data)) return res.data;
+      if (Array.isArray(res)) return res;
+      return [];
+    };
+
+    const fetchViaSupabase = async () => {
+      const { data, error } = await (supabase as any)
+        .from('integration_settings')
+        .select('*')
+        .eq('hotel_id', hid);
+      if (error) throw error;
+      return data || [];
+    };
+
+    const ensureImageKitRow = async () => {
+      const payload = {
         hotel_id: hid,
         provider: 'imagekit',
         is_enabled: true,
@@ -384,29 +390,115 @@ const Admin = () => {
           url_endpoint: defaultIntegrations.imagekit.urlEndpoint,
           public_key: defaultIntegrations.imagekit.publicKey,
         },
-      }, { onConflict: 'hotel_id,provider' });
+      };
+
+      try {
+        const res = await functionsApi.upsertIntegrationSetting(payload);
+        const row = res?.data ?? res;
+        if (row && typeof row === 'object') return row;
+      } catch (err) {
+        console.error('Admin: imagekit upsert via function failed', err);
+      }
+
+      try {
+        const { data, error } = await (supabase as any)
+          .from('integration_settings')
+          .upsert(payload, { onConflict: 'hotel_id,provider' })
+          .select();
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row) return row;
+      } catch (fallbackErr) {
+        console.error('Admin: imagekit upsert fallback failed', fallbackErr);
+      }
+
+      return null;
+    };
+
+    let rows: any[] = [];
+    let usedFallback = false;
+
+    try {
+      rows = await fetchViaFunctions();
+    } catch (err) {
+      console.error('Admin: getIntegrationSettings via edge function failed', err);
+      try {
+        rows = await fetchViaSupabase();
+        usedFallback = true;
+      } catch (fallbackErr) {
+        console.error('Admin: getIntegrationSettings fallback query failed', fallbackErr);
+        toast({ title: 'Erro ao carregar integrações', description: fallbackErr?.message ?? String(fallbackErr), variant: 'destructive' });
+        return;
+      }
     }
 
-    const rows: IntegrationRow[] = PROVIDERS.map((p) => {
-      const r = byProvider.get(p);
+    if (!Array.isArray(rows)) {
+      rows = [];
+    }
+
+    const byProvider = new Map<string, any>();
+    rows.forEach((row) => {
+      if (row?.provider) byProvider.set(row.provider, row);
+    });
+
+    if (!byProvider.has('imagekit')) {
+      const seeded = await ensureImageKitRow();
+      if (seeded?.provider) {
+        byProvider.set(seeded.provider, seeded);
+      }
+    }
+
+    if (usedFallback) {
+      toast({ title: 'Integrações via fallback', description: 'Usando conexão direta com Supabase.' });
+    }
+
+    const normalized: IntegrationRow[] = PROVIDERS.map((provider) => {
+      const row = byProvider.get(provider);
+      const config = (() => {
+        if (!row?.config) return {};
+        if (typeof row.config === 'string') {
+          try {
+            return JSON.parse(row.config);
+          } catch {
+            return {};
+          }
+        }
+        return row.config;
+      })();
       return {
-        id: r?.id,
-        provider: p,
-        is_enabled: !!r?.is_enabled,
-        secret_ref: r?.secret_ref || '',
-        configJson: JSON.stringify(r?.config || {}, null, 2),
+        id: row?.id,
+        provider,
+        is_enabled: !!row?.is_enabled,
+        secret_ref: row?.secret_ref || '',
+        configJson: JSON.stringify(config, null, 2),
       };
     });
-    setIntegrations(rows);
+    setIntegrations(normalized);
 
-    // Popular campos do formul��rio dev a partir das integrações
     const ik = byProvider.get('imagekit');
-    if (ik?.config) {
+    if (ik) {
       try {
-        setImagekitPub(ik.config.public_key || defaultIntegrations.imagekit.publicKey || '');
-        setImagekitUrlEndpoint(ik.config.url_endpoint || defaultIntegrations.imagekit.urlEndpoint || '');
-        setImagekitAuthEndpoint(ik.config.auth_endpoint || defaultIntegrations.imagekit.authEndpoint || SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/imagekit-auth');
-      } catch {}
+        const config = (() => {
+          if (!ik?.config) return {};
+          if (typeof ik.config === 'string') {
+            try {
+              return JSON.parse(ik.config);
+            } catch {
+              return {};
+            }
+          }
+          return ik.config;
+        })();
+        const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+        const authEndpoint = config.auth_endpoint || defaultIntegrations.imagekit.authEndpoint || `${fnBase}/imagekit-auth`;
+        const deleteEndpoint = config.delete_endpoint || authEndpoint.replace('imagekit-auth', 'imagekit-delete');
+        setImagekitPub(config.public_key || defaultIntegrations.imagekit.publicKey || '');
+        setImagekitUrlEndpoint(config.url_endpoint || defaultIntegrations.imagekit.urlEndpoint || '');
+        setImagekitAuthEndpoint(authEndpoint);
+        setImagekitDeleteEndpoint(deleteEndpoint);
+      } catch (err) {
+        console.error('Admin: failed to sync ImageKit fields', err);
+      }
     }
   };
 
@@ -828,14 +920,24 @@ const Admin = () => {
             public_key: imagekitPub || null,
             url_endpoint: imagekitUrlEndpoint || null,
             auth_endpoint: imagekitAuthEndpoint || null,
+            delete_endpoint: imagekitDeleteEndpoint || null,
           },
         };
-        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-        if (error) throw error;
-        toast({ title: 'Config salva', description: 'ImageKit atualizado no Supabase.' });
+
+        let usedFallback = false;
+        try {
+          await functionsApi.upsertIntegrationSetting(payload);
+        } catch (fnErr) {
+          console.error('Admin: upsertIntegrationSetting via edge function failed', fnErr);
+          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+          if (error) throw error;
+          usedFallback = true;
+        }
+
+        toast({ title: 'Config salva', description: usedFallback ? 'ImageKit atualizado via fallback direto no Supabase.' : 'ImageKit atualizado no Supabase.' });
         await loadIntegrations(hotelId);
       } catch (err: any) {
-        toast({ title: 'Falha ao salvar no Supabase', description: err.message, variant: 'destructive' });
+        toast({ title: 'Falha ao salvar integrações', description: err.message, variant: 'destructive' });
       }
     } else {
       toast({ title: 'Configurações salvas', description: 'Dev apenas. Em produção, use variáveis de ambiente.' });
@@ -976,6 +1078,7 @@ const Admin = () => {
     if (!hotelId) return;
     setSavingIntegrations(true);
     try {
+      const fallbackProviders = new Set<string>();
       for (const row of integrations) {
         let config: any = {};
         try {
@@ -990,10 +1093,22 @@ const Admin = () => {
           secret_ref: row.secret_ref || null,
           config,
         };
-        const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-        if (error) throw error;
+
+        try {
+          await functionsApi.upsertIntegrationSetting(payload);
+        } catch (fnErr) {
+          console.error(`Admin: upsertIntegrationSetting via edge function falhou (${row.provider})`, fnErr);
+          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
+          if (error) throw error;
+          fallbackProviders.add(row.provider);
+        }
       }
-      toast({ title: 'Integrações salvas', description: 'Configurações atualizadas.' });
+
+      const fallbackNote = fallbackProviders.size
+        ? `Configurações atualizadas (fallback: ${Array.from(fallbackProviders).join(', ')}).`
+        : 'Configurações atualizadas.';
+      toast({ title: 'Integrações salvas', description: fallbackNote });
+      await loadIntegrations(hotelId);
     } catch (err: any) {
       toast({ title: 'Erro ao salvar integrações', description: err.message, variant: 'destructive' });
     } finally {
