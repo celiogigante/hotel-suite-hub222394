@@ -112,6 +112,8 @@ serve(async (req) => {
         });
       }
 
+      console.log('process-notifications: candidates for', n.id, '->', JSON.stringify(candidates));
+
       let sent = false;
       let sendResp: any = null;
       for (const host of candidates) {
