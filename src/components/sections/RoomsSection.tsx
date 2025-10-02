@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import roomLuxury from '@/assets/room-luxury.jpg';
 import roomStandard from '@/assets/room-standard.jpg';
@@ -20,6 +21,41 @@ type RoomCard = {
   guests: number | null;
   amenities: string[];
   features: string[];
+};
+
+type HomeRoomCardRow = Database['public']['Tables']['home_room_cards']['Row'];
+
+const optimizeImageUrl = (url: unknown): string => {
+  if (typeof url !== 'string' || !url) return '';
+  if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+    const separator = url.includes('?') ? '&' : '?';
+    return `${url}${separator}tr=f-webp,q-90`;
+  }
+  return url;
+};
+
+const normalizeStringArray = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (typeof item === 'string' ? item.trim() : ''))
+      .filter(Boolean);
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(/[\n,;•\-|]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+};
+
+const toNullableNumber = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const sanitized = Number(value.replace(/[^0-9.,-]/g, '').replace(',', '.'));
+    return Number.isFinite(sanitized) ? sanitized : null;
+  }
+  return null;
 };
 
 const fallbackRooms: RoomCard[] = [
@@ -56,29 +92,37 @@ export const RoomsSection = () => {
     let mounted = true;
     (async () => {
       try {
-        const { data, error } = await (supabase as any)
-          .from('room_types')
-          .select('id,name,base_price as price,images as image_url,description,size,max_guests as guests,amenities,features')
-          .eq('is_active', true)
-          .order('base_price', { ascending: true });
+        const { data, error } = await supabase
+          .from('home_room_cards')
+          .select('id,name,price,image_url,description,size,guests,amenities,features')
+          .eq('published', true)
+          .order('sort_order', { ascending: true, nullsLast: true })
+          .order('created_at', { ascending: false });
         if (error) throw error;
         if (!mounted) return;
-        const mapped: RoomCard[] = (data || []).map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          price: r.price ?? (r.base_price ?? 0),
-          image_url: (Array.isArray(r.image_url) ? r.image_url[0] : r.image_url) || '',
-          description: r.description || '',
-          size: r.size || null,
-          guests: r.guests ?? (r.max_guests ?? null),
-          amenities: Array.isArray(r.amenities) ? r.amenities : [],
-          features: Array.isArray(r.features) ? r.features : [],
-        }));
+        const rowsData: HomeRoomCardRow[] = Array.isArray(data) ? (data as HomeRoomCardRow[]) : [];
+        const mapped: RoomCard[] = rowsData.map((row) => {
+          const imageCandidate = Array.isArray(row.image_url) ? row.image_url[0] : row.image_url;
+          const price = toNullableNumber((row as any).price);
+          const guests = toNullableNumber((row as any).guests);
+          return {
+            id: row.id,
+            name: row.name || 'Acomodação',
+            price: price ?? 0,
+            image_url: optimizeImageUrl(imageCandidate),
+            description: row.description || '',
+            size: typeof row.size === 'string' && row.size.trim() ? row.size : null,
+            guests: guests ?? null,
+            amenities: normalizeStringArray(row.amenities),
+            features: normalizeStringArray(row.features),
+          };
+        });
         setRows(mapped.length ? mapped : null);
-      } catch {
+      } catch (error) {
+        console.error('RoomsSection: failed to load home_room_cards', error);
         setRows(null);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     })();
     return () => { mounted = false; };
