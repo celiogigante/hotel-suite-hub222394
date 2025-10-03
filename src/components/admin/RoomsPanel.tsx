@@ -89,9 +89,15 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       if ((typeRows.length === 0 && roomRows.length === 0) || (typesResponse && (typesResponse.ok === false || (typesResponse.error && !typeRows.length)))) {
         try {
           const { supabase } = await import('@/integrations/supabase/client');
+          const typesQ = (supabase as any).from('room_types').select('*');
+          const roomsQ = (supabase as any).from('rooms').select('*');
+          if (hotelId) {
+            typesQ.eq('hotel_id', hotelId);
+            roomsQ.eq('hotel_id', hotelId);
+          }
           const [{ data: tdata }, { data: rdata }] = await Promise.all([
-            (supabase as any).from('room_types').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
-            (supabase as any).from('rooms').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+            typesQ,
+            roomsQ,
           ]);
           typeRows = Array.isArray(tdata) ? tdata : typeRows;
           roomRows = Array.isArray(rdata) ? rdata : roomRows;
