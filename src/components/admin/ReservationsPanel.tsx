@@ -167,6 +167,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   }, [hotelId, load]);
 
+  useEffect(() => {
+    setCheckedReservation(null);
+  }, [innerTab]);
+
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
