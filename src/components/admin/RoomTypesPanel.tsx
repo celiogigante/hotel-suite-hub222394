@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import AmenityPicker from '@/components/forms/AmenityPicker';
-import { getAmenityLabel } from '@/lib/amenities';
+import { getAmenityLabel, getAmenityIcon } from '@/lib/amenities';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
