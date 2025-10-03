@@ -14,6 +14,8 @@ import {
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface RoomTypeOption {
   id: string;
@@ -244,6 +246,46 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
     roomTypes.forEach((type) => map.set(type.id, type.name));
     return map;
   }, [roomTypes]);
+
+  // Debug UI component for fetching endpoints
+  function DebugButtons() {
+    const [debugOut, setDebugOut] = useState<string>('');
+    const [dbgLoading, setDbgLoading] = useState(false);
+
+    const runFunctions = async () => {
+      setDbgLoading(true);
+      try {
+        const r = await functionsApi.getRooms({ hotel_id: hotelId });
+        const t = await functionsApi.getRoomTypes(hotelId || undefined);
+        setDebugOut(JSON.stringify({ rooms: r, room_types: t }, null, 2));
+      } catch (e:any) {
+        setDebugOut('Error: ' + (e?.message || String(e)));
+      } finally { setDbgLoading(false); }
+    };
+
+    const runSupabase = async () => {
+      setDbgLoading(true);
+      try {
+        const [{ data: tdata }, { data: rdata }] = await Promise.all([
+          (supabase as any).from('room_types').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+          (supabase as any).from('rooms').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+        ]);
+        setDebugOut(JSON.stringify({ rooms: rdata, room_types: tdata }, null, 2));
+      } catch (e:any) {
+        setDebugOut('Error: ' + (e?.message || String(e)));
+      } finally { setDbgLoading(false); }
+    };
+
+    return (
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={runFunctions} disabled={dbgLoading}>Debug Functions</Button>
+        <Button size="sm" variant="ghost" onClick={runSupabase} disabled={dbgLoading}>Debug Supabase</Button>
+        {debugOut && (
+          <pre className="mt-2 max-h-48 overflow-auto text-xs bg-muted p-2 rounded w-full">{debugOut}</pre>
+        )}
+      </div>
+    );
+  }
 
   const totalRooms = rooms.length;
   const totalPages = Math.max(1, Math.ceil(totalRooms / PAGE_SIZE));
