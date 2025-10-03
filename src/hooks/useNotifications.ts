@@ -229,5 +229,7 @@ export const useNotifications = () => {
     availableSounds: SOUND_PRESETS.map(s => ({ key: s.key, label: s.label })),
     selectedSound,
     setSelectedSound,
+    soundEnabled,
+    setSoundEnabled,
   };
 };
