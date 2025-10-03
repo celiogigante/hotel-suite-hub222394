@@ -319,7 +319,7 @@ const Account = () => {
         </Card>
       </div>
 
-      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+      <Dialog open={reviewDialogOpen} onOpenChange={handleReviewDialogOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{review ? 'Atualizar avaliação' : 'Enviar avaliação'}</DialogTitle>
@@ -357,7 +357,7 @@ const Account = () => {
               <p className="text-xs text-muted-foreground text-right">{reviewComment.length}/2000</p>
             </div>
             <DialogFooter className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setReviewDialogOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => handleReviewDialogOpenChange(false)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={savingReview}>
