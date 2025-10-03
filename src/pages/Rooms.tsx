@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
+import { getAmenityIcon } from '@/lib/amenities';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -68,22 +69,6 @@ const Rooms = () => {
     ? rooms
     : rooms.filter(room => room.category === selectedCategory);
 
-  const getAmenityIcon = (amenity: string) => {
-    const icons: Record<string, any> = {
-      'Wifi': Wifi,
-      'TV': Tv,
-      'TV Smart': Tv,
-      'Frigobar': Coffee,
-      'Banheira': Bath,
-      'Varanda': Car,
-      'Room Service': Utensils,
-      'Mesa de trabalho': Bed,
-      'Cofre': Car,
-      'Ar condicionado': Car,
-      'Kitchenette': Utensils
-    };
-    return icons[amenity] || Car;
-  };
 
   return (
     <div className="min-h-screen">
