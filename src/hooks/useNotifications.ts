@@ -222,6 +222,12 @@ export const useNotifications = () => {
     playPreset(key);
   }, [playPreset]);
 
+  // Expose a global helper so UI select can test sound synchronously
+  useEffect(() => {
+    try { (window as any).__testNotifSound = testSound; } catch {}
+    return () => { try { delete (window as any).__testNotifSound; } catch {} };
+  }, [testSound]);
+
   return {
     notifications,
     unreadCount,
