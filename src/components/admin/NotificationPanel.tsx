@@ -115,9 +115,10 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
                 <Bell className="w-5 h-5" />
                 Notificações em tempo real
               </CardTitle>
-              <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                 <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
+                <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new CustomEvent('openNotificationsAll', { detail: { showAll: true } }))}>Ver todas</Button>
               </div>
             </div>
           </CardHeader>
