@@ -141,6 +141,34 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   try { json = text ? JSON.parse(text) : null; } catch {}
   if (!res!.ok) {
     const message = json?.error || json?.message || `HTTP ${res!.status} ${res!.statusText}`;
+    // For server errors (5xx) try fallback to direct Supabase client before failing
+    try {
+      const statusCode = res!.status || 0;
+      if (statusCode >= 500) {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const u = new URL(url);
+        const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
+        const params = Object.fromEntries(u.searchParams.entries());
+        const tableMap = new Set([
+          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+        ]);
+        const resourceToTable: Record<string,string> = {
+          'room-types': 'room_types',
+          'home-room-cards': 'home_room_cards',
+          'hotel-settings': 'hotel_settings',
+        };
+        const table = resourceToTable[resource] || resource;
+        if (table && tableMap.has(resource)) {
+          let q:any = (supabase as any).from(table).select('*');
+          Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') q = q.eq(k, v); });
+          const { data, error } = await q;
+          if (!error) return { ok: true, data };
+        }
+      }
+    } catch (fallbackErr) {
+      console.error('fetchJson fallback-on-5xx error', fallbackErr);
+    }
+
     // return structured error instead of throwing to avoid uncaughts in production
     return { ok: false, error: String(message), status: res!.status };
   }
