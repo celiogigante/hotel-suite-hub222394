@@ -14,8 +14,7 @@ interface NotificationPanelProps {
 }
 
 export const NotificationPanel = ({ className }: NotificationPanelProps) => {
-  const { notifications, unreadCount, loading, markAsRead, playNotificationSound, clearRealtime } = useNotifications();
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const { notifications, unreadCount, loading, markAsRead, playNotificationSound, clearRealtime, availableSounds, selectedSound, setSelectedSound, soundEnabled, setSoundEnabled } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
 
   const getStatusIcon = (status: string) => {
@@ -87,23 +86,44 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
           )}
         </Button>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setSoundEnabled(!soundEnabled);
-            if (!soundEnabled) {
-              playNotificationSound();
-            }
-          }}
-          title={soundEnabled ? 'Desativar som' : 'Ativar som'}
-        >
-          {soundEnabled ? (
-            <Volume2 className="w-4 h-4" />
-          ) : (
-            <VolumeX className="w-4 h-4" />
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSoundEnabled(!soundEnabled);
+              if (!soundEnabled) {
+                playNotificationSound();
+              }
+            }}
+            title={soundEnabled ? 'Desativar som' : 'Ativar som'}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-4 h-4" />
+            ) : (
+              <VolumeX className="w-4 h-4" />
+            )}
+          </Button>
+
+          <select
+            aria-label="Som de notificação"
+            value={selectedSound}
+            onChange={(e) => {
+              const k = e.target.value;
+              setSelectedSound(k);
+              // test sound immediately when user selects
+              try { (window as any).__testNotifSound && (window as any).__testNotifSound(k); } catch {}
+            }}
+            className="text-sm rounded-md border px-2 py-1 bg-transparent"
+            title="Selecionar som"
+          >
+            {availableSounds.map(s => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
+          </select>
+
+          <Button size="sm" variant="ghost" onClick={() => playNotificationSound()}>Tocar</Button>
+        </div>
       </div>
 
       {/* Notifications Panel */}
@@ -115,9 +135,10 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
                 <Bell className="w-5 h-5" />
                 Notificações em tempo real
               </CardTitle>
-              <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                 <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
+                <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new CustomEvent('openNotificationsAll', { detail: { showAll: true } }))}>Ver todas</Button>
               </div>
             </div>
           </CardHeader>
