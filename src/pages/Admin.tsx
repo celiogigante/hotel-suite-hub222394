@@ -17,6 +17,7 @@ import RoomsPanel from '@/components/admin/RoomsPanel';
 import ProductsPanel from '@/components/admin/ProductsPanel';
 import ReservationsPanel from '@/components/admin/ReservationsPanel';
 import PaymentsPanel from '@/components/admin/PaymentsPanel';
+import ReviewsPanel from '@/components/admin/ReviewsPanel';
 import NotificationsManager from '@/components/admin/NotificationsManager';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
@@ -1174,6 +1175,7 @@ const Admin = () => {
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="payments">Pagamentos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
+            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
           </TabsList>
 
@@ -1590,6 +1592,10 @@ const Admin = () => {
 
           <TabsContent value="payments" className="mt-6">
             <PaymentsPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="reviews" className="mt-6">
+            <ReviewsPanel hotelId={hotelId} />
           </TabsContent>
 
           <TabsContent value="integrations" className="mt-6">
