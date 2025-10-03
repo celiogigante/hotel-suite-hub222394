@@ -90,6 +90,18 @@ const Account = () => {
     };
   }, [hotelId, userId]);
 
+  useEffect(() => {
+    if (!reviewPromptKey || reviewLoading || reviewDialogOpen || review) return;
+    if (typeof window === 'undefined') return;
+    try {
+      const status = localStorage.getItem(reviewPromptKey);
+      if (status !== 'dismissed') {
+        setReviewDialogOpen(true);
+        persistReviewPromptState('prompted');
+      }
+    } catch {}
+  }, [reviewPromptKey, reviewLoading, reviewDialogOpen, review]);
+
   const reviewStatus = useMemo(() => {
     if (!review) return null;
     const map: Record<Review['status'], { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' }> = {
