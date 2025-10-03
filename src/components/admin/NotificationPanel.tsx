@@ -14,7 +14,7 @@ interface NotificationPanelProps {
 }
 
 export const NotificationPanel = ({ className }: NotificationPanelProps) => {
-  const { notifications, unreadCount, loading, markAsRead, playNotificationSound, clearRealtime } = useNotifications();
+  const { notifications, unreadCount, loading, markAsRead, playNotificationSound } = useNotifications();
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -110,16 +110,10 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
       {isOpen && (
         <Card className="absolute right-0 top-12 w-96 max-h-96 z-50 shadow-lg">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Bell className="w-5 h-5" />
-                Notificações em tempo real
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
-                <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
-              </div>
-            </div>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Bell className="w-5 h-5" />
+              Notificações
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <ScrollArea className="h-80">

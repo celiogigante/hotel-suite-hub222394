@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useHotel } from '@/hooks/useHotel';
@@ -28,12 +28,6 @@ export const useNotifications = () => {
   const { toast } = useToast();
   const { hotelId } = useHotel();
 
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const [clearedAt, setClearedAt] = useState<number>(() => {
-    try { return Number(localStorage.getItem('rt_notifications_cleared_at') || '0'); } catch { return 0; }
-  });
-  const cleanupTimer = useRef<number | null>(null);
-
   // Initialize notification sound
   useEffect(() => {
     const audio = new Audio();
@@ -57,7 +51,7 @@ export const useNotifications = () => {
   // Load initial notifications
   const loadNotifications = useCallback(async () => {
     if (!hotelId) return;
-
+    
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -65,16 +59,16 @@ export const useNotifications = () => {
         .select('*')
         .eq('hotel_id', hotelId)
         .order('created_at', { ascending: false })
-        .limit(200);
-
+        .limit(50);
+      
       if (error) throw error;
-
-      const cutoff = Date.now() - DAY_MS;
-      const floor = Math.max(clearedAt || 0, cutoff);
-      const filtered = (data || []).filter(n => new Date(n.created_at).getTime() > floor);
-      setNotifications(filtered);
-
-      const unread = filtered.filter(n => n.status === 'sent').length;
+      
+      setNotifications(data || []);
+      // Count unread (created in last 24 hours and status 'sent')
+      const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const unread = (data || []).filter(n => 
+        n.created_at > dayAgo && n.status === 'sent'
+      ).length;
       setUnreadCount(unread);
     } catch (error: any) {
       console.error('Error loading notifications:', error);
@@ -86,7 +80,7 @@ export const useNotifications = () => {
     } finally {
       setLoading(false);
     }
-  }, [hotelId, toast, clearedAt]);
+  }, [hotelId, toast]);
 
   // Subscribe to real-time notifications
   useEffect(() => {
@@ -103,26 +97,25 @@ export const useNotifications = () => {
           filter: `hotel_id=eq.${hotelId}`
         },
         (payload) => {
-          const n = payload.new as Notification;
-          const cutoff = Date.now() - DAY_MS;
-          const floor = Math.max(clearedAt || 0, cutoff);
-          if (new Date(n.created_at).getTime() <= floor) return;
-
-          setNotifications(prev => [n, ...prev].slice(0, 200));
-          setUnreadCount(prev => prev + (n.status === 'sent' ? 1 : 0));
-
+          const newNotification = payload.new as Notification;
+          
+          setNotifications(prev => [newNotification, ...prev.slice(0, 49)]);
+          setUnreadCount(prev => prev + 1);
+          
+          // Play notification sound
           if (sound) {
             sound.play();
           }
-
+          
+          // Show toast notification for new reservations (support admin/customer templates)
           if (
-            n.template === 'reservation_confirmation' ||
-            n.template === 'reservation_admin_confirmation' ||
-            n.template === 'reservation_customer_confirmation'
+            newNotification.template === 'reservation_confirmation' ||
+            newNotification.template === 'reservation_admin_confirmation' ||
+            newNotification.template === 'reservation_customer_confirmation'
           ) {
             toast({
               title: '🔔 Nova Reserva!',
-              description: `Reserva recebida para ${n.to_email || (n as any)?.payload?.customer_name || 'cliente'}`,
+              description: `Reserva recebida para ${newNotification.to_email || (newNotification as any)?.payload?.customer_name || 'cliente'}`,
               duration: 5000,
             });
           }
@@ -137,8 +130,10 @@ export const useNotifications = () => {
           filter: `hotel_id=eq.${hotelId}`
         },
         (payload) => {
-          const updated = payload.new as Notification;
-          setNotifications(prev => prev.map(n => n.id === updated.id ? updated : n));
+          const updatedNotification = payload.new as Notification;
+          setNotifications(prev => 
+            prev.map(n => n.id === updatedNotification.id ? updatedNotification : n)
+          );
         }
       )
       .subscribe();
@@ -146,33 +141,14 @@ export const useNotifications = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [hotelId, sound, toast, clearedAt]);
+  }, [hotelId, sound, toast]);
 
   // Load notifications when hotelId changes
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
 
-  // Periodic cleanup so items older than 24h fall off automatically
-  useEffect(() => {
-    if (cleanupTimer.current) window.clearInterval(cleanupTimer.current);
-    cleanupTimer.current = window.setInterval(() => {
-      const cutoff = Date.now() - DAY_MS;
-      const floor = Math.max(clearedAt || 0, cutoff);
-      setNotifications(prev => prev.filter(n => new Date(n.created_at).getTime() > floor));
-    }, 60_000);
-    return () => { if (cleanupTimer.current) window.clearInterval(cleanupTimer.current); };
-  }, [clearedAt]);
-
   const markAsRead = useCallback(() => {
-    setUnreadCount(0);
-  }, []);
-
-  const clearRealtime = useCallback(() => {
-    const now = Date.now();
-    try { localStorage.setItem('rt_notifications_cleared_at', String(now)); } catch {}
-    setClearedAt(now);
-    setNotifications([]);
     setUnreadCount(0);
   }, []);
 
@@ -188,7 +164,6 @@ export const useNotifications = () => {
     loading,
     loadNotifications,
     markAsRead,
-    clearRealtime,
     playNotificationSound
   };
 };
