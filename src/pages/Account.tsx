@@ -32,6 +32,18 @@ const Account = () => {
   const [reviewComment, setReviewComment] = useState('');
   const [review, setReview] = useState<Review | null>(null);
 
+  const reviewPromptKey = useMemo(() => {
+    if (!hotelId || !userId) return null;
+    return `review_prompt:${hotelId}:${userId}`;
+  }, [hotelId, userId]);
+
+  const persistReviewPromptState = (state: 'prompted' | 'opened' | 'dismissed') => {
+    if (!reviewPromptKey || typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(reviewPromptKey, state);
+    } catch {}
+  };
+
   useEffect(() => {
     let mounted = true;
     supabase.auth.getUser().then(({ data }) => {
