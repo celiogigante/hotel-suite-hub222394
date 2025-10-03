@@ -380,7 +380,138 @@ export type Database = {
             foreignKeyName: "pricing_rules_room_type_id_fkey"
             columns: ["room_type_id"]
             isOneToOne: false
+            referencedRelation: "home_room_cards_view"
+            referencedColumns: ["room_type_id"]
+          },
+          {
+            foreignKeyName: "pricing_rules_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
             referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean | null
+          name: string
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          hotel_id: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          hotel_id?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          active: boolean | null
+          category: string | null
+          created_at: string
+          currency: string | null
+          description: string | null
+          hotel_id: string | null
+          id: string
+          image_url: string | null
+          name: string
+          price: number
+          product_type: string | null
+          sku: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean | null
+          category?: string | null
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          hotel_id?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          price?: number
+          product_type?: string | null
+          sku?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean | null
+          category?: string | null
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          hotel_id?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          price?: number
+          product_type?: string | null
+          sku?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      receipts: {
+        Row: {
+          currency: string | null
+          id: string
+          issued_at: string
+          receipt_html: string | null
+          reservation_id: string | null
+          total: number | null
+        }
+        Insert: {
+          currency?: string | null
+          id?: string
+          issued_at?: string
+          receipt_html?: string | null
+          reservation_id?: string | null
+          total?: number | null
+        }
+        Update: {
+          currency?: string | null
+          id?: string
+          issued_at?: string
+          receipt_html?: string | null
+          reservation_id?: string | null
+          total?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
             referencedColumns: ["id"]
           },
         ]
@@ -432,6 +563,13 @@ export type Database = {
             foreignKeyName: "reservation_items_room_type_id_fkey"
             columns: ["room_type_id"]
             isOneToOne: false
+            referencedRelation: "home_room_cards_view"
+            referencedColumns: ["room_type_id"]
+          },
+          {
+            foreignKeyName: "reservation_items_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
             referencedRelation: "room_types"
             referencedColumns: ["id"]
           },
@@ -447,7 +585,10 @@ export type Database = {
           guests: number
           hotel_id: string
           id: string
+          nights: number | null
           notes: string | null
+          reservation_code: string | null
+          room_id: string | null
           status: Database["public"]["Enums"]["reservation_status"]
           total_amount: number
           updated_at: string
@@ -462,7 +603,10 @@ export type Database = {
           guests: number
           hotel_id: string
           id?: string
+          nights?: number | null
           notes?: string | null
+          reservation_code?: string | null
+          room_id?: string | null
           status?: Database["public"]["Enums"]["reservation_status"]
           total_amount?: number
           updated_at?: string
@@ -477,7 +621,10 @@ export type Database = {
           guests?: number
           hotel_id?: string
           id?: string
+          nights?: number | null
           notes?: string | null
+          reservation_code?: string | null
+          room_id?: string | null
           status?: Database["public"]["Enums"]["reservation_status"]
           total_amount?: number
           updated_at?: string
@@ -496,6 +643,64 @@ export type Database = {
             columns: ["hotel_id"]
             isOneToOne: false
             referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_charges: {
+        Row: {
+          created_at: string
+          currency: string | null
+          description: string | null
+          id: string
+          product_id: string | null
+          quantity: number | null
+          reservation_id: string | null
+          total: number | null
+          unit_price: number | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          id?: string
+          product_id?: string | null
+          quantity?: number | null
+          reservation_id?: string | null
+          total?: number | null
+          unit_price?: number | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string | null
+          description?: string | null
+          id?: string
+          product_id?: string | null
+          quantity?: number | null
+          reservation_id?: string | null
+          total?: number | null
+          unit_price?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_charges_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_charges_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
             referencedColumns: ["id"]
           },
         ]
@@ -561,6 +766,7 @@ export type Database = {
           id: string
           is_active: boolean
           number: string
+          room_number: string | null
           room_type_id: string
           updated_at: string
         }
@@ -571,6 +777,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           number: string
+          room_number?: string | null
           room_type_id: string
           updated_at?: string
         }
@@ -581,6 +788,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           number?: string
+          room_number?: string | null
           room_type_id?: string
           updated_at?: string
         }
@@ -591,6 +799,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "hotels"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rooms_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "home_room_cards_view"
+            referencedColumns: ["room_type_id"]
           },
           {
             foreignKeyName: "rooms_room_type_id_fkey"
@@ -673,7 +888,54 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      home_room_cards_view: {
+        Row: {
+          amenities: string[] | null
+          created_at: string | null
+          description: string | null
+          features: string[] | null
+          guests: number | null
+          image_url: string | null
+          name: string | null
+          price: number | null
+          published: boolean | null
+          room_type_id: string | null
+          size: string | null
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          amenities?: never
+          created_at?: string | null
+          description?: never
+          features?: never
+          guests?: number | null
+          image_url?: never
+          name?: string | null
+          price?: number | null
+          published?: boolean | null
+          room_type_id?: string | null
+          size?: never
+          sort_order?: never
+          updated_at?: string | null
+        }
+        Update: {
+          amenities?: never
+          created_at?: string | null
+          description?: never
+          features?: never
+          guests?: number | null
+          image_url?: never
+          name?: string | null
+          price?: number | null
+          published?: boolean | null
+          room_type_id?: string | null
+          size?: never
+          sort_order?: never
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       citext: {
