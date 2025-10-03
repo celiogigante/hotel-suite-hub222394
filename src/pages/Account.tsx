@@ -32,6 +32,18 @@ const Account = () => {
   const [reviewComment, setReviewComment] = useState('');
   const [review, setReview] = useState<Review | null>(null);
 
+  const reviewPromptKey = useMemo(() => {
+    if (!hotelId || !userId) return null;
+    return `review_prompt:${hotelId}:${userId}`;
+  }, [hotelId, userId]);
+
+  const persistReviewPromptState = (state: 'prompted' | 'opened' | 'dismissed') => {
+    if (!reviewPromptKey || typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(reviewPromptKey, state);
+    } catch {}
+  };
+
   useEffect(() => {
     let mounted = true;
     supabase.auth.getUser().then(({ data }) => {
@@ -78,6 +90,18 @@ const Account = () => {
     };
   }, [hotelId, userId]);
 
+  useEffect(() => {
+    if (!reviewPromptKey || reviewLoading || reviewDialogOpen || review) return;
+    if (typeof window === 'undefined') return;
+    try {
+      const status = localStorage.getItem(reviewPromptKey);
+      if (status !== 'dismissed') {
+        setReviewDialogOpen(true);
+        persistReviewPromptState('prompted');
+      }
+    } catch {}
+  }, [reviewPromptKey, reviewLoading, reviewDialogOpen, review]);
+
   const reviewStatus = useMemo(() => {
     if (!review) return null;
     const map: Record<Review['status'], { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' }> = {
@@ -97,6 +121,7 @@ const Account = () => {
     setReviewRating(review?.rating || 5);
     setReviewComment(review?.comment || '');
     setReviewDialogOpen(true);
+    persistReviewPromptState('opened');
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -163,6 +188,7 @@ const Account = () => {
       const nextReview = response.data as Review;
       setReview(nextReview);
       setReviewDialogOpen(false);
+      persistReviewPromptState('dismissed');
 
       toast({
         title: review ? 'Avaliação atualizada' : 'Avaliação enviada',
@@ -176,6 +202,13 @@ const Account = () => {
       toast({ title: 'Erro', description: message, variant: 'destructive' });
     } finally {
       setSavingReview(false);
+    }
+  };
+
+  const handleReviewDialogOpenChange = (open: boolean) => {
+    setReviewDialogOpen(open);
+    if (!open) {
+      persistReviewPromptState('dismissed');
     }
   };
 
@@ -286,7 +319,7 @@ const Account = () => {
         </Card>
       </div>
 
-      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+      <Dialog open={reviewDialogOpen} onOpenChange={handleReviewDialogOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{review ? 'Atualizar avaliação' : 'Enviar avaliação'}</DialogTitle>
@@ -324,7 +357,7 @@ const Account = () => {
               <p className="text-xs text-muted-foreground text-right">{reviewComment.length}/2000</p>
             </div>
             <DialogFooter className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setReviewDialogOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => handleReviewDialogOpenChange(false)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={savingReview}>
