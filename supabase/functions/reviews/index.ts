@@ -1,4 +1,3 @@
-/// <reference lib="deno.unstable" />
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
 function cors(res: Response) {
@@ -25,47 +24,87 @@ serve(async (req) => {
     const id = url.searchParams.get('id');
     const hotel_id = url.searchParams.get('hotel_id');
     const status = url.searchParams.get('status');
+    const user_id = url.searchParams.get('user_id');
+    const reservation_id = url.searchParams.get('reservation_id');
+    const is_featured = url.searchParams.get('is_featured');
+
+    const parseBool = (value: string | null) => {
+      if (value === null) return null;
+      const normalized = value.trim().toLowerCase();
+      return ['true', '1', 't', 'yes', 'y'].includes(normalized);
+    };
 
     if (req.method === 'GET') {
-      let q: any = client.from('reviews').select('*').order('is_featured', { ascending: false }).order('created_at', { ascending: false });
-      if (id) q = q.eq('id', id).maybeSingle();
-      if (hotel_id) q = q.eq('hotel_id', hotel_id);
-      if (status) q = q.eq('status', status);
-      const { data, error } = await q;
+      let query = client.from('reviews').select('*');
+      if (id) query = query.eq('id', id);
+      if (hotel_id) query = query.eq('hotel_id', hotel_id);
+      if (status) query = query.eq('status', status);
+      if (user_id) query = query.eq('user_id', user_id);
+      if (reservation_id) query = query.eq('reservation_id', reservation_id);
+      const featuredFlag = parseBool(is_featured);
+      if (featuredFlag !== null) query = query.eq('is_featured', featuredFlag);
+      query = query.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+      const single = !!id;
+      const { data, error } = single ? await query.limit(1).maybeSingle() : await query;
       if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+      const payload = single ? data : Array.isArray(data) ? data : [];
+      return cors(new Response(JSON.stringify({ ok: true, data: payload }), { status: 200 }));
     }
 
     const body = await req.json().catch(() => ({}));
 
     if (req.method === 'POST') {
+      const ratingValue = Number(body.rating);
+      const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 2000) : null;
       const payload: any = {
         hotel_id: body.hotel_id || hotel_id,
         user_id: body.user_id || null,
-        rating: Number(body.rating ?? 0),
-        comment: typeof body.comment === 'string' ? body.comment.trim() : null,
+        rating: Number.isFinite(ratingValue) ? ratingValue : 0,
+        comment,
         status: 'pending',
         is_featured: !!body.is_featured,
+        reservation_id: body.reservation_id || null,
       };
-      if (!payload.hotel_id || !payload.user_id || !(payload.rating >= 1 && payload.rating <= 5)) {
+      if (!payload.hotel_id || !payload.user_id || payload.rating < 1 || payload.rating > 5) {
         return cors(new Response(JSON.stringify({ error: 'invalid_payload' }), { status: 400 }));
       }
-      const { data, error } = await client.from('reviews').insert(payload).select();
+      const { data, error } = await client.from('reviews').insert(payload).select().maybeSingle();
       if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data: Array.isArray(data) ? data[0] : data }), { status: 200 }));
+      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
     }
 
     if (req.method === 'PUT') {
       if (!id && !body.id) return cors(new Response(JSON.stringify({ error: 'id_required' }), { status: 400 }));
       const rid = id || body.id;
       const update: any = {};
-      if (body.status !== undefined) update.status = String(body.status);
+      if (body.status !== undefined) {
+        const normalized = String(body.status).trim().toLowerCase();
+        if (!['pending', 'approved', 'rejected'].includes(normalized)) {
+          return cors(new Response(JSON.stringify({ error: 'invalid_status' }), { status: 400 }));
+        }
+        update.status = normalized;
+      }
       if (body.is_featured !== undefined) update.is_featured = !!body.is_featured;
-      if (body.rating !== undefined) update.rating = Number(body.rating);
-      if (body.comment !== undefined) update.comment = typeof body.comment === 'string' ? body.comment.trim() : null;
-      const { data, error } = await client.from('reviews').update(update).eq('id', rid).select();
+      if (body.rating !== undefined) {
+        const ratingValue = Number(body.rating);
+        if (!Number.isFinite(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+          return cors(new Response(JSON.stringify({ error: 'invalid_rating' }), { status: 400 }));
+        }
+        update.rating = ratingValue;
+      }
+      if (body.comment !== undefined) {
+        const text = typeof body.comment === 'string' ? body.comment.trim() : null;
+        update.comment = text ? text.slice(0, 2000) : null;
+      }
+      if (body.reservation_id !== undefined) {
+        update.reservation_id = body.reservation_id || null;
+      }
+      if (Object.keys(update).length === 0) {
+        return cors(new Response(JSON.stringify({ error: 'no_fields_to_update' }), { status: 400 }));
+      }
+      const { data, error } = await client.from('reviews').update(update).eq('id', rid).select().maybeSingle();
       if (error) return cors(new Response(JSON.stringify({ error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data: Array.isArray(data) ? data[0] : data }), { status: 200 }));
+      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
     }
 
     if (req.method === 'DELETE') {
