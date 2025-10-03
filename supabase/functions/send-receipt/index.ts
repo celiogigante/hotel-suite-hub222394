@@ -56,15 +56,16 @@ serve(async (req) => {
     const { reservation_id, to_customer_email } = body;
     if (!reservation_id) return cors(new Response(JSON.stringify({ error: 'missing reservation_id' }), { status: 400 }));
 
-    const [{ data: reservation, error: rErr }, { data: items }, { data: charges }, { data: hotel }] = await Promise.all([
-      client.from('reservations').select('*').eq('id', reservation_id).maybeSingle(),
-      client.from('reservation_items').select('*').eq('reservation_id', reservation_id).order('day', { ascending: true }),
-      client.from('room_charges').select('*').eq('reservation_id', reservation_id),
-      client.from('hotels').select('name').eq('id', (await client.from('reservations').select('hotel_id').eq('id', reservation_id).maybeSingle()).data?.hotel_id).maybeSingle().catch(() => ({ data: null })),
-    ]).catch(() => ({ data: null }));
-
+    const { data: reservation, error: rErr } = await client.from('reservations').select('*').eq('id', reservation_id).maybeSingle();
+    
     if (rErr) return cors(new Response(JSON.stringify({ error: rErr.message }), { status: 500 }));
     if (!reservation) return cors(new Response(JSON.stringify({ error: 'reservation not found' }), { status: 404 }));
+
+    const [{ data: items }, { data: charges }, { data: hotel }] = await Promise.all([
+      client.from('reservation_items').select('*').eq('reservation_id', reservation_id).order('day', { ascending: true }),
+      client.from('room_charges').select('*').eq('reservation_id', reservation_id),
+      client.from('hotels').select('name').eq('id', reservation.hotel_id).maybeSingle(),
+    ]);
 
     const hotelName = (hotel && (hotel as any).name) || null;
 

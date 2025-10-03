@@ -113,7 +113,7 @@ export const RoomsSection = () => {
         const { data, error } = await supabase
           .from('home_room_cards')
           .select('id,name,price,image_url,description,size,guests,amenities,features,published,sort_order,created_at')
-          .order('sort_order', { ascending: true, nullsLast: true })
+          .order('sort_order', { ascending: true, nullsFirst: false })
           .order('published', { ascending: false })
           .order('created_at', { ascending: false });
         if (error) throw error;

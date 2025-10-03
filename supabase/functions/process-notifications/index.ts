@@ -49,11 +49,11 @@ serve(async (req) => {
           const res = await fetch("https://api.resend.com/emails", {
             method: 'POST',
             headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from, to: [to], subject, html, text }),
+            body: JSON.stringify({ from, to: [to], subject, html }),
           });
-          const text = await res.text().catch(() => '');
-          let parsed:any = null; try { parsed = JSON.parse(text); } catch { parsed = { raw: text }; }
-          last = { status: res.status, ok: res.ok, text, data: parsed };
+          const responseText = await res.text().catch(() => '');
+          let parsed:any = null; try { parsed = JSON.parse(responseText); } catch { parsed = { raw: responseText }; }
+          last = { status: res.status, ok: res.ok, text: responseText, data: parsed };
           if (res.ok) return last;
           if (res.status === 429) {
             const wait = Math.min(500 * Math.pow(2, attempt-1), 2000);
