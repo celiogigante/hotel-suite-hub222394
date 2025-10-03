@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import AmenityPicker from '@/components/forms/AmenityPicker';
+import { getAmenityLabel } from '@/lib/amenities';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -530,11 +532,10 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Comodidades (uma por linha ou separadas por vírgula)</Label>
-                <Textarea
-                  value={form.amenities}
-                  rows={4}
-                  onChange={(event) => setForm((prev) => ({ ...prev, amenities: event.target.value }))}
+                <Label>Comodidades</Label>
+                <AmenityPicker
+                  value={form.amenities ? form.amenities.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : []}
+                  onChange={(next) => setForm((prev) => ({ ...prev, amenities: next.map((k) => getAmenityLabel(k)).join(', ') }))}
                 />
               </div>
               <div className="space-y-2">
