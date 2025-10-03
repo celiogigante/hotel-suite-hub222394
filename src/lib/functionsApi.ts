@@ -44,7 +44,7 @@ const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + 
 
 async function fetchJson(path: string, opts: RequestInit = {}) {
   // build URL robustly
-  const base = fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
+  const base = fnBase && fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
   const rel = path.startsWith('/') ? path : `/${path}`;
   const url = path.startsWith('http') ? path : `${base}${rel}`;
 
@@ -56,10 +56,20 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
 
-  let res: Response;
+  let res: Response | null = null;
   try {
-    res = await fetch(url, { ...opts, headers });
+    // attempt network fetch with a short timeout
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = 8000; // 8s
+    const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+    try {
+      res = await fetch(url, { ...opts, headers, signal: controller ? controller.signal : undefined } as any);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   } catch (err: any) {
+    console.warn(`Network fetch failed for ${url}:`, err?.message || err);
+
     // network-level failure -> try fallback to direct Supabase client for common tables
     try {
       const { supabase } = await import('@/integrations/supabase/client');
@@ -118,21 +128,49 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
       }
     } catch (fallbackErr) {
-      // swallow and continue to throw original network error below
       console.error('fetchJson fallback error', fallbackErr);
     }
 
-    // Return null to allow callers to gracefully fallback (e.g., direct supabase client)
-    console.warn(`Network error while fetching ${url}: ${err?.message || String(err)}`);
-    return null;
+    // Return a structured error result so callers can handle it gracefully
+    return { ok: false, error: String(err) };
   }
 
-  const text = await res.text().catch(() => '');
+  // if we reached here we have a Response
+  const text = await res!.text().catch(() => '');
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch {}
-  if (!res.ok) {
-    const message = json?.error || json?.message || `HTTP ${res.status} ${res.statusText}`;
-    throw new Error(String(message));
+  if (!res!.ok) {
+    const message = json?.error || json?.message || `HTTP ${res!.status} ${res!.statusText}`;
+    // For server errors (5xx) try fallback to direct Supabase client before failing
+    try {
+      const statusCode = res!.status || 0;
+      if (statusCode >= 500) {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const u = new URL(url);
+        const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
+        const params = Object.fromEntries(u.searchParams.entries());
+        const tableMap = new Set([
+          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+        ]);
+        const resourceToTable: Record<string,string> = {
+          'room-types': 'room_types',
+          'home-room-cards': 'home_room_cards',
+          'hotel-settings': 'hotel_settings',
+        };
+        const table = resourceToTable[resource] || resource;
+        if (table && tableMap.has(resource)) {
+          let q:any = (supabase as any).from(table).select('*');
+          Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') q = q.eq(k, v); });
+          const { data, error } = await q;
+          if (!error) return { ok: true, data };
+        }
+      }
+    } catch (fallbackErr) {
+      console.error('fetchJson fallback-on-5xx error', fallbackErr);
+    }
+
+    // return structured error instead of throwing to avoid uncaughts in production
+    return { ok: false, error: String(message), status: res!.status };
   }
   return json;
 }
@@ -362,7 +400,29 @@ export const getReviews = async (opts: ListReviewParams = {}) => {
   if (opts.reservation_id) params.set('reservation_id', opts.reservation_id);
   if (typeof opts.is_featured === 'boolean') params.set('is_featured', String(opts.is_featured));
   const qs = params.toString() ? `?${params.toString()}` : '';
-  return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as { ok: boolean; data: Review[] | Review | null } | null;
+
+  const res = await fetchJson(`/reviews${qs}`, { method: 'GET' }) as any;
+  // if network/functions failed, try direct Supabase client as a fallback
+  if (!res || (res && res.ok === false)) {
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      let q: any = (supabase as any).from('reviews').select('*');
+      if (opts.hotel_id) q = q.eq('hotel_id', opts.hotel_id);
+      if (opts.status) q = q.eq('status', opts.status);
+      if (opts.user_id) q = q.eq('user_id', opts.user_id);
+      if (opts.reservation_id) q = q.eq('reservation_id', opts.reservation_id);
+      if (typeof opts.is_featured === 'boolean') q = q.eq('is_featured', opts.is_featured);
+      q = q.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+      const { data, error } = await q;
+      if (error) throw error;
+      return { ok: true, data } as { ok: boolean; data: Review[] | Review | null };
+    } catch (e:any) {
+      console.warn('getReviews fallback to supabase failed', e?.message || e);
+      return res ?? null;
+    }
+  }
+
+  return res as { ok: boolean; data: Review[] | Review | null } | null;
 };
 export const getReview = async (id: string) => {
   return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'GET' })) as { ok: boolean; data: Review | null } | null;

@@ -15,6 +15,7 @@ import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import Gallery from "./pages/Gallery";
 import RoomsAdmin from "./pages/RoomsAdmin";
+import ReviewsTest from "./pages/ReviewsTest";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 
@@ -35,6 +36,7 @@ const App = () => (
             <Route path="/contato" element={<Contact />} />
             <Route path="/quartos" element={<Rooms />} />
             <Route path="/test-notify" element={<TestNotify />} />
+            <Route path="/reviews-test" element={<ReviewsTest />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registro" element={<Register />} />
             <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
