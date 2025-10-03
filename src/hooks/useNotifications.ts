@@ -215,8 +215,12 @@ export const useNotifications = () => {
   }, []);
 
   const playNotificationSound = useCallback(() => {
-    playPreset(selectedSound);
-  }, [playPreset, selectedSound]);
+    if (soundEnabled) playPreset(selectedSound);
+  }, [playPreset, selectedSound, soundEnabled]);
+
+  const testSound = useCallback((key: string) => {
+    playPreset(key);
+  }, [playPreset]);
 
   return {
     notifications,
@@ -226,6 +230,7 @@ export const useNotifications = () => {
     markAsRead,
     clearRealtime,
     playNotificationSound,
+    testSound,
     availableSounds: SOUND_PRESETS.map(s => ({ key: s.key, label: s.label })),
     selectedSound,
     setSelectedSound,
