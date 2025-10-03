@@ -99,6 +99,7 @@ const createEmptyForm = (hotelId: string): ReservationForm => ({
   guests: '1',
   total: '',
   status: 'pending',
+  room_type_id: '',
   room_id: '',
   notes: '',
 });
