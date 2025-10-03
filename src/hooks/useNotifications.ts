@@ -150,8 +150,8 @@ export const useNotifications = () => {
           setNotifications(prev => [n, ...prev].slice(0, 200));
           setUnreadCount(prev => prev + (n.status === 'sent' ? 1 : 0));
 
-          // play selected sound
-          playPreset(selectedSound);
+          // play selected sound if enabled
+          if (soundEnabled) playPreset(selectedSound);
 
           if (
             n.template === 'reservation_confirmation' ||
