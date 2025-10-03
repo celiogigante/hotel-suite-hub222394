@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { emptyIndex, loadGalleryIndex, saveGalleryIndex, dedupeStrings, buildItemKey, type GalleryIndex } from '@/lib/galleryIndex';
@@ -131,6 +131,22 @@ const Admin = () => {
   };
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const [clearedAt, setClearedAt] = useState<number>(() => {
+    try { return Number(localStorage.getItem('rt_notifications_cleared_at') || '0'); } catch { return 0; }
+  });
+  const cleanupTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (cleanupTimer.current) window.clearInterval(cleanupTimer.current);
+    cleanupTimer.current = window.setInterval(() => {
+      const cutoff = Date.now() - DAY_MS;
+      const floor = Math.max(clearedAt || 0, cutoff);
+      setNotifs(prev => prev.filter(n => new Date(n.created_at).getTime() > floor));
+    }, 60_000);
+    return () => { if (cleanupTimer.current) window.clearInterval(cleanupTimer.current); };
+  }, [clearedAt]);
 
   useEffect(() => {
     // Load current user and role
@@ -525,7 +541,10 @@ const Admin = () => {
     try {
       const res = await functionsApi.getNotifications({ hotel_id: hid });
       const rows = Array.isArray(res?.data) ? res.data : [];
-      setNotifs(rows as Notif[]);
+      const cutoff = Date.now() - DAY_MS;
+      const floor = Math.max(clearedAt || 0, cutoff);
+      const filtered = (rows || []).filter((n: any) => new Date(n.created_at).getTime() > floor);
+      setNotifs(filtered as Notif[]);
     } catch (error: any) {
       console.error('Admin: loadNotifications via edge function failed', error);
       try {
@@ -553,6 +572,9 @@ const Admin = () => {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `hotel_id=eq.${hid}` }, (payload: any) => {
           const row = payload.new as Notif;
           setNotifs((prev) => {
+            const cutoff = Date.now() - DAY_MS;
+            const floor = Math.max(clearedAt || 0, cutoff);
+            if (new Date(row.created_at).getTime() <= floor) return prev;
             const exists = prev.findIndex((n) => n.id === row.id);
             if (exists >= 0) {
               const next = [...prev];
@@ -567,6 +589,13 @@ const Admin = () => {
         .subscribe();
       (window as any).__notifChannel = channel;
     } catch {}
+  };
+
+  const clearRealtime = () => {
+    const now = Date.now();
+    try { localStorage.setItem('rt_notifications_cleared_at', String(now)); } catch {}
+    setClearedAt(now);
+    setNotifs([]);
   };
 
   const refreshGallery = async () => {
