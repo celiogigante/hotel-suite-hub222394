@@ -14,7 +14,6 @@ import {
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface RoomTypeOption {
