@@ -18,7 +18,6 @@ import {
 } from '@/components/ui/dialog';
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 function RoomTypesDebug({ hotelId }: { hotelId?: string | null }) {
