@@ -44,7 +44,7 @@ const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + 
 
 async function fetchJson(path: string, opts: RequestInit = {}) {
   // build URL robustly
-  const base = fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
+  const base = fnBase && fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
   const rel = path.startsWith('/') ? path : `/${path}`;
   const url = path.startsWith('http') ? path : `${base}${rel}`;
 
@@ -56,10 +56,20 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
 
-  let res: Response;
+  let res: Response | null = null;
   try {
-    res = await fetch(url, { ...opts, headers });
+    // attempt network fetch with a short timeout
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = 8000; // 8s
+    const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+    try {
+      res = await fetch(url, { ...opts, headers, signal: controller ? controller.signal : undefined } as any);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   } catch (err: any) {
+    console.warn(`Network fetch failed for ${url}:`, err?.message || err);
+
     // network-level failure -> try fallback to direct Supabase client for common tables
     try {
       const { supabase } = await import('@/integrations/supabase/client');
@@ -118,21 +128,21 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
       }
     } catch (fallbackErr) {
-      // swallow and continue to throw original network error below
       console.error('fetchJson fallback error', fallbackErr);
     }
 
-    // Return null to allow callers to gracefully fallback (e.g., direct supabase client)
-    console.warn(`Network error while fetching ${url}: ${err?.message || String(err)}`);
-    return null;
+    // Return a structured error result so callers can handle it gracefully
+    return { ok: false, error: String(err) };
   }
 
-  const text = await res.text().catch(() => '');
+  // if we reached here we have a Response
+  const text = await res!.text().catch(() => '');
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch {}
-  if (!res.ok) {
-    const message = json?.error || json?.message || `HTTP ${res.status} ${res.statusText}`;
-    throw new Error(String(message));
+  if (!res!.ok) {
+    const message = json?.error || json?.message || `HTTP ${res!.status} ${res!.statusText}`;
+    // return structured error instead of throwing to avoid uncaughts in production
+    return { ok: false, error: String(message), status: res!.status };
   }
   return json;
 }
