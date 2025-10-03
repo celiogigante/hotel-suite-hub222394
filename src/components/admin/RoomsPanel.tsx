@@ -404,11 +404,38 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
             </thead>
             <tbody>
               {visibleRooms.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                    Nenhum quarto cadastrado.
-                  </td>
-                </tr>
+                (() => {
+                  const hasReal = rooms.length > 0 || roomTypes.length > 0;
+                  if (!hasReal) {
+                    // show sample placeholder data for testing
+                    const SAMPLE_TYPES = [{ id: '__sample_type', name: 'Suíte Demo' }];
+                    const SAMPLE_ROOMS = [{ id: '__sample_room_1', hotel_id: '', room_type_id: '__sample_type', room_number: '101', floor: 1, is_active: true }];
+                    return (
+                      <>
+                        <tr>
+                          <td className="py-2">101</td>
+                          <td>Suíte Demo</td>
+                          <td>1</td>
+                          <td>Sim</td>
+                          <td className="text-right">
+                            <Button variant="ghost" disabled size="sm">Editar</Button>
+                            <Button variant="link" disabled size="sm">Excluir</Button>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colSpan={5} className="py-4 text-center text-sm text-muted-foreground">Mostrando dados de exemplo (não persistem)</td>
+                        </tr>
+                      </>
+                    );
+                  }
+                  return (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                        Nenhum quarto cadastrado.
+                      </td>
+                    </tr>
+                  );
+                })()
               ) : (
                 visibleRooms.map((room) => (
                   <tr key={room.id} className="border-t">
