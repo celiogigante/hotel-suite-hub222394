@@ -159,7 +159,7 @@ export const RoomsSection = () => {
               {rooms.map((room, index) => (
                 <CarouselItem key={room.id} className="basis-full md:basis-1/2 lg:basis-1/2">
                   <Card
-                    className="overflow-hidden shadow-elegant hover-scale animate-fade-in transition-elegant group border-border/50"
+                    className="overflow-hidden shadow-elegant hover-scale animate-fade-in transition-elegant group border-border/50 flex flex-col"
                     style={{ animationDelay: `${index * 0.15}s` }}
                   >
                     <div className="relative">
@@ -181,7 +181,7 @@ export const RoomsSection = () => {
                       )}
                     </div>
 
-                    <CardContent className="p-6">
+                    <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex justify-between items-start mb-4">
                         <div>
                           <h3 className="text-2xl font-bold mb-2">{room.name}</h3>
@@ -197,7 +197,7 @@ export const RoomsSection = () => {
 
 
                       {room.amenities.length > 0 && (
-                        <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="grid grid-cols-2 gap-4 mb-6 min-h-[96px] max-h-[96px] overflow-hidden">
                           {room.amenities.map((amenity, i) => {
                             const Icon = getAmenityIcon(amenity);
                             const label = getAmenityLabel(amenity);
@@ -211,7 +211,7 @@ export const RoomsSection = () => {
                         </div>
                       )}
 
-                      <div className="flex gap-3">
+                      <div className="flex gap-3 mt-auto">
                         <Button
                           onClick={() => scrollToSection('reservation')}
                           className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
