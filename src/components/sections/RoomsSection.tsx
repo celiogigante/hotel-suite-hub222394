@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Wifi, Car, Coffee, Users, Bath } from 'lucide-react';
+import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
