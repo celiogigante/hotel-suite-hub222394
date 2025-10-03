@@ -37,6 +37,8 @@ type ReservationItem = {
   currency: string;
   status: ReservationStatus;
   room_id: string | null;
+  room_type_id?: string | null;
+  room_type_name?: string | null;
   notes: string | null;
   customer: {
     name: string;
@@ -47,6 +49,7 @@ type ReservationItem = {
 type RoomOption = {
   id: string;
   label: string;
+  room_type_id?: string | null;
 };
 
 type ReservationForm = {
@@ -59,6 +62,7 @@ type ReservationForm = {
   guests: string;
   total: string;
   status: ReservationStatus;
+  room_type_id?: string;
   room_id: string;
   notes: string;
 };
