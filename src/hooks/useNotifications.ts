@@ -51,9 +51,17 @@ export const useNotifications = () => {
     try { return localStorage.getItem('rt_notifications_sound') || SOUND_PRESETS[0].key; } catch { return SOUND_PRESETS[0].key; }
   });
 
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try { const v = localStorage.getItem('rt_notifications_sound_enabled'); return v === null ? true : v === '1'; } catch { return true; }
+  });
+
   useEffect(() => {
     try { localStorage.setItem('rt_notifications_sound', selectedSound); } catch {}
   }, [selectedSound]);
+
+  useEffect(() => {
+    try { localStorage.setItem('rt_notifications_sound_enabled', soundEnabled ? '1' : '0'); } catch {}
+  }, [soundEnabled]);
 
   const playPreset = useCallback((key: string) => {
     try {
