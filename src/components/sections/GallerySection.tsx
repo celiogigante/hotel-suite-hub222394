@@ -141,29 +141,40 @@ export const GallerySection = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {(selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).slice(0, 12).map((it) => {
-              const meta = gIndex ? findMetaByUrl(gIndex, it.url) : null;
-              const showDesc = !!(meta && meta.show_description && meta.description);
-              return (
-                <div key={it.name} className="group overflow-hidden rounded-md shadow-elegant">
-                  <AspectRatio ratio={16 / 10}>
-                    <img
-                      src={it.thumbnail || it.url}
-                      alt={it.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </AspectRatio>
-                  {showDesc && (
-                    <div className="p-2 text-xs text-muted-foreground">
-                      {meta!.description}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {(selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).slice(0, 12).map((it, idx) => {
+                const meta = gIndex ? findMetaByUrl(gIndex, it.url) : null;
+                const showDesc = !!(meta && meta.show_description && meta.description);
+                return (
+                  <div key={it.name} className="group overflow-hidden rounded-md shadow-elegant">
+                    <AspectRatio ratio={16 / 10}>
+                      <button type="button" onClick={() => { setLightboxIndex(idx); setLightboxOpen(true); }} className="h-full w-full">
+                        <img
+                          src={it.thumbnail || it.url}
+                          alt={it.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </button>
+                    </AspectRatio>
+                    {showDesc && (
+                      <div className="p-2 text-xs text-muted-foreground">
+                        {meta!.description}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <LightboxCarousel
+              images={(selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).slice(0, 12).map((i) => ({ url: i.url, alt: i.name }))}
+              startIndex={lightboxIndex}
+              open={lightboxOpen}
+              onOpenChange={setLightboxOpen}
+            />
+          </>
         )}
 
         <div className="text-center mt-10">
