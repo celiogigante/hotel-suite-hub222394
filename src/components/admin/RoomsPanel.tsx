@@ -124,9 +124,8 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   useEffect(() => {
     setForm(createEmptyForm(hotelId));
     setFormVisible(false);
-    if (hotelId) {
-      load();
-    }
+    // Always attempt to load rooms/types — if hotelId is empty, load all
+    load();
   }, [hotelId, load]);
 
   const handleStartCreate = () => {
