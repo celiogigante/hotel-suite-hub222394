@@ -224,16 +224,31 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
       console.debug('RoomTypesPanel.load - getRoomTypes response:', typesResponse);
       console.debug('RoomTypesPanel.load - getRooms response:', roomsResponse);
 
-      const typeRows = Array.isArray(typesResponse?.data)
+      let typeRows = Array.isArray(typesResponse?.data)
         ? typesResponse.data
         : Array.isArray(typesResponse)
           ? typesResponse
           : [];
-      const roomRows = Array.isArray(roomsResponse?.data)
+      let roomRows = Array.isArray(roomsResponse?.data)
         ? roomsResponse.data
         : Array.isArray(roomsResponse)
           ? roomsResponse
           : [];
+
+      // Fallback to direct Supabase if functions API returned nothing
+      if ((typeRows.length === 0 && roomRows.length === 0) || (typesResponse && (typesResponse.ok === false || (typesResponse.error && !typeRows.length)))) {
+        try {
+          const { supabase } = await import('@/integrations/supabase/client');
+          const [{ data: typesData }, { data: roomsData }] = await Promise.all([
+            (supabase as any).from('room_types').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+            (supabase as any).from('rooms').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+          ]);
+          typeRows = Array.isArray(typesData) ? typesData : typeRows;
+          roomRows = Array.isArray(roomsData) ? roomsData : roomRows;
+        } catch (fbErr) {
+          console.warn('RoomTypesPanel fallback failed', fbErr);
+        }
+      }
 
       const normalizedTypes = typeRows.map(normalizeRoomType);
       const normalizedRooms = roomRows.map(normalizeRoom);
