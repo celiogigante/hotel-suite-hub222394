@@ -433,23 +433,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     </Select>
                   </td>
                   <td className="w-[160px]">
-                    <Select
-                      value={reservation.room_id ?? '__none'}
-                      onValueChange={(value) => handleRoomChange(reservation.id, value === '__none' ? null : value)}
-                      disabled={loading}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sem quarto" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none">Sem quarto</SelectItem>
-                        {rooms.map((room) => (
-                          <SelectItem key={room.id} value={room.id}>
-                            {room.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {reservation.room_type_name || '-'}
                   </td>
                   <td className="text-right whitespace-nowrap">
                     <div className="flex justify-end gap-2">
