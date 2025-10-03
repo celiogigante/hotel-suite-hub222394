@@ -121,6 +121,7 @@ const Account = () => {
     setReviewRating(review?.rating || 5);
     setReviewComment(review?.comment || '');
     setReviewDialogOpen(true);
+    persistReviewPromptState('opened');
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
