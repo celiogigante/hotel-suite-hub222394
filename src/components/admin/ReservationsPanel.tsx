@@ -125,14 +125,30 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     if (!hotelId) return;
     setLoading(true);
     try {
-      const [reservationsResponse, roomsResponse] = await Promise.all([
+      const [reservationsResponse, roomsResponse, typesResponse] = await Promise.all([
         functionsApi.getReservations(hotelId),
         functionsApi.getRooms({ hotel_id: hotelId }),
+        functionsApi.getRoomTypes(hotelId),
       ]);
       const reservationRows = Array.isArray(reservationsResponse?.data) ? reservationsResponse.data : [];
       const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
-      setReservations(reservationRows.map(normalizeReservation));
-      setRooms(roomRows.map(normalizeRoom));
+      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : [];
+
+      const roomMap = new Map<string, any>();
+      roomRows.forEach((r: any) => roomMap.set(r.id, r));
+      const typeMap = new Map<string, any>();
+      typeRows.forEach((t: any) => typeMap.set(t.id, t));
+
+      const normalizedReservations = reservationRows.map((r:any) => {
+        const room = r.room_id ? roomMap.get(r.room_id) : null;
+        const room_type_id = room ? (room.room_type_id || null) : (r.room_type_id || null);
+        const room_type_name = room_type_id ? (typeMap.get(room_type_id)?.name || null) : null;
+        return { ...normalizeReservation(r), room_type_id, room_type_name } as ReservationItem;
+      });
+
+      setReservations(normalizedReservations);
+      setRooms(roomRows.map((rr:any) => ({ id: rr.id, label: String(rr.room_number ?? rr.number ?? ''), room_type_id: rr.room_type_id ?? null })) as RoomOption[]);
+      setRoomTypes(typeRows.map((t:any) => ({ id: t.id, name: t.name ?? 'Sem nome' })));
     } catch (error) {
       toast({
         title: 'Erro ao carregar reservas',
