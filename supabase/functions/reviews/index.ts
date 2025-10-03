@@ -25,6 +25,7 @@ serve(async (req) => {
     const hotel_id = url.searchParams.get('hotel_id');
     const status = url.searchParams.get('status');
     const user_id = url.searchParams.get('user_id');
+    const reservation_id = url.searchParams.get('reservation_id');
     const is_featured = url.searchParams.get('is_featured');
 
     const parseBool = (value: string | null) => {
@@ -39,6 +40,7 @@ serve(async (req) => {
       if (hotel_id) query = query.eq('hotel_id', hotel_id);
       if (status) query = query.eq('status', status);
       if (user_id) query = query.eq('user_id', user_id);
+      if (reservation_id) query = query.eq('reservation_id', reservation_id);
       const featuredFlag = parseBool(is_featured);
       if (featuredFlag !== null) query = query.eq('is_featured', featuredFlag);
       query = query.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
@@ -61,6 +63,7 @@ serve(async (req) => {
         comment,
         status: 'pending',
         is_featured: !!body.is_featured,
+        reservation_id: body.reservation_id || null,
       };
       if (!payload.hotel_id || !payload.user_id || payload.rating < 1 || payload.rating > 5) {
         return cors(new Response(JSON.stringify({ error: 'invalid_payload' }), { status: 400 }));
@@ -92,6 +95,9 @@ serve(async (req) => {
       if (body.comment !== undefined) {
         const text = typeof body.comment === 'string' ? body.comment.trim() : null;
         update.comment = text ? text.slice(0, 2000) : null;
+      }
+      if (body.reservation_id !== undefined) {
+        update.reservation_id = body.reservation_id || null;
       }
       if (Object.keys(update).length === 0) {
         return cors(new Response(JSON.stringify({ error: 'no_fields_to_update' }), { status: 400 }));
