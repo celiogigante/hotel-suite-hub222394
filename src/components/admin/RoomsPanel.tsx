@@ -80,8 +80,10 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
         functionsApi.getRoomTypes(hotelId),
         functionsApi.getRooms({ hotel_id: hotelId }),
       ]);
-      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : [];
-      const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
+      console.debug('RoomsPanel.load - getRoomTypes response:', typesResponse);
+      console.debug('RoomsPanel.load - getRooms response:', roomsResponse);
+      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : (Array.isArray(typesResponse) ? typesResponse : []);
+      const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : (Array.isArray(roomsResponse) ? roomsResponse : []);
       setRoomTypes(typeRows.map(normalizeRoomType));
       setRooms(roomRows.map(normalizeRoom));
       setPage(1);
