@@ -205,6 +205,13 @@ const Account = () => {
     }
   };
 
+  const handleReviewDialogOpenChange = (open: boolean) => {
+    setReviewDialogOpen(open);
+    if (!open) {
+      persistReviewPromptState('dismissed');
+    }
+  };
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-3xl mx-auto space-y-6">
