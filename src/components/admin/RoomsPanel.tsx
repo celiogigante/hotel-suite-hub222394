@@ -282,6 +282,10 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
         <div className="flex gap-2 mb-4">
           <Button onClick={handleStartCreate} disabled={loading}>+ Novo Quarto</Button>
           <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
+          {/* Debug controls */}
+          <div className="ml-auto flex items-center gap-2">
+            <DebugButtons />
+          </div>
         </div>
 
         {formVisible && (
