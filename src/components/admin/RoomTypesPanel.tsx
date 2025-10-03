@@ -21,6 +21,40 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
+function RoomTypesDebug({ hotelId }: { hotelId?: string | null }) {
+  const [out, setOut] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const runFunctions = async () => {
+    setLoading(true);
+    try {
+      const t = await functionsApi.getRoomTypes(hotelId || undefined);
+      const r = await functionsApi.getRooms({ hotel_id: hotelId });
+      setOut(JSON.stringify({ room_types: t, rooms: r }, null, 2));
+    } catch (e:any) { setOut('Error: '+(e?.message||String(e))); }
+    setLoading(false);
+  };
+  const runSupabase = async () => {
+    setLoading(true);
+    try {
+      const typesQ = (supabase as any).from('room_types').select('*');
+      const roomsQ = (supabase as any).from('rooms').select('*');
+      if (hotelId) { typesQ.eq('hotel_id', hotelId); roomsQ.eq('hotel_id', hotelId); }
+      const [{ data: t }, { data: r }] = await Promise.all([typesQ, roomsQ]);
+      setOut(JSON.stringify({ room_types: t, rooms: r }, null, 2));
+    } catch (e:any) { setOut('Error: '+(e?.message||String(e))); }
+    setLoading(false);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Button size="sm" variant="ghost" onClick={runFunctions} disabled={loading}>Debug Functions</Button>
+      <Button size="sm" variant="ghost" onClick={runSupabase} disabled={loading}>Debug Supabase</Button>
+      {out && <pre className="mt-2 max-h-48 overflow-auto text-xs bg-muted p-2 rounded w-full">{out}</pre>}
+    </div>
+  );
+}
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
 interface RoomStats {
   total: number;
   active: number;
