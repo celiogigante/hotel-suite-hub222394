@@ -271,76 +271,112 @@ const Admin = () => {
   const loadHotelContext = async () => {
     let hotel: any = null;
 
+    // Prefer an explicit hotel stored in localStorage (current_hotel) when available.
     try {
-      const res = await functionsApi.getHotels({ is_active: true });
-      const rows = Array.isArray(res?.data) ? res.data : [];
-      if (rows.length > 0) {
-        [hotel] = rows;
-      }
-    } catch (fnError) {
-      console.error('Admin: loadHotelContext getHotels failed', fnError);
-    }
-
-    if (!hotel) {
-      const { data: hotelFallback, error: hErr } = await (supabase as any)
-        .from('hotels')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (hErr) {
+      const cached = localStorage.getItem('current_hotel');
+      if (cached) {
         try {
-          // Avoid passing circular/huge error objects to toast
-          // @ts-ignore
-          const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
-          // @ts-ignore
-          const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
-
-          // Detailed console logging for debugging (will not replace user-facing toast)
-          try {
-            if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
-            console.error('loadHotelContext error object:', hErr);
-            console.log('stringified/error message:', desc);
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.id) {
+            // Try to validate cached hotel via edge function
             try {
-              const sandbox = isSandboxedIframe();
-              console.log('isSandboxedIframe:', sandbox);
-            } catch (siErr) {
-              console.log('isSandboxedIframe check failed', siErr);
+              const res = await functionsApi.getHotels({ id: parsed.id });
+              const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+              if (rows.length > 0) {
+                [hotel] = rows;
+              }
+            } catch (e) {
+              // fallback to direct supabase lookup by id
+              try {
+                const { data: h } = await (supabase as any).from('hotels').select('*').eq('id', parsed.id).maybeSingle();
+                if (h) hotel = h;
+              } catch (_) {}
             }
-            if (console.groupEnd) console.groupEnd();
-          } catch (logErr) {
-            console.error('Error while logging loadHotelContext details:', logErr);
-          }
 
-          // Persist a detailed error snapshot in localStorage for later retrieval
-          try {
-            const snapshot = {
-              ts: new Date().toISOString(),
-              message: hErr?.message || null,
-              code: hErr?.code || hErr?.status || null,
-              stack: hErr?.stack || null,
-              full: safeStringify(hErr, 20000),
-              sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
-            };
-            try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
-          } catch (saveErr) {
-            console.warn('Failed to persist error snapshot', saveErr);
+            // If we found a valid cached hotel, persist it (keep format consistent)
+            if (hotel) {
+              try { localStorage.setItem('current_hotel', JSON.stringify(hotel)); } catch {}
+            }
           }
-
-          toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
-        } catch (e) {
-          console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
-          try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
-          toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+        } catch (_) {
+          // ignore parse errors
         }
-        return;
       }
-      if (!hotelFallback) {
-        toast({ title: 'Nenhum hotel ativo', description: 'Crie um registro em public.hotels.', variant: 'destructive' });
-        return;
+    } catch (_) {}
+
+    // If no cached hotel or validation failed, fall back to selecting the first active hotel
+    if (!hotel) {
+      try {
+        const res = await functionsApi.getHotels({ is_active: true });
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        if (rows.length > 0) {
+          [hotel] = rows;
+        }
+      } catch (fnError) {
+        console.error('Admin: loadHotelContext getHotels failed', fnError);
       }
-      hotel = hotelFallback;
+
+      if (!hotel) {
+        const { data: hotelFallback, error: hErr } = await (supabase as any)
+          .from('hotels')
+          .select('*')
+          .eq('is_active', true)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (hErr) {
+          try {
+            // Avoid passing circular/huge error objects to toast
+            // @ts-ignore
+            const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
+            // @ts-ignore
+            const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
+
+            // Detailed console logging for debugging (will not replace user-facing toast)
+            try {
+              if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
+              console.error('loadHotelContext error object:', hErr);
+              console.log('stringified/error message:', desc);
+              try {
+                const sandbox = isSandboxedIframe();
+                console.log('isSandboxedIframe:', sandbox);
+              } catch (siErr) {
+                console.log('isSandboxedIframe check failed', siErr);
+              }
+              if (console.groupEnd) console.groupEnd();
+            } catch (logErr) {
+              console.error('Error while logging loadHotelContext details:', logErr);
+            }
+
+            // Persist a detailed error snapshot in localStorage for later retrieval
+            try {
+              const snapshot = {
+                ts: new Date().toISOString(),
+                message: hErr?.message || null,
+                code: hErr?.code || hErr?.status || null,
+                stack: hErr?.stack || null,
+                full: safeStringify(hErr, 20000),
+                sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
+              };
+              try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
+            } catch (saveErr) {
+              console.warn('Failed to persist error snapshot', saveErr);
+            }
+
+            toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
+          } catch (e) {
+            console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
+            try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
+            toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+          }
+          return;
+        }
+        if (!hotelFallback) {
+          toast({ title: 'Nenhum hotel ativo', description: 'Crie um registro em public.hotels.', variant: 'destructive' });
+          return;
+        }
+        hotel = hotelFallback;
+      }
     }
 
     setHotelId(hotel.id);
@@ -1225,7 +1261,7 @@ const Admin = () => {
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="payments">Pagamentos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
+            <TabsTrigger value="reviews">Avaliaç��es</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
           </TabsList>
 
