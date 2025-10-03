@@ -214,17 +214,12 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
   }, []);
 
   const load = useCallback(async () => {
-    if (!hotelId) {
-      setRoomTypes([]);
-      setRoomsByType({});
-      return;
-    }
-
+    // If no hotelId provided, attempt to fetch all room types & rooms
     setLoading(true);
     try {
       const [typesResponse, roomsResponse] = await Promise.all([
-        functionsApi.getRoomTypes(hotelId),
-        functionsApi.getRooms({ hotel_id: hotelId }),
+        functionsApi.getRoomTypes(hotelId || undefined),
+        functionsApi.getRooms(hotelId ? { hotel_id: hotelId } : {}),
       ]);
       console.debug('RoomTypesPanel.load - getRoomTypes response:', typesResponse);
       console.debug('RoomTypesPanel.load - getRooms response:', roomsResponse);
