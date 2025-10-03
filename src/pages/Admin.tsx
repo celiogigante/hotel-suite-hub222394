@@ -1698,7 +1698,13 @@ const Admin = () => {
           <TabsContent value="notifications" className="mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>Notificações em tempo real</CardTitle>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle>Notificações em tempo real</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
+                    <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 {loadingNotifs ? (
