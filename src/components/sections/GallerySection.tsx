@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
 import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
+import { LightboxCarousel } from '@/components/ui/lightbox';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
@@ -15,6 +16,8 @@ export const GallerySection = () => {
   const [loading, setLoading] = useState(true);
   const [gIndex, setGIndex] = useState<GalleryIndex | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
