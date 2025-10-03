@@ -226,6 +226,8 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
         functionsApi.getRoomTypes(hotelId),
         functionsApi.getRooms({ hotel_id: hotelId }),
       ]);
+      console.debug('RoomTypesPanel.load - getRoomTypes response:', typesResponse);
+      console.debug('RoomTypesPanel.load - getRooms response:', roomsResponse);
 
       const typeRows = Array.isArray(typesResponse?.data)
         ? typesResponse.data
