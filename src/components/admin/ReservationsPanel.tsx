@@ -14,6 +14,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pendente' },
