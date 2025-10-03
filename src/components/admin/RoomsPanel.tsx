@@ -82,8 +82,25 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       ]);
       console.debug('RoomsPanel.load - getRoomTypes response:', typesResponse);
       console.debug('RoomsPanel.load - getRooms response:', roomsResponse);
-      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : (Array.isArray(typesResponse) ? typesResponse : []);
-      const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : (Array.isArray(roomsResponse) ? roomsResponse : []);
+      let typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : (Array.isArray(typesResponse) ? typesResponse : []);
+      let roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : (Array.isArray(roomsResponse) ? roomsResponse : []);
+
+      // If functions API returned no data or signaled error, fallback to direct Supabase read
+      if ((typeRows.length === 0 && roomRows.length === 0) || (typesResponse && (typesResponse.ok === false || (typesResponse.error && !typeRows.length)))) {
+        try {
+          const { supabase } = await import('@/integrations/supabase/client');
+          const [{ data: tdata }, { data: rdata }] = await Promise.all([
+            (supabase as any).from('room_types').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+            (supabase as any).from('rooms').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+          ]);
+          typeRows = Array.isArray(tdata) ? tdata : typeRows;
+          roomRows = Array.isArray(rdata) ? rdata : roomRows;
+          // Note: above eq with undefined will be ignored by Supabase SDK; using conditional ensures correct behavior
+        } catch (fbErr) {
+          console.warn('RoomsPanel fallback failed', fbErr);
+        }
+      }
+
       setRoomTypes(typeRows.map(normalizeRoomType));
       setRooms(roomRows.map(normalizeRoom));
       setPage(1);
