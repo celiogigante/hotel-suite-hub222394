@@ -399,7 +399,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                 <th>Hóspedes</th>
                 <th>Total</th>
                 <th>Status</th>
-                <th>Quarto</th>
+                <th>Tipo de Quarto</th>
                 <th>Ações</th>
               </tr>
             </thead>
