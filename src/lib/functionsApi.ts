@@ -1,5 +1,42 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 
+export type ReviewStatus = 'pending' | 'approved' | 'rejected';
+
+export type Review = {
+  id: string;
+  hotel_id: string;
+  user_id: string;
+  rating: number;
+  comment: string | null;
+  status: ReviewStatus;
+  is_featured: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateReviewInput = {
+  hotel_id: string;
+  user_id: string;
+  rating: number;
+  comment?: string | null;
+  is_featured?: boolean;
+};
+
+export type UpdateReviewInput = {
+  id: string;
+  status?: ReviewStatus;
+  is_featured?: boolean;
+  rating?: number;
+  comment?: string | null;
+};
+
+export type ListReviewParams = {
+  hotel_id?: string;
+  status?: ReviewStatus;
+  user_id?: string;
+  is_featured?: boolean;
+};
+
 const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1';
 
 async function fetchJson(path: string, opts: RequestInit = {}) {
@@ -30,7 +67,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const params = Object.fromEntries(u.searchParams.entries());
 
       const tableMap = new Set([
-        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts'
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
       ]);
 
       // map function-style resource names to table names where necessary
@@ -314,24 +351,26 @@ export const deleteNotification = async (id: string) => {
   return (await fetchJson(`/notifications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
 };
 
-export const getReviews = async (opts: { hotel_id?: string; status?: string } = {}) => {
+export const getReviews = async (opts: ListReviewParams = {}) => {
   const params = new URLSearchParams();
   if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
   if (opts.status) params.set('status', opts.status);
+  if (opts.user_id) params.set('user_id', opts.user_id);
+  if (typeof opts.is_featured === 'boolean') params.set('is_featured', String(opts.is_featured));
   const qs = params.toString() ? `?${params.toString()}` : '';
-  return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as any;
+  return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as { ok: boolean; data: Review[] | Review | null } | null;
 };
 export const getReview = async (id: string) => {
-  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'GET' })) as { ok: boolean; data: Review | null } | null;
 };
-export const createReview = async (payload: any) => {
-  return (await fetchJson('/reviews', { method: 'POST', body: JSON.stringify(payload) })) as any;
+export const createReview = async (payload: CreateReviewInput) => {
+  return (await fetchJson('/reviews', { method: 'POST', body: JSON.stringify(payload) })) as { ok: boolean; data: Review } | null;
 };
-export const updateReview = async (payload: any) => {
-  return (await fetchJson('/reviews', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+export const updateReview = async (payload: UpdateReviewInput) => {
+  return (await fetchJson('/reviews', { method: 'PUT', body: JSON.stringify(payload) })) as { ok: boolean; data: Review } | null;
 };
 export const deleteReview = async (id: string) => {
-  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as { ok: boolean } | null;
 };
 
 export default {
