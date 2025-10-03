@@ -51,8 +51,6 @@ function RoomTypesDebug({ hotelId }: { hotelId?: string | null }) {
     </div>
   );
 }
-import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 
 interface RoomStats {
   total: number;
