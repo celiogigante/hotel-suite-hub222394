@@ -536,16 +536,20 @@ const Admin = () => {
     }
   };
 
-  const loadNotifications = async (hid: string) => {
+  const loadNotifications = async (hid: string, showAll = false) => {
     if (!hid) return;
     setLoadingNotifs(true);
     try {
       const res = await functionsApi.getNotifications({ hotel_id: hid });
       const rows = Array.isArray(res?.data) ? res.data : [];
-      const cutoff = Date.now() - DAY_MS;
-      const floor = Math.max(clearedAt || 0, cutoff);
-      const filtered = (rows || []).filter((n: any) => new Date(n.created_at).getTime() > floor);
-      setNotifs(filtered as Notif[]);
+      if (showAll) {
+        setNotifs(rows as Notif[]);
+      } else {
+        const cutoff = Date.now() - DAY_MS;
+        const floor = Math.max(clearedAt || 0, cutoff);
+        const filtered = (rows || []).filter((n: any) => new Date(n.created_at).getTime() > floor);
+        setNotifs(filtered as Notif[]);
+      }
     } catch (error: any) {
       console.error('Admin: loadNotifications via edge function failed', error);
       try {
@@ -556,7 +560,13 @@ const Admin = () => {
           .order('created_at', { ascending: false })
           .limit(50);
         if (supaError) throw supaError;
-        setNotifs((data || []) as Notif[]);
+        if (showAll) {
+          setNotifs((data || []) as Notif[]);
+        } else {
+          const cutoff = Date.now() - DAY_MS;
+          const floor = Math.max(clearedAt || 0, cutoff);
+          setNotifs(((data || []) as Notif[]).filter(n => new Date(n.created_at).getTime() > floor));
+        }
         toast({ title: 'Dados carregados via fallback', description: 'Usando conexão direta com Supabase.' });
       } catch (fallbackError: any) {
         toast({ title: 'Erro ao carregar notificações', description: fallbackError?.message ?? String(fallbackError), variant: 'destructive' });
