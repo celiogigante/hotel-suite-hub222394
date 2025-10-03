@@ -256,6 +256,16 @@ const Admin = () => {
     };
   }, []);
 
+  // Listen for requests to open the full notifications page/panel
+  useEffect(() => {
+    const handler = (e: any) => {
+      setActiveTab('notifications');
+      if (hotelId) loadNotifications(hotelId, true);
+    };
+    window.addEventListener('openNotificationsAll', handler);
+    return () => window.removeEventListener('openNotificationsAll', handler);
+  }, [hotelId]);
+
   const sessionStatus = useMemo(() => (email ? 'Ativa' : 'Indisponível'), [email]);
 
   const loadHotelContext = async () => {
@@ -467,7 +477,7 @@ const Admin = () => {
     }
 
     if (usedFallback) {
-      toast({ title: 'Integrações via fallback', description: 'Usando conexão direta com Supabase.' });
+      toast({ title: 'Integraç��es via fallback', description: 'Usando conexão direta com Supabase.' });
     }
 
     const normalized: IntegrationRow[] = PROVIDERS.map((provider) => {
