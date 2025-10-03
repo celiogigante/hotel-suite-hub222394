@@ -314,6 +314,26 @@ export const deleteNotification = async (id: string) => {
   return (await fetchJson(`/notifications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
 };
 
+export const getReviews = async (opts: { hotel_id?: string; status?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
+  if (opts.status) params.set('status', opts.status);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as any;
+};
+export const getReview = async (id: string) => {
+  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+};
+export const createReview = async (payload: any) => {
+  return (await fetchJson('/reviews', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updateReview = async (payload: any) => {
+  return (await fetchJson('/reviews', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteReview = async (id: string) => {
+  return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
 export default {
   // hotels
   getHotels, createHotel, updateHotel, deleteHotel,
@@ -339,4 +359,6 @@ export default {
   getPayments, getPayment, createPayment, updatePayment, deletePayment,
   // notifications
   getNotifications, getNotification, createNotification, updateNotification, deleteNotification,
+  // reviews
+  getReviews, getReview, createReview, updateReview, deleteReview,
 };
