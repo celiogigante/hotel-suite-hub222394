@@ -44,6 +44,7 @@ type IntegrationRow = {
 const PROVIDERS: IntegrationRow['provider'][] = ['supabase', 'mercadopago', 'resend', 'imagekit', 'builder_cms'];
 
 const Admin = () => {
+  const [activeTab, setActiveTab] = useState<string>('overview');
   // Overview
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('user');
