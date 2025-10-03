@@ -1,6 +1,6 @@
 import useEmblaCarousel from 'embla-carousel-react';
 import { useEffect, useState, useCallback } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
@@ -49,11 +49,8 @@ export function LightboxCarousel({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0 max-w-[90vw] md:max-w-5xl lg:max-w-6xl bg-black/90 border-none">
+        <DialogTitle className="sr-only">Visualização da imagem</DialogTitle>
         <div className="relative">
-          <button aria-label="Fechar" onClick={() => onOpenChange(false)} className="absolute right-3 top-3 z-20 rounded-md bg-black/60 p-2 text-white hover:bg-black/80">
-            <X className="w-5 h-5" />
-          </button>
-
           <div className="overflow-hidden" ref={emblaRef}>
             <div className="flex">
               {images.map((img, i) => (
