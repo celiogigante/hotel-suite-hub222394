@@ -400,7 +400,29 @@ export const getReviews = async (opts: ListReviewParams = {}) => {
   if (opts.reservation_id) params.set('reservation_id', opts.reservation_id);
   if (typeof opts.is_featured === 'boolean') params.set('is_featured', String(opts.is_featured));
   const qs = params.toString() ? `?${params.toString()}` : '';
-  return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as { ok: boolean; data: Review[] | Review | null } | null;
+
+  const res = await fetchJson(`/reviews${qs}`, { method: 'GET' }) as any;
+  // if network/functions failed, try direct Supabase client as a fallback
+  if (!res || (res && res.ok === false)) {
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      let q: any = (supabase as any).from('reviews').select('*');
+      if (opts.hotel_id) q = q.eq('hotel_id', opts.hotel_id);
+      if (opts.status) q = q.eq('status', opts.status);
+      if (opts.user_id) q = q.eq('user_id', opts.user_id);
+      if (opts.reservation_id) q = q.eq('reservation_id', opts.reservation_id);
+      if (typeof opts.is_featured === 'boolean') q = q.eq('is_featured', opts.is_featured);
+      q = q.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+      const { data, error } = await q;
+      if (error) throw error;
+      return { ok: true, data } as { ok: boolean; data: Review[] | Review | null };
+    } catch (e:any) {
+      console.warn('getReviews fallback to supabase failed', e?.message || e);
+      return res ?? null;
+    }
+  }
+
+  return res as { ok: boolean; data: Review[] | Review | null } | null;
 };
 export const getReview = async (id: string) => {
   return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'GET' })) as { ok: boolean; data: Review | null } | null;
