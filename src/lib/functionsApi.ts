@@ -19,6 +19,7 @@ export type CreateReviewInput = {
   user_id: string;
   rating: number;
   comment?: string | null;
+  reservation_id?: string | null;
   is_featured?: boolean;
 };
 
@@ -28,12 +29,14 @@ export type UpdateReviewInput = {
   is_featured?: boolean;
   rating?: number;
   comment?: string | null;
+  reservation_id?: string | null;
 };
 
 export type ListReviewParams = {
   hotel_id?: string;
   status?: ReviewStatus;
   user_id?: string;
+  reservation_id?: string;
   is_featured?: boolean;
 };
 
@@ -356,6 +359,7 @@ export const getReviews = async (opts: ListReviewParams = {}) => {
   if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
   if (opts.status) params.set('status', opts.status);
   if (opts.user_id) params.set('user_id', opts.user_id);
+  if (opts.reservation_id) params.set('reservation_id', opts.reservation_id);
   if (typeof opts.is_featured === 'boolean') params.set('is_featured', String(opts.is_featured));
   const qs = params.toString() ? `?${params.toString()}` : '';
   return (await fetchJson(`/reviews${qs}`, { method: 'GET' })) as { ok: boolean; data: Review[] | Review | null } | null;
