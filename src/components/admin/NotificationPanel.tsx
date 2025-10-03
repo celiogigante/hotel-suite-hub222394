@@ -14,8 +14,7 @@ interface NotificationPanelProps {
 }
 
 export const NotificationPanel = ({ className }: NotificationPanelProps) => {
-  const { notifications, unreadCount, loading, markAsRead, playNotificationSound, clearRealtime, availableSounds, selectedSound, setSelectedSound } = useNotifications();
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const { notifications, unreadCount, loading, markAsRead, playNotificationSound, clearRealtime, availableSounds, selectedSound, setSelectedSound, soundEnabled, setSoundEnabled } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
 
   const getStatusIcon = (status: string) => {
