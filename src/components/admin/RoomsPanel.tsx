@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface RoomTypeOption {
   id: string;
@@ -59,6 +60,9 @@ const createEmptyForm = (hotelId: string): RoomForm => ({
   is_active: true,
 });
 
+const PAGE_SIZE = 10;
+const PAGE_WINDOW = 5;
+
 export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [roomTypes, setRoomTypes] = useState<RoomTypeOption[]>([]);
@@ -66,6 +70,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<RoomForm>(() => createEmptyForm(hotelId));
   const [formVisible, setFormVisible] = useState(false);
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
@@ -79,6 +84,7 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
       setRoomTypes(typeRows.map(normalizeRoomType));
       setRooms(roomRows.map(normalizeRoom));
+      setPage(1);
     } catch (error) {
       console.error('RoomsPanel.load error', error);
       toast({
@@ -105,6 +111,13 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
       setLoading(false);
     }
   }, [hotelId, toast]);
+
+  useEffect(() => {
+    const nextTotalPages = Math.max(1, Math.ceil(rooms.length / PAGE_SIZE));
+    if (page > nextTotalPages) {
+      setPage(nextTotalPages);
+    }
+  }, [rooms, page]);
 
   useEffect(() => {
     setForm(createEmptyForm(hotelId));
@@ -208,6 +221,33 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
     return map;
   }, [roomTypes]);
 
+  const totalRooms = rooms.length;
+  const totalPages = Math.max(1, Math.ceil(totalRooms / PAGE_SIZE));
+  const visibleRooms = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return rooms.slice(start, start + PAGE_SIZE);
+  }, [rooms, page]);
+
+  const displayStart = totalRooms === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const displayEnd = Math.min(page * PAGE_SIZE, totalRooms);
+
+  const paginationRange = useMemo(() => {
+    if (totalPages <= PAGE_WINDOW) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+    const halfWindow = Math.floor(PAGE_WINDOW / 2);
+    let start = Math.max(1, page - halfWindow);
+    let end = start + PAGE_WINDOW - 1;
+    if (end > totalPages) {
+      end = totalPages;
+      start = end - PAGE_WINDOW + 1;
+    }
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [page, totalPages]);
+
+  const showStartEllipsis = paginationRange[0] > 1;
+  const showEndEllipsis = paginationRange[paginationRange.length - 1] < totalPages;
+
   return (
     <Card>
       <CardHeader>
@@ -294,24 +334,87 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
               </tr>
             </thead>
             <tbody>
-              {rooms.map((room) => (
-                <tr key={room.id} className="border-t">
-                  <td className="py-2">{room.room_number}</td>
-                  <td>{room.room_type_id ? roomTypeMap.get(room.room_type_id) || '-' : '-'}</td>
-                  <td>{room.floor ?? '-'}</td>
-                  <td>{room.is_active ? 'Sim' : 'Não'}</td>
-                  <td className="text-right">
-                    <Button variant="ghost" onClick={() => handleStartEdit(room)} disabled={loading}>
-                      Editar
-                    </Button>
-                    <Button variant="link" onClick={() => handleRemove(room.id)} disabled={loading}>
-                      Excluir
-                    </Button>
+              {visibleRooms.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                    Nenhum quarto cadastrado.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                visibleRooms.map((room) => (
+                  <tr key={room.id} className="border-t">
+                    <td className="py-2">{room.room_number}</td>
+                    <td>{room.room_type_id ? roomTypeMap.get(room.room_type_id) || '-' : '-'}</td>
+                    <td>{room.floor ?? '-'}</td>
+                    <td>{room.is_active ? 'Sim' : 'Não'}</td>
+                    <td className="text-right">
+                      <Button variant="ghost" onClick={() => handleStartEdit(room)} disabled={loading}>
+                        Editar
+                      </Button>
+                      <Button variant="link" onClick={() => handleRemove(room.id)} disabled={loading}>
+                        Excluir
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {totalRooms === 0
+              ? 'Nenhum quarto cadastrado.'
+              : `Mostrando ${displayStart}-${displayEnd} de ${totalRooms} quarto${totalRooms === 1 ? '' : 's'}.`}
+          </p>
+
+          {totalRooms > 0 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page === 1}
+                className="flex items-center gap-1"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Anterior</span>
+                <span className="sm:hidden">Voltar</span>
+              </Button>
+
+              {showStartEllipsis && (
+                <span className="px-1 text-sm text-muted-foreground">…</span>
+              )}
+
+              {paginationRange.map((pageNumber) => (
+                <Button
+                  key={pageNumber}
+                  variant={pageNumber === page ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPage(pageNumber)}
+                >
+                  {pageNumber}
+                </Button>
+              ))}
+
+              {showEndEllipsis && (
+                <span className="px-1 text-sm text-muted-foreground">…</span>
+              )}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                disabled={page === totalPages}
+                className="flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Próxima</span>
+                <span className="sm:hidden">Avançar</span>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>
