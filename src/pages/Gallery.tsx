@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
 import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, sortItemsByOrder, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { LightboxCarousel } from '@/components/ui/lightbox';
 
  type Item = { name: string; url: string; thumbnail?: string | null };
 
@@ -20,6 +21,8 @@ const Gallery = () => {
   const [selected, setSelected] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const listFromImageKit = async (): Promise<Item[] | null> => {
     // If running inside a sandboxed iframe (Builder preview), avoid network calls that will fail
@@ -234,12 +237,14 @@ const Gallery = () => {
             ) : (
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {paginatedItems.map((it) => {
+                  {paginatedItems.map((it, idx) => {
                     const meta = gIndex ? findMetaByUrl(gIndex, it.url) : null;
                     const showDesc = !!(meta && meta.show_description && meta.description);
                     return (
                       <div key={it.name} className="space-y-1">
-                        <img src={it.thumbnail || it.url} alt={it.name} className="w-full h-40 object-cover rounded" />
+                        <button type="button" onClick={() => { setLightboxIndex((page - 1) * pageSize + idx); setLightboxOpen(true); }} className="block w-full">
+                          <img src={it.thumbnail || it.url} alt={it.name} className="w-full h-40 object-cover rounded" />
+                        </button>
                         {showDesc && (
                           <div className="text-xs text-muted-foreground">{meta!.description}</div>
                         )}
@@ -247,6 +252,13 @@ const Gallery = () => {
                     );
                   })}
                 </div>
+
+                <LightboxCarousel
+                  images={filteredItems.map((i) => ({ url: i.url, alt: i.name }))}
+                  startIndex={lightboxIndex}
+                  open={lightboxOpen}
+                  onOpenChange={setLightboxOpen}
+                />
 
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-muted-foreground">

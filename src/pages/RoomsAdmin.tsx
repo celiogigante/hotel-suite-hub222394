@@ -9,6 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import AmenityPicker from '@/components/forms/AmenityPicker';
+import { getAmenityLabel } from '@/lib/amenities';
 import { useToast } from '@/hooks/use-toast';
 import { defaultIntegrations } from '@/config/integrations';
 
@@ -322,8 +324,11 @@ const RoomsAdminInner = () => {
                 <Input type="number" value={editing.guests ?? ''} onChange={(e) => setEditing({ ...editing, guests: e.target.value === '' ? null : Number(e.target.value) })} />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <Label>Amenities (separadas por vírgula)</Label>
-                <Input value={editing.amenities.join(', ')} onChange={(e) => setEditing({ ...editing, amenities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} />
+                <Label>Comodidades</Label>
+                <AmenityPicker
+                  value={editing.amenities}
+                  onChange={(next) => setEditing({ ...editing, amenities: next })}
+                />
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label>Features (separadas por vírgula)</Label>

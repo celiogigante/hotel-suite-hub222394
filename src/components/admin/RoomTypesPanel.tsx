@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import AmenityPicker from '@/components/forms/AmenityPicker';
+import { getAmenityLabel, getAmenityIcon } from '@/lib/amenities';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -428,11 +430,16 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
 
                   {type.amenities.length > 0 ? (
                     <div className="flex flex-wrap gap-2 text-xs">
-                      {type.amenities.map((item) => (
-                        <Badge key={item} variant="secondary" className="font-normal">
-                          {item}
-                        </Badge>
-                      ))}
+                      {type.amenities.map((item) => {
+                        const Icon = getAmenityIcon(item);
+                        const label = getAmenityLabel(item);
+                        return (
+                          <Badge key={item} variant="secondary" className="font-normal flex items-center gap-1">
+                            <Icon className="w-3 h-3" />
+                            <span>{label}</span>
+                          </Badge>
+                        );
+                      })}
                     </div>
                   ) : null}
 
@@ -530,11 +537,10 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Comodidades (uma por linha ou separadas por vírgula)</Label>
-                <Textarea
-                  value={form.amenities}
-                  rows={4}
-                  onChange={(event) => setForm((prev) => ({ ...prev, amenities: event.target.value }))}
+                <Label>Comodidades</Label>
+                <AmenityPicker
+                  value={form.amenities ? form.amenities.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : []}
+                  onChange={(next) => setForm((prev) => ({ ...prev, amenities: next.map((k) => getAmenityLabel(k)).join(', ') }))}
                 />
               </div>
               <div className="space-y-2">

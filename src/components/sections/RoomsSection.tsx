@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Wifi, Car, Coffee, Users, Bath } from 'lucide-react';
+import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -135,15 +136,6 @@ export const RoomsSection = () => {
 
   const rooms = useMemo(() => rows || fallbackRooms, [rows]);
 
-  const featureIcon = (label: string) => {
-    const l = label.toLowerCase();
-    if (l.includes('pessoa')) return Users;
-    if (l.includes('banhe')) return Bath;
-    if (l.includes('wi-fi') || l.includes('wifi')) return Wifi;
-    if (l.includes('estacion')) return Car;
-    if (l.includes('café') || l.includes('minibar') || l.includes('cafe')) return Coffee;
-    return Wifi;
-  };
 
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70 backdrop-blur-sm">
@@ -167,7 +159,7 @@ export const RoomsSection = () => {
               {rooms.map((room, index) => (
                 <CarouselItem key={room.id} className="basis-full md:basis-1/2 lg:basis-1/2">
                   <Card
-                    className="overflow-hidden shadow-elegant hover-scale animate-fade-in transition-elegant group border-border/50"
+                    className="overflow-hidden shadow-elegant hover-scale animate-fade-in transition-elegant group border-border/50 flex flex-col"
                     style={{ animationDelay: `${index * 0.15}s` }}
                   >
                     <div className="relative">
@@ -189,7 +181,7 @@ export const RoomsSection = () => {
                       )}
                     </div>
 
-                    <CardContent className="p-6">
+                    <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex justify-between items-start mb-4">
                         <div>
                           <h3 className="text-2xl font-bold mb-2">{room.name}</h3>
@@ -203,10 +195,12 @@ export const RoomsSection = () => {
                         </div>
                       </div>
 
-                      {room.features.length > 0 && (
-                        <div className="grid grid-cols-2 gap-4 mb-6">
-                          {room.features.map((label, i) => {
-                            const Icon = featureIcon(label);
+
+                      {room.amenities.length > 0 && (
+                        <div className="grid grid-cols-2 gap-4 mb-6 min-h-[96px] max-h-[96px] overflow-hidden">
+                          {room.amenities.map((amenity, i) => {
+                            const Icon = getAmenityIcon(amenity);
+                            const label = getAmenityLabel(amenity);
                             return (
                               <div key={i} className="flex items-center space-x-2">
                                 <Icon className="w-4 h-4 text-primary" />
@@ -217,17 +211,7 @@ export const RoomsSection = () => {
                         </div>
                       )}
 
-                      {room.amenities.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-6">
-                          {room.amenities.map((amenity, i) => (
-                            <Badge key={i} variant="secondary" className="text-xs">
-                              {amenity}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="flex gap-3">
+                      <div className="flex gap-3 mt-auto">
                         <Button
                           onClick={() => scrollToSection('reservation')}
                           className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"

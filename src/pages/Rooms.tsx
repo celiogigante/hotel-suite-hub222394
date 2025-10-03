@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
+import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -68,22 +69,6 @@ const Rooms = () => {
     ? rooms
     : rooms.filter(room => room.category === selectedCategory);
 
-  const getAmenityIcon = (amenity: string) => {
-    const icons: Record<string, any> = {
-      'Wifi': Wifi,
-      'TV': Tv,
-      'TV Smart': Tv,
-      'Frigobar': Coffee,
-      'Banheira': Bath,
-      'Varanda': Car,
-      'Room Service': Utensils,
-      'Mesa de trabalho': Bed,
-      'Cofre': Car,
-      'Ar condicionado': Car,
-      'Kitchenette': Utensils
-    };
-    return icons[amenity] || Car;
-  };
 
   return (
     <div className="min-h-screen">
@@ -123,7 +108,7 @@ const Rooms = () => {
           <div className="container mx-auto px-4">
             <div className="grid lg:grid-cols-2 gap-8">
               {filteredRooms.map((room, index) => (
-                <Card key={room.id} className="overflow-hidden hover-scale animate-fade-in shadow-elegant border-border/50" style={{animationDelay: `${index * 0.2}s`}}>
+                <Card key={room.id} className="overflow-hidden hover-scale animate-fade-in shadow-elegant border-border/50 flex flex-col" style={{animationDelay: `${index * 0.2}s`}}>
                   <div className="relative">
                     <img src={room.image} alt={room.name} className="w-full h-64 object-cover" />
                     <div className="absolute top-4 right-4">
@@ -133,7 +118,7 @@ const Rooms = () => {
                       <Badge variant="secondary" className="bg-background/90">{room.size}</Badge>
                     </div>
                   </div>
-                  <CardContent className="p-6 space-y-4">
+                  <CardContent className="p-6 space-y-4 flex flex-col h-full">
                     <div className="flex justify-between items-start">
                       <div>
                         <h3 className="text-xl font-bold text-foreground">{room.name}</h3>
@@ -155,33 +140,26 @@ const Rooms = () => {
                       </div>
                     </div>
 
-                    <p className="text-muted-foreground text-sm">{room.description}</p>
+                    <p className="text-muted-foreground text-sm min-h-[40px] max-h-[40px] overflow-hidden">{room.description}</p>
 
                     <div>
                       <h4 className="font-medium text-foreground mb-2">Comodidades:</h4>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2 min-h-[96px] max-h-[96px] overflow-hidden">
                         {room.amenities.map((amenity, i) => {
                           const Icon = getAmenityIcon(amenity);
+                          const label = getAmenityLabel(amenity);
                           return (
-                            <div key={i} className="flex items-center gap-1 bg-muted/50 px-2 py-1 rounded-md text-xs">
-                              <Icon className="w-3 h-3" />
-                              <span>{amenity}</span>
+                            <div key={i} className="flex items-center gap-2 text-sm">
+                              <Icon className="w-4 h-4 text-primary" />
+                              <span>{label}</span>
                             </div>
                           );
                         })}
                       </div>
                     </div>
 
-                    <div>
-                      <h4 className="font-medium text-foreground mb-2">Características:</h4>
-                      <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
-                        {room.features.map((feature, i) => (
-                          <div key={i} className="flex items-center gap-1"><div className="w-1 h-1 bg-primary rounded-full"></div>{feature}</div>
-                        ))}
-                      </div>
-                    </div>
 
-                    <div className="flex gap-3 pt-4">
+                    <div className="flex gap-3 pt-4 mt-auto">
                       <Button variant="outline" className="flex-1" size="sm">Ver Detalhes</Button>
                       <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm"><Calendar className="w-4 h-4 mr-2" />Reservar</Button>
                     </div>
