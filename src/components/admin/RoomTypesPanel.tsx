@@ -431,7 +431,6 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
                   {type.amenities.length > 0 ? (
                     <div className="flex flex-wrap gap-2 text-xs">
                       {type.amenities.map((item) => {
-                        const { getAmenityIcon, getAmenityLabel } = require('@/lib/amenities');
                         const Icon = getAmenityIcon(item);
                         const label = getAmenityLabel(item);
                         return (
