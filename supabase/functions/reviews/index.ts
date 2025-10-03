@@ -1,5 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { serve } from 'std/server';
+import { serve } from 'https://deno.land/std@0.203.0/http/server.ts';
 
 function cors(res: Response) {
   const headers = new Headers(res.headers);
