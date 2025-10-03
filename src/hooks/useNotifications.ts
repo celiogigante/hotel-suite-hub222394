@@ -24,6 +24,7 @@ export const useNotifications = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [sound, setSound] = useState<NotificationSound | null>(null);
   const { toast } = useToast();
   const { hotelId } = useHotel();
 
@@ -33,63 +34,28 @@ export const useNotifications = () => {
   });
   const cleanupTimer = useRef<number | null>(null);
 
-  // Sound presets (10 simple tones/patterns)
-  const SOUND_PRESETS = [
-    { key: 'beep-1', label: 'Beep 1', pattern: [{ t: 0, f: 880, d: 120 }] },
-    { key: 'beep-2', label: 'Beep 2', pattern: [{ t: 0, f: 660, d: 140 }] },
-    { key: 'chime-1', label: 'Chime 1', pattern: [{ t: 0, f: 880, d: 80 }, { t: 90, f: 1320, d: 120 }] },
-    { key: 'chime-2', label: 'Chime 2', pattern: [{ t: 0, f: 720, d: 100 }, { t: 110, f: 960, d: 100 }] },
-    { key: 'ping-1', label: 'Ping 1', pattern: [{ t: 0, f: 1200, d: 60 }] },
-    { key: 'ping-2', label: 'Ping 2', pattern: [{ t: 0, f: 1400, d: 60 }, { t: 80, f: 1600, d: 60 }] },
-    { key: 'tone-1', label: 'Tone 1', pattern: [{ t: 0, f: 440, d: 180 }] },
-    { key: 'tone-2', label: 'Tone 2', pattern: [{ t: 0, f: 330, d: 180 }] },
-    { key: 'alert-1', label: 'Alert 1', pattern: [{ t: 0, f: 520, d: 80 }, { t: 90, f: 440, d: 80 }] },
-    { key: 'alert-2', label: 'Alert 2', pattern: [{ t: 0, f: 720, d: 60 }, { t: 70, f: 560, d: 60 }, { t: 140, f: 720, d: 60 }] },
-  ];
-
-  const [selectedSound, setSelectedSound] = useState<string>(() => {
-    try { return localStorage.getItem('rt_notifications_sound') || SOUND_PRESETS[0].key; } catch { return SOUND_PRESETS[0].key; }
-  });
-
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
-    try { const v = localStorage.getItem('rt_notifications_sound_enabled'); return v === null ? true : v === '1'; } catch { return true; }
-  });
-
+  // Initialize notification sound
   useEffect(() => {
-    try { localStorage.setItem('rt_notifications_sound', selectedSound); } catch {}
-  }, [selectedSound]);
-
-  useEffect(() => {
-    try { localStorage.setItem('rt_notifications_sound_enabled', soundEnabled ? '1' : '0'); } catch {}
-  }, [soundEnabled]);
-
-  const playPreset = useCallback((key: string) => {
-    try {
-      const preset = SOUND_PRESETS.find(p => p.key === key) || SOUND_PRESETS[0];
-      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const gain = ctx.createGain();
-      gain.connect(ctx.destination);
-      gain.gain.value = 0.15;
-      preset.pattern.forEach(({ t, f, d }) => {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, ctx.currentTime + t / 1000);
-        osc.connect(gain);
-        osc.start(ctx.currentTime + t / 1000);
-        osc.stop(ctx.currentTime + (t + d) / 1000 + 0.02);
-      });
-      // close context after max duration
-      const total = Math.max(...preset.pattern.map(p => p.t + p.d));
-      setTimeout(() => { try { ctx.close(); } catch {} }, total + 200);
-    } catch (e) {
-      console.warn('playPreset failed', e);
-    }
+    const audio = new Audio();
+    // Using a data URL for a simple notification beep
+    audio.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmASJofU8+KOSAQXZ';
+    
+    const notificationSound: NotificationSound = {
+      play: () => {
+        audio.currentTime = 0;
+        audio.play().catch(err => console.log('Cannot play sound:', err));
+      },
+      stop: () => {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    };
+    
+    setSound(notificationSound);
   }, []);
 
   // Load initial notifications
-  const loadNotifications = useCallback(async (showAll = false) => {
+  const loadNotifications = useCallback(async () => {
     if (!hotelId) return;
 
     try {
@@ -103,18 +69,13 @@ export const useNotifications = () => {
 
       if (error) throw error;
 
-      if (showAll) {
-        setNotifications(data || []);
-        const unread = (data || []).filter(n => n.status === 'sent').length;
-        setUnreadCount(unread);
-      } else {
-        const cutoff = Date.now() - DAY_MS;
-        const floor = Math.max(clearedAt || 0, cutoff);
-        const filtered = (data || []).filter(n => new Date(n.created_at).getTime() > floor);
-        setNotifications(filtered);
-        const unread = filtered.filter(n => n.status === 'sent').length;
-        setUnreadCount(unread);
-      }
+      const cutoff = Date.now() - DAY_MS;
+      const floor = Math.max(clearedAt || 0, cutoff);
+      const filtered = (data || []).filter(n => new Date(n.created_at).getTime() > floor);
+      setNotifications(filtered);
+
+      const unread = filtered.filter(n => n.status === 'sent').length;
+      setUnreadCount(unread);
     } catch (error: any) {
       console.error('Error loading notifications:', error);
       toast({
@@ -150,8 +111,9 @@ export const useNotifications = () => {
           setNotifications(prev => [n, ...prev].slice(0, 200));
           setUnreadCount(prev => prev + (n.status === 'sent' ? 1 : 0));
 
-          // play selected sound if enabled
-          if (soundEnabled) playPreset(selectedSound);
+          if (sound) {
+            sound.play();
+          }
 
           if (
             n.template === 'reservation_confirmation' ||
@@ -184,7 +146,7 @@ export const useNotifications = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [hotelId, playPreset, toast, clearedAt, selectedSound]);
+  }, [hotelId, sound, toast, clearedAt]);
 
   // Load notifications when hotelId changes
   useEffect(() => {
@@ -215,18 +177,10 @@ export const useNotifications = () => {
   }, []);
 
   const playNotificationSound = useCallback(() => {
-    if (soundEnabled) playPreset(selectedSound);
-  }, [playPreset, selectedSound, soundEnabled]);
-
-  const testSound = useCallback((key: string) => {
-    playPreset(key);
-  }, [playPreset]);
-
-  // Expose a global helper so UI select can test sound synchronously
-  useEffect(() => {
-    try { (window as any).__testNotifSound = testSound; } catch {}
-    return () => { try { delete (window as any).__testNotifSound; } catch {} };
-  }, [testSound]);
+    if (sound) {
+      sound.play();
+    }
+  }, [sound]);
 
   return {
     notifications,
@@ -235,12 +189,6 @@ export const useNotifications = () => {
     loadNotifications,
     markAsRead,
     clearRealtime,
-    playNotificationSound,
-    testSound,
-    availableSounds: SOUND_PRESETS.map(s => ({ key: s.key, label: s.label })),
-    selectedSound,
-    setSelectedSound,
-    soundEnabled,
-    setSoundEnabled,
+    playNotificationSound
   };
 };

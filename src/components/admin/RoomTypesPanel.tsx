@@ -18,39 +18,6 @@ import {
 } from '@/components/ui/dialog';
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-
-function RoomTypesDebug({ hotelId }: { hotelId?: string | null }) {
-  const [out, setOut] = useState<string>('');
-  const [loading, setLoading] = useState(false);
-  const runFunctions = async () => {
-    setLoading(true);
-    try {
-      const t = await functionsApi.getRoomTypes(hotelId || undefined);
-      const r = await functionsApi.getRooms({ hotel_id: hotelId });
-      setOut(JSON.stringify({ room_types: t, rooms: r }, null, 2));
-    } catch (e:any) { setOut('Error: '+(e?.message||String(e))); }
-    setLoading(false);
-  };
-  const runSupabase = async () => {
-    setLoading(true);
-    try {
-      const typesQ = (supabase as any).from('room_types').select('*');
-      const roomsQ = (supabase as any).from('rooms').select('*');
-      if (hotelId) { typesQ.eq('hotel_id', hotelId); roomsQ.eq('hotel_id', hotelId); }
-      const [{ data: t }, { data: r }] = await Promise.all([typesQ, roomsQ]);
-      setOut(JSON.stringify({ room_types: t, rooms: r }, null, 2));
-    } catch (e:any) { setOut('Error: '+(e?.message||String(e))); }
-    setLoading(false);
-  };
-  return (
-    <div className="flex items-center gap-2">
-      <Button size="sm" variant="ghost" onClick={runFunctions} disabled={loading}>Debug Functions</Button>
-      <Button size="sm" variant="ghost" onClick={runSupabase} disabled={loading}>Debug Supabase</Button>
-      {out && <pre className="mt-2 max-h-48 overflow-auto text-xs bg-muted p-2 rounded w-full">{out}</pre>}
-    </div>
-  );
-}
 
 interface RoomStats {
   total: number;
@@ -247,47 +214,29 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
   }, []);
 
   const load = useCallback(async () => {
-    // If no hotelId provided, attempt to fetch all room types & rooms
+    if (!hotelId) {
+      setRoomTypes([]);
+      setRoomsByType({});
+      return;
+    }
+
     setLoading(true);
     try {
       const [typesResponse, roomsResponse] = await Promise.all([
-        functionsApi.getRoomTypes(hotelId || undefined),
-        functionsApi.getRooms(hotelId ? { hotel_id: hotelId } : {}),
+        functionsApi.getRoomTypes(hotelId),
+        functionsApi.getRooms({ hotel_id: hotelId }),
       ]);
-      console.debug('RoomTypesPanel.load - getRoomTypes response:', typesResponse);
-      console.debug('RoomTypesPanel.load - getRooms response:', roomsResponse);
 
-      let typeRows = Array.isArray(typesResponse?.data)
+      const typeRows = Array.isArray(typesResponse?.data)
         ? typesResponse.data
         : Array.isArray(typesResponse)
           ? typesResponse
           : [];
-      let roomRows = Array.isArray(roomsResponse?.data)
+      const roomRows = Array.isArray(roomsResponse?.data)
         ? roomsResponse.data
         : Array.isArray(roomsResponse)
           ? roomsResponse
           : [];
-
-      // Fallback to direct Supabase if functions API returned nothing
-      if ((typeRows.length === 0 && roomRows.length === 0) || (typesResponse && (typesResponse.ok === false || (typesResponse.error && !typeRows.length)))) {
-        try {
-          const { supabase } = await import('@/integrations/supabase/client');
-          const typesQ = (supabase as any).from('room_types').select('*');
-          const roomsQ = (supabase as any).from('rooms').select('*');
-          if (hotelId) {
-            typesQ.eq('hotel_id', hotelId);
-            roomsQ.eq('hotel_id', hotelId);
-          }
-          const [{ data: typesData }, { data: roomsData }] = await Promise.all([
-            typesQ,
-            roomsQ,
-          ]);
-          typeRows = Array.isArray(typesData) ? typesData : typeRows;
-          roomRows = Array.isArray(roomsData) ? roomsData : roomRows;
-        } catch (fbErr) {
-          console.warn('RoomTypesPanel fallback failed', fbErr);
-        }
-      }
 
       const normalizedTypes = typeRows.map(normalizeRoomType);
       const normalizedRooms = roomRows.map(normalizeRoom);
@@ -321,8 +270,9 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
   useEffect(() => {
     setForm(createEmptyForm(hotelId));
     setDialogOpen(false);
-    // Always attempt to load types/rooms — if hotelId is empty, load all
-    load();
+    if (hotelId) {
+      load();
+    }
   }, [hotelId, load]);
 
   const startCreate = () => {
@@ -450,38 +400,7 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
         {!hotelId ? (
           <p className="text-sm text-muted-foreground">Selecione ou cadastre um hotel para gerenciar tipos de quarto.</p>
         ) : sortedRoomTypes.length === 0 ? (
-          (() => {
-            const hasReal = roomTypes.length > 0 || Object.keys(roomsByType).length > 0;
-            if (!hasReal) {
-              return (
-                <div>
-                  <div className="border rounded-lg p-4 space-y-4">
-                    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                      <div>
-                        <h3 className="text-lg font-semibold">Suíte Demo</h3>
-                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mt-1">
-                          <span>R$ 200,00 / noite</span>
-                          <span>• 2 hóspedes</span>
-                          <span>• slug: <code>suite-demo</code></span>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-2">Exemplo de tipo de quarto (dados de demonstração)</p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Badge variant="default">Ativo</Badge>
-                        <Badge variant="outline">Publicado</Badge>
-                        <Badge variant="secondary">1 quartos</Badge>
-                        <Badge variant="secondary">1 ativos</Badge>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">Quartos vinculados: 101</p>
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-2">Mostrando dados de exemplo (não persistem)</p>
-                </div>
-              );
-            }
-            return <p className="text-sm text-muted-foreground">Nenhum tipo de quarto cadastrado ainda.</p>;
-          })()
+          <p className="text-sm text-muted-foreground">Nenhum tipo de quarto cadastrado ainda.</p>
         ) : (
           <div className="space-y-4">
             {sortedRoomTypes.map((type) => {
