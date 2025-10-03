@@ -1193,7 +1193,7 @@ const Admin = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <h1 className="text-3xl font-bold">Painel Administrativo</h1>
 
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList>
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
