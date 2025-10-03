@@ -108,7 +108,12 @@ export const NotificationPanel = ({ className }: NotificationPanelProps) => {
           <select
             aria-label="Som de notificação"
             value={selectedSound}
-            onChange={(e) => setSelectedSound(e.target.value)}
+            onChange={(e) => {
+              const k = e.target.value;
+              setSelectedSound(k);
+              // test sound immediately when user selects
+              try { (window as any).__testNotifSound && (window as any).__testNotifSound(k); } catch {}
+            }}
             className="text-sm rounded-md border px-2 py-1 bg-transparent"
             title="Selecionar som"
           >
