@@ -175,8 +175,8 @@ const Gallery = () => {
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   }, [page, totalPages]);
 
-  const showStartEllipsis = paginationRange[0] > 1;
-  const showEndEllipsis = paginationRange[paginationRange.length - 1] < totalPages;
+  const showStartEllipsis = paginationRange.length > 0 && paginationRange[0] > 1;
+  const showEndEllipsis = paginationRange.length > 0 && paginationRange[paginationRange.length - 1] < totalPages;
 
   return (
     <div className="min-h-screen p-6">
