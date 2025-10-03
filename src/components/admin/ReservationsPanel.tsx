@@ -198,6 +198,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       guests: Number(form.guests) || 1,
       total: form.total.trim() ? Number(form.total) : 0,
       status: form.status,
+      room_type_id: (form as any).room_type_id || null,
       room_id: form.room_id || null,
       notes: form.notes.trim() || null,
     };
