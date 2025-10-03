@@ -20,8 +20,16 @@ export default function ReviewsSection() {
       }
       try {
         const res = await functionsApi.getReviews({ hotel_id: hotelId, status: 'approved' });
-        const data = Array.isArray(res?.data)
-          ? (res.data as Review[])
+        if (!res) {
+          if (active) setRows([]);
+          return;
+        }
+        if ((res as any).ok === false) {
+          if (active) setRows([]);
+          return;
+        }
+        const data = Array.isArray((res as any)?.data)
+          ? ((res as any).data as Review[])
           : Array.isArray(res)
             ? (res as Review[])
             : [];
