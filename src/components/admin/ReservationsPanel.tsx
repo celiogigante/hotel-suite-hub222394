@@ -347,6 +347,19 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
             </Select>
           </div>
           <div>
+            <Label>Tipo de Quarto</Label>
+            <Select value={(form as any).room_type_id || ''} onValueChange={(value) => handleInputChange('room_type_id' as any, value === '__none' ? '' : value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione um tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none">Sem tipo</SelectItem>
+                {roomTypes.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
             <Label>Quarto</Label>
             <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value === '__none' ? '' : value)}>
               <SelectTrigger>
@@ -354,7 +367,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none">Sem quarto</SelectItem>
-                {rooms.map((room) => (
+                {rooms.filter(r => !(form as any).room_type_id || r.room_type_id === (form as any).room_type_id).map((room) => (
                   <SelectItem key={room.id} value={room.id}>
                     {room.label}
                   </SelectItem>
