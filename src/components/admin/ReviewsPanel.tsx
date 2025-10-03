@@ -32,7 +32,20 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
       if (status !== 'all') params.status = status;
       if (onlyFeatured) params.is_featured = true;
       const res = await functionsApi.getReviews(params);
-      const rows = Array.isArray(res?.data) ? (res!.data as Review[]) : [];
+
+      // handle structured error result from fetchJson fallback
+      if (!res) {
+        toast({ title: 'Erro de rede', description: 'Não foi possível conectar às Functions. Tentando fallback.', variant: 'destructive' });
+        setItems([]);
+        return;
+      }
+      if ((res as any).ok === false) {
+        toast({ title: 'Erro', description: (res as any).error || 'Não foi possível carregar avaliações.', variant: 'destructive' });
+        setItems([]);
+        return;
+      }
+
+      const rows = Array.isArray((res as any)?.data) ? ((res as any).data as Review[]) : Array.isArray(res) ? (res as Review[]) : [];
       setItems(rows);
     } catch (e: any) {
       toast({ title: 'Erro ao carregar avaliações', description: e.message || String(e), variant: 'destructive' });
