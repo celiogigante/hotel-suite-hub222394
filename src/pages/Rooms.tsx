@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
-import { getAmenityIcon } from '@/lib/amenities';
+import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -144,27 +144,20 @@ const Rooms = () => {
 
                     <div>
                       <h4 className="font-medium text-foreground mb-2">Comodidades:</h4>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {room.amenities.map((amenity, i) => {
                           const Icon = getAmenityIcon(amenity);
+                          const label = getAmenityLabel(amenity);
                           return (
-                            <div key={i} className="flex items-center gap-1 bg-muted/50 px-2 py-1 rounded-md text-xs">
-                              <Icon className="w-3 h-3" />
-                              <span>{amenity}</span>
+                            <div key={i} className="flex items-center gap-2 text-sm">
+                              <Icon className="w-4 h-4 text-primary" />
+                              <span>{label}</span>
                             </div>
                           );
                         })}
                       </div>
                     </div>
 
-                    <div>
-                      <h4 className="font-medium text-foreground mb-2">Características:</h4>
-                      <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
-                        {room.features.map((feature, i) => (
-                          <div key={i} className="flex items-center gap-1"><div className="w-1 h-1 bg-primary rounded-full"></div>{feature}</div>
-                        ))}
-                      </div>
-                    </div>
 
                     <div className="flex gap-3 pt-4">
                       <Button variant="outline" className="flex-1" size="sm">Ver Detalhes</Button>
