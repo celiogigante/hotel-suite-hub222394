@@ -188,6 +188,7 @@ const Account = () => {
       const nextReview = response.data as Review;
       setReview(nextReview);
       setReviewDialogOpen(false);
+      persistReviewPromptState('dismissed');
 
       toast({
         title: review ? 'Avaliação atualizada' : 'Avaliação enviada',
