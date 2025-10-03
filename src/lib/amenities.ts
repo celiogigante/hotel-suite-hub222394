@@ -61,15 +61,25 @@ export const AMENITIES: AmenityOption[] = [
 
 const byKey: Record<string, AmenityOption> = Object.fromEntries(AMENITIES.map((a) => [a.key, a]));
 
+const normalize = (s: string) => s
+  .normalize('NFD')
+  .replace(/\p{Diacritic}/gu, '')
+  .replace(/[\s_\-–—]/g, '')
+  .toLowerCase();
+
 export const findAmenity = (value: string): AmenityOption | null => {
   if (!value) return null;
   const key = value.trim();
   if (byKey[key]) return byKey[key];
-  const lower = key.toLowerCase();
-  const match = AMENITIES.find((a) => a.label.toLowerCase() === lower);
-  if (match) return match;
-  const fuzzy = AMENITIES.find((a) => lower.includes(a.label.toLowerCase()) || a.label.toLowerCase().includes(lower));
-  return fuzzy || null;
+  const n = normalize(key);
+  for (const a of AMENITIES) {
+    if (normalize(a.label) === n) return a;
+  }
+  for (const a of AMENITIES) {
+    const na = normalize(a.label);
+    if (na.includes(n) || n.includes(na)) return a;
+  }
+  return null;
 };
 
 export const getAmenityIcon = (value: string) => (findAmenity(value)?.Icon) || Car;
