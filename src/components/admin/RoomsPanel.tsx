@@ -73,12 +73,12 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
-    if (!hotelId) return;
+    // Load room types and rooms. If hotelId is not provided, fetch all.
     setLoading(true);
     try {
       const [typesResponse, roomsResponse] = await Promise.all([
-        functionsApi.getRoomTypes(hotelId),
-        functionsApi.getRooms({ hotel_id: hotelId }),
+        functionsApi.getRoomTypes(hotelId || undefined),
+        functionsApi.getRooms(hotelId ? { hotel_id: hotelId } : {}),
       ]);
       console.debug('RoomsPanel.load - getRoomTypes response:', typesResponse);
       console.debug('RoomsPanel.load - getRooms response:', roomsResponse);
