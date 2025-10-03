@@ -450,7 +450,38 @@ export default function RoomTypesPanel({ hotelId }: { hotelId: string }) {
         {!hotelId ? (
           <p className="text-sm text-muted-foreground">Selecione ou cadastre um hotel para gerenciar tipos de quarto.</p>
         ) : sortedRoomTypes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum tipo de quarto cadastrado ainda.</p>
+          (() => {
+            const hasReal = roomTypes.length > 0 || Object.keys(roomsByType).length > 0;
+            if (!hasReal) {
+              return (
+                <div>
+                  <div className="border rounded-lg p-4 space-y-4">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold">Suíte Demo</h3>
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <span>R$ 200,00 / noite</span>
+                          <span>• 2 hóspedes</span>
+                          <span>• slug: <code>suite-demo</code></span>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-2">Exemplo de tipo de quarto (dados de demonstração)</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant="default">Ativo</Badge>
+                        <Badge variant="outline">Publicado</Badge>
+                        <Badge variant="secondary">1 quartos</Badge>
+                        <Badge variant="secondary">1 ativos</Badge>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">Quartos vinculados: 101</p>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-2">Mostrando dados de exemplo (não persistem)</p>
+                </div>
+              );
+            }
+            return <p className="text-sm text-muted-foreground">Nenhum tipo de quarto cadastrado ainda.</p>;
+          })()
         ) : (
           <div className="space-y-4">
             {sortedRoomTypes.map((type) => {
