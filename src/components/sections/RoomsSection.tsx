@@ -220,11 +220,16 @@ export const RoomsSection = () => {
 
                       {room.amenities.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-6">
-                          {room.amenities.map((amenity, i) => (
-                            <Badge key={i} variant="secondary" className="text-xs">
-                              {amenity}
-                            </Badge>
-                          ))}
+                          {room.amenities.map((amenity, i) => {
+                            const Icon = getAmenityIcon(amenity);
+                            const label = getAmenityLabel(amenity);
+                            return (
+                              <Badge key={i} variant="secondary" className="text-xs flex items-center gap-1">
+                                <Icon className="w-3 h-3" />
+                                <span>{label}</span>
+                              </Badge>
+                            );
+                          })}
                         </div>
                       )}
 
