@@ -114,8 +114,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
   const [rooms, setRooms] = useState<RoomOption[]>([]);
+  const [roomTypes, setRoomTypes] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<ReservationForm>(() => createEmptyForm(hotelId));
+  const [innerTab, setInnerTab] = useState<string>('reservas');
+  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
+  const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
