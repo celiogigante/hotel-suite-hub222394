@@ -5,6 +5,8 @@ import { RoomsSection } from '@/components/sections/RoomsSection';
 import { ReservationForm } from '@/components/forms/ReservationForm';
 import { Footer } from '@/components/layout/Footer';
 import { GallerySection } from '@/components/sections/GallerySection';
+import ReviewsSection from '@/components/sections/ReviewsSection';
+import LocationSection from '@/components/sections/LocationSection';
 import hotelHero from '@/assets/hotel-hero.jpg';
 
 const Index = () => {
@@ -43,6 +45,8 @@ const Index = () => {
           <ReservationForm />
         </section>
         <GallerySection />
+        <ReviewsSection />
+        <LocationSection />
       </main>
       <Footer />
     </div>
