@@ -20,7 +20,7 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [items, setItems] = useState<Review[]>([]);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<ReviewStatus | 'all'>('pending');
+  const [status, setStatus] = useState<ReviewStatus | 'all'>('all');
   const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [search, setSearch] = useState('');
 
