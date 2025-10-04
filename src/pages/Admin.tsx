@@ -42,7 +42,36 @@ type IntegrationRow = {
 };
 
 const PROVIDERS: IntegrationRow['provider'][] = ['supabase', 'mercadopago', 'resend', 'imagekit', 'builder_cms'];
+const HERO_PROVIDER = 'hero' as const;
 const NOTIFICATIONS_PAGE_SIZE = 10;
+
+const parseIntegrationConfig = (raw: any): Record<string, any> => {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw === 'object' && raw !== null) {
+    return raw as Record<string, any>;
+  }
+  return {};
+};
+
+const pickNonEmptyString = (values: unknown[]): string | null => {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim();
+    }
+    if (value !== null && value !== undefined) {
+      const str = String(value).trim();
+      if (str) return str;
+    }
+  }
+  return null;
+};
 
 const Admin = () => {
   const [activeTab, setActiveTab] = useState<string>('overview');
