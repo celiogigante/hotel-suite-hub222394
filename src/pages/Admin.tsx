@@ -571,6 +571,17 @@ const Admin = () => {
     } catch {}
   };
 
+  useEffect(() => {
+    setNotifPage(1);
+  }, [hotelId]);
+
+  useEffect(() => {
+    const total = Math.max(1, Math.ceil(notifs.length / NOTIFICATIONS_PAGE_SIZE));
+    if (notifPage > total) {
+      setNotifPage(total);
+    }
+  }, [notifPage, notifs.length]);
+
   const refreshGallery = async () => {
     // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
