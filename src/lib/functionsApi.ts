@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
-import { isSandboxedIframe } from '@/lib/utils';
+import { isSandboxedIframe, safeStringify } from '@/lib/utils';
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -471,7 +471,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
       }
     } catch (fallbackErr) {
-      console.error('fetchJson fallback error', fallbackErr);
+      console.error('fetchJson fallback error', fallbackErr instanceof Error ? fallbackErr : safeStringify(fallbackErr));
     }
 
     return { ok: false, error: primaryError instanceof Error ? primaryError.message : String(primaryError) };
@@ -507,7 +507,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
       }
     } catch (fallbackErr) {
-      console.error('fetchJson fallback-on-5xx error', fallbackErr);
+      console.error('fetchJson fallback-on-5xx error', fallbackErr instanceof Error ? fallbackErr : safeStringify(fallbackErr));
     }
 
     return { ok: false, error: String(message), status: res.status };
