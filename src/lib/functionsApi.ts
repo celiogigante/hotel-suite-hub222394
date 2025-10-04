@@ -583,7 +583,7 @@ export default {
   // checkin
   doCheckin, doCheckout,
   // charges
-  getCharges, addCharge,
+  getCharges, addCharge, deleteCharge,
   // home room cards
   getHomeRoomCards, getHomeRoomCard, createHomeRoomCard, updateHomeRoomCard, deleteHomeRoomCard,
   // payments
