@@ -68,6 +68,55 @@ type ReservationForm = {
   notes: string;
 };
 
+const ITEMS_PER_PAGE = 10;
+
+type ChargeDraft = {
+  id: string;
+  product_id: string | null;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  currency: string;
+};
+
+type PaymentStatus = 'approved' | 'pending' | 'rejected' | 'refunded' | 'cancelled';
+
+type PaymentDraft = {
+  id: string;
+  amount: number;
+  currency: string;
+  provider: string;
+  status: PaymentStatus;
+};
+
+const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['approved', 'pending', 'rejected', 'refunded', 'cancelled'];
+
+const generateLocalId = () => {
+  const globalCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as Crypto | undefined) : undefined;
+  if (globalCrypto && typeof globalCrypto.randomUUID === 'function') {
+    return globalCrypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+};
+
+const createChargeForm = () => ({
+  product_id: '',
+  description: '',
+  unit_price: '',
+  quantity: '1',
+  currency: 'BRL',
+});
+
+const createWalkInPaymentForm = (): { amount: string; currency: string; provider: string; status: PaymentStatus } => ({
+  amount: '',
+  currency: 'BRL',
+  provider: 'caixa',
+  status: 'approved',
+});
+
+type ChargeFormState = ReturnType<typeof createChargeForm>;
+type WalkInPaymentFormState = ReturnType<typeof createWalkInPaymentForm>;
+
 const normalizeReservation = (row: any): ReservationItem => ({
   id: row.id,
   reservation_code: row.reservation_code ?? '',
@@ -119,18 +168,19 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [roomTypes, setRoomTypes] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<ReservationForm>(() => createEmptyForm(hotelId));
+  const [page, setPage] = useState<number>(1);
   const [innerTab, setInnerTab] = useState<string>('reservas');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
   const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
-  const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Produtos e consumos
   const [products, setProducts] = useState<{ id: string; name: string; price: number; currency?: string }[]>([]);
   const [charges, setCharges] = useState<any[]>([]);
-  const [chargeForm, setChargeForm] = useState<{ product_id: string; description: string; unit_price: string; quantity: string; currency: string }>({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
+  const [chargeForm, setChargeForm] = useState<ChargeFormState>(() => createChargeForm());
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentProvider, setPaymentProvider] = useState<string>('caixa');
-  const [paymentStatus, setPaymentStatus] = useState<'approved'|'pending'|'rejected'|'refunded'|'cancelled'>('approved');
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('approved');
 
   // Walk-in (balcão)
   const [walkInHasAccount, setWalkInHasAccount] = useState<boolean>(false);
@@ -145,6 +195,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     total: '',
     notes: '',
   });
+  const [walkInChargeForm, setWalkInChargeForm] = useState<ChargeFormState>(() => createChargeForm());
+  const [walkInChargesDraft, setWalkInChargesDraft] = useState<ChargeDraft[]>([]);
+  const [walkInPaymentForm, setWalkInPaymentForm] = useState<WalkInPaymentFormState>(() => createWalkInPaymentForm());
+  const [walkInPaymentsDraft, setWalkInPaymentsDraft] = useState<PaymentDraft[]>([]);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
@@ -174,6 +228,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       });
 
       setReservations(normalizedReservations);
+      setPage(1);
       setRooms(roomRows.map((rr:any) => ({ id: rr.id, label: String(rr.room_number ?? rr.number ?? ''), room_type_id: rr.room_type_id ?? null })) as RoomOption[]);
       setRoomTypes(typeRows.map((t:any) => ({ id: t.id, name: t.name ?? 'Sem nome' })));
       setProducts(productRows.map((p:any) => ({ id: p.id, name: p.name ?? '', price: Number(p.price ?? 0), currency: p.currency || 'BRL' })));
@@ -196,11 +251,40 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   }, [hotelId, load]);
 
   useEffect(() => {
-    setCheckedReservation(null);
-    setCharges([]);
-    setChargeForm({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
-    setPaymentAmount('');
+    setPage((prev) => {
+      const maxPage = Math.max(1, Math.ceil(reservations.length / ITEMS_PER_PAGE));
+      return prev > maxPage ? maxPage : prev;
+    });
+  }, [reservations.length]);
+
+  useEffect(() => {
+    if (innerTab !== 'checkin') {
+      setCheckedReservation(null);
+      setCharges([]);
+      setChargeForm(createChargeForm());
+      setPaymentAmount('');
+    }
   }, [innerTab]);
+
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(reservations.length / ITEMS_PER_PAGE)), [reservations.length]);
+
+  const paginatedReservations = useMemo(() => {
+    const start = (page - 1) * ITEMS_PER_PAGE;
+    return reservations.slice(start, start + ITEMS_PER_PAGE);
+  }, [reservations, page]);
+
+  const pageStart = reservations.length === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
+  const pageEnd = Math.min(page * ITEMS_PER_PAGE, reservations.length);
+
+  const walkInChargesTotal = useMemo(
+    () => walkInChargesDraft.reduce((acc, item) => acc + item.unit_price * item.quantity, 0),
+    [walkInChargesDraft],
+  );
+
+  const walkInPaymentsTotal = useMemo(
+    () => walkInPaymentsDraft.reduce((acc, item) => acc + item.amount, 0),
+    [walkInPaymentsDraft],
+  );
 
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -427,6 +511,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
         await load();
         const res2 = await functionsApi.getCharges(checkedReservation.id);
         setCharges(Array.isArray(res2?.data) ? res2.data : []);
+        setChargeForm(createChargeForm());
       }
     } catch (e:any) {
       toast({ title: 'Falha ao adicionar consumo', description: String(e?.message || e), variant: 'destructive' });
@@ -445,6 +530,67 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     } catch (e:any) {
       toast({ title: 'Falha ao registrar pagamento', description: String(e?.message || e), variant: 'destructive' });
     } finally { setLoading(false); }
+  };
+
+  const handleAddWalkInChargeDraft = () => {
+    const product = products.find((p) => p.id === walkInChargeForm.product_id) || null;
+    const description = product ? product.name : walkInChargeForm.description.trim();
+    if (!description) {
+      toast({ title: 'Informe produto ou descrição', variant: 'destructive' });
+      return;
+    }
+    const unit = walkInChargeForm.unit_price.trim() ? parseFloat(walkInChargeForm.unit_price) : product?.price ?? 0;
+    if (!Number.isFinite(unit) || unit < 0) {
+      toast({ title: 'Valor inválido', description: 'Defina um valor unitário válido.', variant: 'destructive' });
+      return;
+    }
+    const qty = parseInt(walkInChargeForm.quantity || '1', 10) || 1;
+    setWalkInChargesDraft((prev) => [
+      ...prev,
+      {
+        id: generateLocalId(),
+        product_id: product ? product.id : null,
+        description,
+        quantity: qty,
+        unit_price: unit,
+        currency: product?.currency || walkInChargeForm.currency || 'BRL',
+      },
+    ]);
+    setWalkInChargeForm(createChargeForm());
+  };
+
+  const handleRemoveWalkInChargeDraft = (id: string) => {
+    setWalkInChargesDraft((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleAddWalkInPaymentDraft = () => {
+    const amount = parseFloat(walkInPaymentForm.amount || '0');
+    if (!(amount > 0)) {
+      toast({ title: 'Valor inválido', variant: 'destructive' });
+      return;
+    }
+    setWalkInPaymentsDraft((prev) => [
+      ...prev,
+      {
+        id: generateLocalId(),
+        amount,
+        currency: walkInPaymentForm.currency || 'BRL',
+        provider: walkInPaymentForm.provider || 'caixa',
+        status: walkInPaymentForm.status,
+      },
+    ]);
+    setWalkInPaymentForm(createWalkInPaymentForm());
+  };
+
+  const handleRemoveWalkInPaymentDraft = (id: string) => {
+    setWalkInPaymentsDraft((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleSyncWalkInTotal = () => {
+    setWalkInForm((prev:any) => ({
+      ...prev,
+      total: walkInChargesTotal > 0 ? walkInChargesTotal.toFixed(2) : '',
+    }));
   };
 
   return (
