@@ -946,7 +946,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     {charges.map((c:any) => (
                       <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
                         <div>{c.description} × {c.quantity}</div>
-                        <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                        <div className="flex items-center gap-2">
+                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                        </div>
                       </div>
                     ))}
                     {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
@@ -1039,7 +1042,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     {charges.map((c:any) => (
                       <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
                         <div>{c.description} × {c.quantity}</div>
-                        <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                        <div className="flex items-center gap-2">
+                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                        </div>
                       </div>
                     ))}
                     {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
