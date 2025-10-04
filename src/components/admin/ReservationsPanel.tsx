@@ -555,13 +555,18 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
 
       toast({ title: 'Consumo excluído' });
 
-      // try to refresh charges in background to ensure consistency
+      // reload full data to ensure UI is consistent
+      try {
+        await load();
+      } catch {}
+
+      // refresh charges explicitly
       if (checkedReservation?.id) {
         try {
           const res2 = await functionsApi.getCharges(checkedReservation.id);
           setCharges(Array.isArray(res2?.data) ? res2.data : []);
         } catch {
-          // ignore background refresh errors
+          // ignore
         }
       }
 
