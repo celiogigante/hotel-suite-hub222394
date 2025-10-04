@@ -148,44 +148,42 @@ export const createReservation = async (params: {
     ]);
 
     const adminEmail = (settings as Tables<'hotel_settings'> | null)?.contact_email || null;
-    if (adminEmail) {
-      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
-      const url = `${fnBase}/functions/v1/notify-reservation`;
-      // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
-      const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
-      const sendSubdomain = hotelDomain
-        ? (hotelDomain.startsWith('www.') ? `send.${hotelDomain}` : `send.www.${hotelDomain}`)
-        : null;
-      await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hotel_id: params.hotelId,
-          reservation_id: res.id,
-          to_admin: adminEmail,
-          to_customer: params.customer.email,
-          customer_name: params.customer.name || params.customer.email,
-          customer_phone: params.customer.phone || params.customer.whatsapp || null,
-          check_in: params.checkIn,
-          check_out: params.checkOut,
-          nights: nights.length,
-          guests: params.guests,
-          total,
-          room_type_name,
-          hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
-          domain: hotelDomain,
-          send_subdomain: sendSubdomain,
-        }),
-      }).catch(() => {});
-      
-      // Chamar process-notifications para enviar emails imediatamente
-      const processUrl = `${fnBase}/functions/v1/process-notifications`;
-      fetch(processUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      }).catch(() => {});
-    }
+    const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+    const url = `${fnBase}/functions/v1/notify-reservation`;
+    // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
+    const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
+    const sendSubdomain = hotelDomain
+      ? (hotelDomain.startsWith('www.') ? `send.${hotelDomain}` : `send.www.${hotelDomain}`)
+      : null;
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hotel_id: params.hotelId,
+        reservation_id: res.id,
+        to_admin: adminEmail,
+        to_customer: params.customer.email,
+        customer_name: params.customer.name || params.customer.email,
+        customer_phone: params.customer.phone || params.customer.whatsapp || null,
+        check_in: params.checkIn,
+        check_out: params.checkOut,
+        nights: nights.length,
+        guests: params.guests,
+        total,
+        room_type_name,
+        hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
+        domain: hotelDomain,
+        send_subdomain: sendSubdomain,
+      }),
+    }).catch(() => {});
+
+    // Chamar process-notifications para enviar emails imediatamente
+    const processUrl = `${fnBase}/functions/v1/process-notifications`;
+    fetch(processUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    }).catch(() => {});
   } catch (_) {
     // do not block reservation if notification fails
   }
