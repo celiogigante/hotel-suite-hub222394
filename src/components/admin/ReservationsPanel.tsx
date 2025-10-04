@@ -511,6 +511,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
         await load();
         const res2 = await functionsApi.getCharges(checkedReservation.id);
         setCharges(Array.isArray(res2?.data) ? res2.data : []);
+        setChargeForm(createChargeForm());
       }
     } catch (e:any) {
       toast({ title: 'Falha ao adicionar consumo', description: String(e?.message || e), variant: 'destructive' });
