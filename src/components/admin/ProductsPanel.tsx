@@ -19,6 +19,9 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const [items, setItems] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<Partial<Product>>({ hotel_id: hotelId, currency: 'BRL', category: 'general' });
+  const [categoryFilter, setCategoryFilter] = useState<string>('__all');
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [newCategory, setNewCategory] = useState('');
 
   const load = async () => {
     setLoading(true);
