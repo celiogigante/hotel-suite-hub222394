@@ -555,12 +555,13 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
               </div>
 
               <div className="md:col-span-3 flex gap-2">
-                <Button onClick={async () => {
+                <Button disabled={!checkedReservation || !checkedReservation.room_id || checkedReservation.status !== 'pending' || (checkedReservation.check_in > todayStr)} onClick={async () => {
                   if (!checkedReservation) { toast({ title: 'Selecione uma reserva' }); return; }
                   if (!checkedReservation.room_id) { toast({ title: 'Selecione um quarto para check-in', variant: 'destructive' }); return; }
                   setLoading(true);
                   try {
-                    await functionsApi.doCheckin(checkedReservation.id, checkedReservation.room_id);
+                    const res = await functionsApi.doCheckin(checkedReservation.id, checkedReservation.room_id);
+                    if (!res || res.ok === false) { toast({ title: 'Falha no check-in', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' }); await load(); return; }
                     toast({ title: 'Check-in realizado' });
                     setCheckedReservation(null);
                     await load();
