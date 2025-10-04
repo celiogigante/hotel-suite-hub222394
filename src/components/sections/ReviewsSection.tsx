@@ -5,6 +5,7 @@ import functionsApi, { type Review } from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export default function ReviewsSection() {
   const { hotelId } = useHotel();

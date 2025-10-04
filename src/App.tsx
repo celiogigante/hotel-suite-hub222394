@@ -22,6 +22,7 @@ import AdminRoute from "./components/auth/AdminRoute";
 const queryClient = new QueryClient();
 
 import ErrorBoundary from '@/components/ErrorBoundary';
+import WhatsAppButton from '@/components/layout/WhatsAppButton';
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -30,6 +31,7 @@ const App = () => (
       <Sonner />
       <ErrorBoundary>
         <BrowserRouter>
+          <WhatsAppButton />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/sobre" element={<About />} />
