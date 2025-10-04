@@ -120,6 +120,8 @@ const fetchHeroIntegration = async (hotelId: string) => {
       .select('*')
       .eq('hotel_id', hotelId)
       .eq('provider', HERO_PROVIDER)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (error) throw error;
     return data;
