@@ -499,7 +499,6 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           'home-room-cards': 'home_room_cards',
           'hotel-settings': 'hotel_settings',
           'integration-settings': 'integration_settings',
-        'integration-settings': 'integration_settings',
         'charges': 'room_charges',
         };
         const table = resourceToTable[resource] || resource;
