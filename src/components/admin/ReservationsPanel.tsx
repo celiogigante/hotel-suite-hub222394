@@ -822,6 +822,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     await load();
                   } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
                 }}>Executar Check-out</Button>
+                <Button variant="secondary" disabled={!checkedReservation || checkedReservation.status !== 'confirmed' || !(checkedReservation.check_out > todayStr)} onClick={() => handleAnticipateCheckout(checkedReservation!)}>Antecipar Check-out</Button>
                 <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
               </div>
             </div>
