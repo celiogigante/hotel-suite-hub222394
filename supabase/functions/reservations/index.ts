@@ -72,6 +72,7 @@ serve(async (req) => {
         currency: body.currency || 'BRL',
         status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
         notes: body.notes || null,
+        room_id: body.room_id || null,
       };
       const reservationItems = Array.isArray(body.items) ? body.items : [];
       const { data: reservation, error } = await client
