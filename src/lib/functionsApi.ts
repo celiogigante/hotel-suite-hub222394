@@ -107,6 +107,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'room-types': 'room_types',
         'home-room-cards': 'home_room_cards',
         'hotel-settings': 'hotel_settings',
+        'charges': 'room_charges',
       };
       const table = resourceToTable[resource] || resource;
       if (table && tableMap.has(resource)) {
@@ -241,6 +242,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'room-types': 'room_types',
         'home-room-cards': 'home_room_cards',
         'hotel-settings': 'hotel_settings',
+        'charges': 'room_charges',
       };
 
       const table = resourceToTable[resource] || resource;
@@ -322,6 +324,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           'room-types': 'room_types',
           'home-room-cards': 'home_room_cards',
           'hotel-settings': 'hotel_settings',
+        'charges': 'room_charges',
         };
         const table = resourceToTable[resource] || resource;
         if (table && tableMap.has(resource)) {
