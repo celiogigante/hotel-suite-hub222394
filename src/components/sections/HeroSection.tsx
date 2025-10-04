@@ -28,13 +28,19 @@ export const HeroSection = () => {
 
   return (
     <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden">
-      {/* Fixed Background Image */}
+      {/* Background Image: img on mobile, CSS background on desktop */}
+      <img
+        src={heroUrl}
+        alt="Hero"
+        className="absolute inset-0 w-full h-full object-cover block md:hidden"
+        loading="eager"
+        fetchPriority="high"
+      />
       <div
-        className="absolute inset-0 bg-center bg-cover bg-no-repeat md:bg-fixed"
+        className="absolute inset-0 hidden md:block bg-center bg-cover bg-no-repeat md:bg-fixed"
         style={{ backgroundImage: `url(${heroUrl})` }}
-      >
-        <div className="absolute inset-0 bg-gradient-overlay" />
-      </div>
+      />
+      <div className="absolute inset-0 bg-gradient-overlay" />
 
       {/* Content */}
       <div className="relative z-10 text-center text-white px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">

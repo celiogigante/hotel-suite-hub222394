@@ -53,10 +53,26 @@ export default function ReviewsSection() {
     return { average: Number((total / rows.length).toFixed(1)), count: rows.length };
   }, [rows]);
 
-  const display = useMemo(
+  const displaySorted = useMemo(
     () => rows.slice().sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || (b.rating || 0) - (a.rating || 0)),
     [rows],
   );
+
+  const [visibleCount, setVisibleCount] = useState<number>(6);
+  useEffect(() => {
+    const calc = () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
+      if (w < 640) return 4; // mobile
+      if (w < 1024) return 6; // tablets/md
+      return 9; // desktop/lg
+    };
+    const update = () => setVisibleCount(calc());
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const display = useMemo(() => displaySorted.slice(0, visibleCount), [displaySorted, visibleCount]);
 
   return (
     <section id="avaliacoes" className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70">

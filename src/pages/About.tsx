@@ -1,9 +1,25 @@
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Card, CardContent } from '@/components/ui/card';
-import { CheckCircle, Award, Users, Star } from 'lucide-react';
+import { CheckCircle, Award, Users, Star, MapPin, Phone, Mail } from 'lucide-react';
+import { useHotel } from '@/hooks/useHotel';
+import functionsApi from '@/lib/functionsApi';
+import { useEffect, useMemo, useState } from 'react';
 
 const About = () => {
+  const { hotelId } = useHotel();
+  const [settings, setSettings] = useState<any>(null);
+
+  useEffect(() => {
+    (async () => {
+      if (!hotelId) { setSettings(null); return; }
+      try {
+        const res = await functionsApi.getHotelSettings(hotelId);
+        setSettings(res?.data || null);
+      } catch { setSettings(null); }
+    })();
+  }, [hotelId]);
+
   const features = [
     { icon: Award, title: 'Excelência em Serviços', description: 'Atendimento personalizado 24 horas por dia' },
     { icon: Star, title: 'Avaliação 5 Estrelas', description: 'Reconhecido pelos melhores sites de viagem' },
@@ -23,8 +39,14 @@ const About = () => {
               Sobre Nosso Hotel
             </h1>
             <p className="text-xl max-w-3xl mx-auto animate-fade-in" style={{animationDelay: '0.2s'}}>
-              Uma experiência única de hospitalidade, combinando tradição e modernidade 
-              para proporcionar momentos inesquecíveis aos nossos hóspedes.
+              {settings?.address ? (
+                <span className="inline-flex items-center gap-2 justify-center">
+                  <MapPin className="w-5 h-5" />
+                  {settings.address} {settings.city ? `• ${settings.city}` : ''} {settings.state ? `- ${settings.state}` : ''}
+                </span>
+              ) : (
+                'Uma experiência única de hospitalidade, combinando tradição e modernidade para proporcionar momentos inesquecíveis.'
+              )}
             </p>
           </div>
         </section>
@@ -39,18 +61,19 @@ const About = () => {
                 </h2>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   <p>
-                    Fundado em 1985, nosso hotel nasceu do sonho de criar um refúgio urbano 
-                    onde cada hóspede se sinta em casa. Ao longo de quase quatro décadas, 
-                    mantemos o compromisso com a excelência e a inovação.
+                    {settings?.contact_phone && (
+                      <span className="inline-flex items-center gap-2 mr-4"><Phone className="w-4 h-4" /> {settings.contact_phone}</span>
+                    )}
+                    {settings?.contact_email && (
+                      <span className="inline-flex items-center gap-2"><Mail className="w-4 h-4" /> {settings.contact_email}</span>
+                    )}
                   </p>
                   <p>
-                    Localizado no coração da cidade, oferecemos uma experiência única que 
-                    combina o charme da arquitetura clássica com as mais modernas comodidades. 
-                    Cada detalhe foi cuidadosamente pensado para o seu conforto.
-                  </p>
-                  <p>
-                    Nossa equipe de profissionais altamente qualificados trabalha 24 horas por dia 
-                    para garantir que sua estadia seja perfeita, desde o check-in até o check-out.
+                    {settings?.address ? (
+                      <>Endereço: {settings.address}{settings.city ? `, ${settings.city}` : ''}{settings.state ? ` - ${settings.state}` : ''}{settings.country ? `, ${settings.country}` : ''}.</>
+                    ) : (
+                      'Nossa equipe está pronta para te receber com conforto e atenção aos detalhes.'
+                    )}
                   </p>
                 </div>
               </div>
