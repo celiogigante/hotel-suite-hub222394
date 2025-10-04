@@ -68,6 +68,52 @@ type ReservationForm = {
   notes: string;
 };
 
+const ITEMS_PER_PAGE = 10;
+
+type ChargeDraft = {
+  id: string;
+  product_id: string | null;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  currency: string;
+};
+
+type PaymentStatus = 'approved' | 'pending' | 'rejected' | 'refunded' | 'cancelled';
+
+type PaymentDraft = {
+  id: string;
+  amount: number;
+  currency: string;
+  provider: string;
+  status: PaymentStatus;
+};
+
+const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['approved', 'pending', 'rejected', 'refunded', 'cancelled'];
+
+const generateLocalId = () => {
+  const globalCrypto = typeof globalThis !== 'undefined' ? (globalThis.crypto as Crypto | undefined) : undefined;
+  if (globalCrypto && typeof globalCrypto.randomUUID === 'function') {
+    return globalCrypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+};
+
+const createChargeForm = () => ({
+  product_id: '',
+  description: '',
+  unit_price: '',
+  quantity: '1',
+  currency: 'BRL',
+});
+
+const createWalkInPaymentForm = (): { amount: string; currency: string; provider: string; status: PaymentStatus } => ({
+  amount: '',
+  currency: 'BRL',
+  provider: 'caixa',
+  status: 'approved',
+});
+
 const normalizeReservation = (row: any): ReservationItem => ({
   id: row.id,
   reservation_code: row.reservation_code ?? '',
