@@ -70,7 +70,7 @@ const shouldPreferDirectSupabase = () => {
   } catch {}
 
   try {
-    const override = localStorage.getItem('prefer_supabase_direct');
+    const override = window.localStorage?.getItem('prefer_supabase_direct');
     if (override && override !== 'false') return true;
   } catch {}
 
