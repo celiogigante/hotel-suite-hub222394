@@ -157,6 +157,24 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         if (method === 'DELETE') {
           const id = params.id;
           if (!id) throw new Error('missing id for delete');
+          if (table === 'room_charges') {
+            const { data: existing, error: exErr } = await (supabase as any).from('room_charges').select('*').eq('id', id).maybeSingle();
+            if (exErr) throw exErr;
+            if (!existing) return { ok: false, error: 'not_found' } as any;
+            const { error: delErr } = await (supabase as any).from('room_charges').delete().eq('id', id);
+            if (delErr) throw delErr;
+            try {
+              const { data: sumRes, error: sumErr } = await (supabase as any)
+                .from('room_charges')
+                .select('total')
+                .eq('reservation_id', existing.reservation_id);
+              if (!sumErr) {
+                const sum = (sumRes || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+                await (supabase as any).from('reservations').update({ total_amount: sum }).eq('id', existing.reservation_id);
+              }
+            } catch {}
+            return { ok: true };
+          }
           const { error } = await (supabase as any).from(table).delete().eq('id', id);
           if (error) throw error;
           return { ok: true };
@@ -255,6 +273,24 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         if (method === 'DELETE') {
           const id = params.id;
           if (!id) throw new Error('missing id for delete');
+          if (table === 'room_charges') {
+            const { data: existing, error: exErr } = await (supabase as any).from('room_charges').select('*').eq('id', id).maybeSingle();
+            if (exErr) throw exErr;
+            if (!existing) return { ok: false, error: 'not_found' } as any;
+            const { error: delErr } = await (supabase as any).from('room_charges').delete().eq('id', id);
+            if (delErr) throw delErr;
+            try {
+              const { data: sumRes, error: sumErr } = await (supabase as any)
+                .from('room_charges')
+                .select('total')
+                .eq('reservation_id', existing.reservation_id);
+              if (!sumErr) {
+                const sum = (sumRes || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+                await (supabase as any).from('reservations').update({ total_amount: sum }).eq('id', existing.reservation_id);
+              }
+            } catch {}
+            return { ok: true };
+          }
           const { error } = await (supabase as any).from(table).delete().eq('id', id);
           if (error) throw error;
           return { ok: true };
