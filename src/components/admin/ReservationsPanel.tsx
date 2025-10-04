@@ -273,21 +273,20 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     return reservations.slice(start, start + ITEMS_PER_PAGE);
   }, [reservations, page]);
 
+  const [payments, setPayments] = useState<any[]>([]);
+  const paymentsApprovedTotal = useMemo(() => payments.filter((p:any) => p.status === 'approved').reduce((acc:number, p:any) => acc + Number(p.amount || 0), 0), [payments]);
+
   const pageStart = reservations.length === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
   const pageEnd = Math.min(page * ITEMS_PER_PAGE, reservations.length);
   const outstandingAmount = useMemo(() => {
     const base = checkedReservation?.total_amount || 0;
-    const approved = payments.filter((p:any) => p.status === 'approved').reduce((acc:number, p:any) => acc + Number(p.amount || 0), 0);
-    return Math.max(0, base - approved);
-  }, [checkedReservation?.total_amount, payments]);
+    return Math.max(0, base - paymentsApprovedTotal);
+  }, [checkedReservation?.total_amount, paymentsApprovedTotal]);
 
   const walkInChargesTotal = useMemo(
     () => walkInChargesDraft.reduce((acc, item) => acc + item.unit_price * item.quantity, 0),
     [walkInChargesDraft],
   );
-
-  const [payments, setPayments] = useState<any[]>([]);
-  const paymentsApprovedTotal = useMemo(() => payments.filter((p:any) => p.status === 'approved').reduce((acc:number, p:any) => acc + Number(p.amount || 0), 0), [payments]);
 
   const walkInPaymentsTotal = useMemo(
     () => walkInPaymentsDraft.reduce((acc, item) => acc + item.amount, 0),
