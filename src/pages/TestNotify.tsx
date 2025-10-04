@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
 
 // Template de email do admin
@@ -80,11 +80,12 @@ const TestNotify = () => {
         room_type_name: testData.room_type_name,
         hotel_name: testData.hotel_name,
         domain: hotel?.domain || 'localhost',
+        send_subdomain: hotel?.domain ? (hotel.domain.startsWith('www.') ? `send.${hotel.domain}` : `send.www.${hotel.domain}`) : null,
       };
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
         body: JSON.stringify(payload),
       });
 
@@ -97,7 +98,7 @@ const TestNotify = () => {
           const processUrl = `${fnBase}/functions/v1/process-notifications`;
           const processResponse = await fetch(processUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
             body: '{}',
           });
           const processData = await processResponse.json();

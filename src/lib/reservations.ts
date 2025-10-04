@@ -1,4 +1,4 @@
-import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type RoomType = Tables<'room_types'>;
@@ -93,31 +93,30 @@ export const createReservation = async (params: {
 
   const { items, total, room_type_name } = await computePricing(params.hotelId, params.roomTypeId, params.checkIn, params.checkOut);
 
-  const customer = await upsertCustomer(
-    params.hotelId,
-    params.customer.email,
-    params.customer.name || null,
-    params.customer.phone || null,
-    params.userId ?? null
-  );
-
-  const { data: res, error: resErr } = await (supabase as any)
-    .from('reservations')
-    .insert({
+  // Create reservation via Edge Function (handles customer upsert with service role; bypasses RLS)
+  const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+  const createUrl = `${fnBase}/functions/v1/reservations`;
+  const createResp = await fetch(createUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+    body: JSON.stringify({
       hotel_id: params.hotelId,
-      customer_id: customer.id,
+      customer_email: params.customer.email,
+      customer_name: params.customer.name || params.customer.email,
+      customer_phone: params.customer.phone || params.customer.whatsapp || null,
       check_in: params.checkIn,
       check_out: params.checkOut,
       guests: params.guests,
-      notes: params.notes,
-      status: 'pending',
-      currency: 'BRL',
-      total_amount: total,
-      user_id: params.userId ?? null,
-    })
-    .select('id')
-    .single();
-  if (resErr) throw new Error(resErr.message);
+      total: total,
+      notes: params.notes || null,
+    }),
+  });
+  const createData = await createResp.json().catch(() => ({}));
+  if (!createResp.ok || !createData?.ok || !createData?.data?.id) {
+    const msg = createData?.error || createData?.message || 'Falha ao criar reserva (edge)';
+    throw new Error(String(msg));
+  }
+  const res = { id: createData.data.id } as { id: string };
 
   const payload = items.map(i => ({
     reservation_id: res.id,
@@ -148,44 +147,41 @@ export const createReservation = async (params: {
     ]);
 
     const adminEmail = (settings as Tables<'hotel_settings'> | null)?.contact_email || null;
-    if (adminEmail) {
-      const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
-      const url = `${fnBase}/functions/v1/notify-reservation`;
-      // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
-      const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
-      const sendSubdomain = hotelDomain
-        ? (hotelDomain.startsWith('www.') ? `send.${hotelDomain}` : `send.www.${hotelDomain}`)
-        : null;
-      await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hotel_id: params.hotelId,
-          reservation_id: res.id,
-          to_admin: adminEmail,
-          to_customer: params.customer.email,
-          customer_name: params.customer.name || params.customer.email,
-          customer_phone: params.customer.phone || params.customer.whatsapp || null,
-          check_in: params.checkIn,
-          check_out: params.checkOut,
-          nights: nights.length,
-          guests: params.guests,
-          total,
-          room_type_name,
-          hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
-          domain: hotelDomain,
-          send_subdomain: sendSubdomain,
-        }),
-      }).catch(() => {});
-      
-      // Chamar process-notifications para enviar emails imediatamente
-      const processUrl = `${fnBase}/functions/v1/process-notifications`;
-      fetch(processUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      }).catch(() => {});
-    }
+    const url = `${fnBase}/functions/v1/notify-reservation`;
+    // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
+    const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
+    const sendSubdomain = hotelDomain
+      ? (hotelDomain.startsWith('www.') ? `send.${hotelDomain}` : `send.www.${hotelDomain}`)
+      : null;
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({
+        hotel_id: params.hotelId,
+        reservation_id: res.id,
+        to_admin: adminEmail,
+        to_customer: params.customer.email,
+        customer_name: params.customer.name || params.customer.email,
+        customer_phone: params.customer.phone || params.customer.whatsapp || null,
+        check_in: params.checkIn,
+        check_out: params.checkOut,
+        nights: nights.length,
+        guests: params.guests,
+        total,
+        room_type_name,
+        hotel_name: (hotel as Tables<'hotels'> | null)?.name || null,
+        domain: hotelDomain,
+        send_subdomain: sendSubdomain,
+      }),
+    }).catch(() => {});
+
+    // Chamar process-notifications para enviar emails imediatamente
+    const processUrl = `${fnBase}/functions/v1/process-notifications`;
+    fetch(processUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: '{}',
+    }).catch(() => {});
   } catch (_) {
     // do not block reservation if notification fails
   }
