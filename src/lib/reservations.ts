@@ -147,7 +147,6 @@ export const createReservation = async (params: {
     ]);
 
     const adminEmail = (settings as Tables<'hotel_settings'> | null)?.contact_email || null;
-    const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
     const url = `${fnBase}/functions/v1/notify-reservation`;
     // compute send_subdomain to match Resend verification (try send.www.domain when appropriate)
     const hotelDomain = (hotel as Tables<'hotels'> | null)?.domain || null;
