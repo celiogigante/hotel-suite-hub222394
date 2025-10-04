@@ -1,4 +1,5 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
+import { isSandboxedIframe } from '@/lib/utils';
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -86,6 +87,63 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
 
   const baseRequestInit = { ...opts, headers } as RequestInit;
   const urlsToTry = candidates.length > 0 ? candidates : [path];
+
+  // If running in a sandboxed iframe (like Builder preview), skip network edge functions
+  // and use direct Supabase client to avoid Failed to fetch/CORS.
+  try {
+    if (isSandboxedIframe()) {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
+      const targetUrl = urlsToTry[0] || path;
+      const absoluteTarget = targetUrl.startsWith('http') ? targetUrl : `${domain}/${targetUrl.replace(/^\/+/, '')}`;
+      const u = new URL(absoluteTarget);
+      const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
+      const params = Object.fromEntries(u.searchParams.entries());
+      const tableMap = new Set([
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+      ]);
+      const resourceToTable: Record<string,string> = {
+        'room-types': 'room_types',
+        'home-room-cards': 'home_room_cards',
+        'hotel-settings': 'hotel_settings',
+      };
+      const table = resourceToTable[resource] || resource;
+      if (table && tableMap.has(resource)) {
+        if (method === 'GET') {
+          let q:any = (supabase as any).from(table).select('*');
+          Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') q = q.eq(k, v); });
+          const { data, error } = await q;
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'POST') {
+          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          const { data, error } = await (supabase as any).from(table).insert(body).select();
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'PUT') {
+          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          const id = body.id || params.id;
+          if (!id) throw new Error('missing id for update');
+          const update: any = { ...body };
+          delete update.id;
+          const { data, error } = await (supabase as any).from(table).update(update).eq('id', id).select();
+          if (error) throw error;
+          return { ok: true, data };
+        }
+        if (method === 'DELETE') {
+          const id = params.id;
+          if (!id) throw new Error('missing id for delete');
+          const { error } = await (supabase as any).from(table).delete().eq('id', id);
+          if (error) throw error;
+          return { ok: true };
+        }
+      }
+    }
+  } catch (earlyFallbackErr) {
+    console.warn('Early fallback via supabase failed', earlyFallbackErr);
+  }
 
   let res: Response | null = null;
   let fallbackRes: Response | null = null;

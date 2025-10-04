@@ -15,6 +15,8 @@ import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pendente' },
@@ -120,6 +122,21 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [innerTab, setInnerTab] = useState<string>('reservas');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
   const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
+
+  // Walk-in (balcão)
+  const [walkInHasAccount, setWalkInHasAccount] = useState<boolean>(false);
+  const [walkInForm, setWalkInForm] = useState<any>({
+    email: '',
+    name: '',
+    phone: '',
+    room_type_id: '',
+    room_id: '',
+    check_out: '',
+    guests: '1',
+    total: '',
+    notes: '',
+  });
 
   const load = useCallback(async () => {
     if (!hotelId) return;
@@ -224,10 +241,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   };
 
+  const pgErrorToMsg = (msg: string | undefined) => {
+    const m = (msg || '').toLowerCase();
+    if (m.includes('outside_checkin_window')) return 'Fora da janela de check-in (somente no dia do check-in ou após).';
+    if (m.includes('outside_checkout_window')) return 'Fora da janela de check-out (somente no dia do check-out ou após).';
+    if (m.includes('cannot transition from cancelled')) return 'Não é possível alterar reservas canceladas.';
+    if (m.includes('cannot leave paid state')) return 'Não é possível sair do estado pago.';
+    if (m.includes('must be checked in first')) return 'É necessário realizar o check-in antes.';
+    if (m.includes('room_id required for check-in')) return 'Defina um quarto para realizar o check-in.';
+    return msg || 'Operação inválida';
+  };
+
   const handleStatusChange = async (id: string, status: ReservationStatus) => {
     setLoading(true);
     try {
-      await functionsApi.updateReservationFn({ id, status });
+      const res = await functionsApi.updateReservationFn({ id, status });
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha ao atualizar status', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
       toast({ title: 'Status atualizado' });
     } catch (error) {
@@ -244,7 +277,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const handleRoomChange = async (id: string, roomId: string | null) => {
     setLoading(true);
     try {
-      await functionsApi.updateReservationFn({ id, room_id: roomId });
+      const res = await functionsApi.updateReservationFn({ id, room_id: roomId });
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha ao atribuir quarto', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, room_id: roomId } : item)));
       toast({ title: 'Quarto atribuído' });
     } catch (error) {
@@ -258,6 +296,19 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   };
 
+  const handleAnticipateCheckin = async (reservation: ReservationItem) => {
+    if (!reservation.room_id) { toast({ title: 'Selecione um quarto', variant: 'destructive' }); return; }
+    setLoading(true);
+    try {
+      const res1 = await functionsApi.updateReservationFn({ id: reservation.id, check_in: todayStr, room_id: reservation.room_id });
+      if (!res1 || res1.ok === false) { toast({ title: 'Falha ao antecipar', description: pgErrorToMsg((res1 && res1.error) || undefined), variant: 'destructive' }); await load(); return; }
+      const res2 = await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      if (!res2 || res2.ok === false) { toast({ title: 'Falha no check-in', description: pgErrorToMsg((res2 && res2.error) || undefined), variant: 'destructive' }); await load(); return; }
+      toast({ title: 'Check-in antecipado' });
+      await load();
+    } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
+  };
+
   const handleCheckin = async (reservation: ReservationItem) => {
     if (!reservation.room_id) {
       toast({
@@ -269,7 +320,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
     setLoading(true);
     try {
-      await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      const res = await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha no check-in', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       toast({ title: 'Check-in realizado' });
       await load();
     } catch (error) {
@@ -286,7 +342,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const handleCheckout = async (reservation: ReservationItem) => {
     setLoading(true);
     try {
-      await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      const res = await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha no check-out', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       toast({ title: 'Check-out realizado' });
       await load();
     } catch (error) {
@@ -312,6 +373,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
             <TabsTrigger value="reservas">Reservas</TabsTrigger>
             <TabsTrigger value="checkin">Check-in</TabsTrigger>
             <TabsTrigger value="checkout">Check-out</TabsTrigger>
+            <TabsTrigger value="balcao">Balcão</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reservas">
@@ -429,7 +491,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                         <Select
                           value={reservation.status}
                           onValueChange={(value) => handleStatusChange(reservation.id, value as ReservationStatus)}
-                          disabled={loading}
+                          disabled={loading || reservation.status === 'cancelled' || reservation.status === 'paid'}
                         >
                           <SelectTrigger>
                             <SelectValue />
@@ -448,10 +510,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                       </td>
                       <td className="text-right whitespace-nowrap">
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading}>
+                          <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading || !reservation.room_id || reservation.status !== 'pending' || (reservation.check_in > todayStr)}>
                             Check-in
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading}>
+                          <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading || reservation.status !== 'confirmed' || (reservation.check_out > todayStr)}>
                             Check-out
                           </Button>
                         </div>
@@ -466,6 +528,16 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
           <TabsContent value="checkin">
             <div className="grid gap-4 mb-4 md:grid-cols-3">
               <div className="md:col-span-3">
+                <div className="p-3 rounded-md bg-muted">
+                  <div className="text-sm font-medium">Como funciona o Check-in</div>
+                  <ul className="text-xs text-muted-foreground list-disc pl-5 mt-1">
+                    <li>Selecione a reserva e um quarto.</li>
+                    <li>Só habilita no dia do check-in (ou use “Antecipar check-in”).</li>
+                    <li>Reservas canceladas/pagas não permitem check-in.</li>
+                  </ul>
+                </div>
+              </div>
+              <div className="md:col-span-3">
                 <Label>Reserva</Label>
                 <Select value={checkedReservation?.id ?? ''} onValueChange={(v) => setCheckedReservation(reservations.find(r => r.id === v) ?? null)}>
                   <SelectTrigger>
@@ -477,6 +549,16 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     ))}
                   </SelectContent>
                 </Select>
+                {checkedReservation && (
+                  <div className="mt-2 flex items-center gap-2 text-xs">
+                    <Badge variant={checkedReservation.check_in === todayStr ? 'default' : 'secondary'}>
+                      {checkedReservation.check_in === todayStr ? 'Check-in hoje' : `Check-in em ${checkedReservation.check_in}`}
+                    </Badge>
+                    <Badge variant={checkedReservation.status === 'pending' ? 'outline' : 'secondary'}>
+                      {checkedReservation.status}
+                    </Badge>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -523,18 +605,35 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
               </div>
 
               <div className="md:col-span-3 flex gap-2">
-                <Button onClick={async () => {
+                <Button disabled={!checkedReservation || !checkedReservation.room_id || checkedReservation.status !== 'pending' || (checkedReservation.check_in > todayStr)} onClick={async () => {
                   if (!checkedReservation) { toast({ title: 'Selecione uma reserva' }); return; }
                   if (!checkedReservation.room_id) { toast({ title: 'Selecione um quarto para check-in', variant: 'destructive' }); return; }
                   setLoading(true);
                   try {
-                    await functionsApi.doCheckin(checkedReservation.id, checkedReservation.room_id);
+                    const res = await functionsApi.doCheckin(checkedReservation.id, checkedReservation.room_id);
+                    if (!res || res.ok === false) { toast({ title: 'Falha no check-in', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' }); await load(); return; }
                     toast({ title: 'Check-in realizado' });
                     setCheckedReservation(null);
                     await load();
                   } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
                 }}>Executar Check-in</Button>
+                <Button variant="secondary" disabled={!checkedReservation || !checkedReservation.room_id || !(checkedReservation.check_in > todayStr) || checkedReservation.status !== 'pending'} onClick={() => handleAnticipateCheckin(checkedReservation!)}>Antecipar Check-in</Button>
                 <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
+              </div>
+
+              <div className="md:col-span-3">
+                <div className="text-sm font-medium mb-2">Check-ins de hoje</div>
+                <div className="flex flex-wrap gap-2">
+                  {reservations.filter(r => r.status === 'pending' && r.check_in === todayStr).map(r => (
+                    <div key={r.id} className="px-2 py-1 border rounded text-xs flex items-center gap-2">
+                      <span>{r.reservation_code} — {r.customer.name}</span>
+                      <Button size="sm" variant="outline" disabled={!r.room_id} onClick={() => handleCheckin(r)}>Check-in</Button>
+                    </div>
+                  ))}
+                  {reservations.filter(r => r.status === 'pending' && r.check_in === todayStr).length === 0 && (
+                    <div className="text-xs text-muted-foreground">Nenhuma reserva para hoje.</div>
+                  )}
+                </div>
               </div>
             </div>
           </TabsContent>
@@ -556,17 +655,135 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
               </div>
 
               <div className="md:col-span-3 flex gap-2">
-                <Button onClick={async () => {
+                <Button disabled={!checkedReservation || checkedReservation.status !== 'confirmed' || (checkedReservation.check_out > todayStr)} onClick={async () => {
                   if (!checkedReservation) { toast({ title: 'Selecione uma reserva' }); return; }
                   setLoading(true);
                   try {
-                    await functionsApi.doCheckout(checkedReservation.id, checkedReservation.room_id ?? undefined);
+                    const res = await functionsApi.doCheckout(checkedReservation.id, checkedReservation.room_id ?? undefined);
+                    if (!res || res.ok === false) { toast({ title: 'Falha no check-out', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' }); await load(); return; }
                     toast({ title: 'Check-out realizado' });
                     setCheckedReservation(null);
                     await load();
                   } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
                 }}>Executar Check-out</Button>
                 <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="balcao">
+            <div className="grid gap-4 mb-4 md:grid-cols-3">
+              <div className="md:col-span-3 p-3 rounded-md bg-muted">
+                <div className="text-sm font-medium">Check-in de balcão (sem reserva)</div>
+                <ul className="text-xs text-muted-foreground list-disc pl-5 mt-1">
+                  <li>Cria a reserva e faz o check-in na hora.</li>
+                  <li>Preencha e-mail para localizar/cadastrar o cliente.</li>
+                </ul>
+              </div>
+
+              <div className="md:col-span-3 flex items-center gap-2">
+                <Switch checked={walkInHasAccount} onCheckedChange={(v:any) => setWalkInHasAccount(!!v)} />
+                <span className="text-sm">Cliente já tem cadastro</span>
+              </div>
+
+              <div>
+                <Label>E-mail</Label>
+                <Input value={walkInForm.email} onChange={(e) => setWalkInForm((p:any) => ({ ...p, email: e.target.value }))} placeholder="email@cliente.com" />
+              </div>
+              {!walkInHasAccount && (
+                <>
+                  <div>
+                    <Label>Nome</Label>
+                    <Input value={walkInForm.name} onChange={(e) => setWalkInForm((p:any) => ({ ...p, name: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label>Telefone</Label>
+                    <Input value={walkInForm.phone} onChange={(e) => setWalkInForm((p:any) => ({ ...p, phone: e.target.value }))} />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <Label>Tipo de Quarto</Label>
+                <Select value={walkInForm.room_type_id} onValueChange={(v) => setWalkInForm((p:any) => ({ ...p, room_type_id: v === '__none' ? '' : v }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem tipo</SelectItem>
+                    {roomTypes.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Quarto</Label>
+                <Select value={walkInForm.room_id} onValueChange={(v) => setWalkInForm((p:any) => ({ ...p, room_id: v === '__none' ? '' : v }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um quarto" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem quarto</SelectItem>
+                    {rooms.filter((r:any) => !walkInForm.room_type_id || r.room_type_id === walkInForm.room_type_id).map((room) => (
+                      <SelectItem key={room.id} value={room.id}>{room.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Entrada</Label>
+                <Input type="date" value={todayStr} disabled />
+              </div>
+              <div>
+                <Label>Saída</Label>
+                <Input type="date" value={walkInForm.check_out} onChange={(e) => setWalkInForm((p:any) => ({ ...p, check_out: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Hóspedes</Label>
+                <Input type="number" min="1" value={walkInForm.guests} onChange={(e) => setWalkInForm((p:any) => ({ ...p, guests: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Total (R$)</Label>
+                <Input type="number" min="0" step="0.01" value={walkInForm.total} onChange={(e) => setWalkInForm((p:any) => ({ ...p, total: e.target.value }))} />
+              </div>
+              <div className="md:col-span-3">
+                <Label>Observações</Label>
+                <Textarea value={walkInForm.notes} onChange={(e) => setWalkInForm((p:any) => ({ ...p, notes: e.target.value }))} rows={3} />
+              </div>
+
+              <div className="md:col-span-3 flex gap-2">
+                <Button onClick={async () => {
+                  const email = String(walkInForm.email || '').trim();
+                  if (!email) { toast({ title: 'Informe o e-mail do cliente', variant: 'destructive' }); return; }
+                  if (!walkInForm.room_id) { toast({ title: 'Selecione um quarto', variant: 'destructive' }); return; }
+                  if (!walkInForm.check_out) { toast({ title: 'Informe a data de saída', variant: 'destructive' }); return; }
+                  setLoading(true);
+                  try {
+                    const payload:any = {
+                      hotel_id: hotelId,
+                      customer_email: email,
+                      customer_name: walkInHasAccount ? null : (walkInForm.name || null),
+                      customer_phone: walkInHasAccount ? null : (walkInForm.phone || null),
+                      check_in: todayStr,
+                      check_out: walkInForm.check_out,
+                      guests: Number(walkInForm.guests) || 1,
+                      total: walkInForm.total ? Number(walkInForm.total) : 0,
+                      status: 'pending',
+                      room_id: walkInForm.room_id || null,
+                      notes: walkInForm.notes || null,
+                    };
+                    const res1 = await functionsApi.createReservationFn(payload);
+                    if (!res1 || res1.ok === false) { toast({ title: 'Falha ao criar reserva', description: pgErrorToMsg((res1 && res1.error) || undefined), variant: 'destructive' }); return; }
+                    const created = Array.isArray(res1.data) ? res1.data[0] : (res1.data || res1);
+                    const rid = created?.id || created?.data?.id || null;
+                    if (!rid) { toast({ title: 'Erro', description: 'Reserva não retornou ID.', variant: 'destructive' }); return; }
+                    const res2 = await functionsApi.doCheckin(rid, walkInForm.room_id);
+                    if (!res2 || res2.ok === false) { toast({ title: 'Falha no check-in', description: pgErrorToMsg((res2 && res2.error) || undefined), variant: 'destructive' }); return; }
+                    toast({ title: 'Check-in realizado (balcão)' });
+                    setWalkInForm({ email: '', name: '', phone: '', room_type_id: '', room_id: '', check_out: '', guests: '1', total: '', notes: '' });
+                    await load();
+                  } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
+                }}>Criar e fazer Check-in</Button>
               </div>
             </div>
           </TabsContent>

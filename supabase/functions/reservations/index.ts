@@ -72,6 +72,7 @@ serve(async (req) => {
         currency: body.currency || 'BRL',
         status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
         notes: body.notes || null,
+        room_id: body.room_id || null,
       };
       const reservationItems = Array.isArray(body.items) ? body.items : [];
       const { data: reservation, error } = await client
@@ -116,6 +117,7 @@ serve(async (req) => {
       if (body.guests !== undefined) update.guests = body.guests;
       if (body.total !== undefined || body.total_amount !== undefined) update.total_amount = body.total ?? body.total_amount;
       if (body.notes !== undefined) update.notes = body.notes;
+      if (body.room_id !== undefined) update.room_id = body.room_id;
       const { data, error } = await client
         .from('reservations')
         .update(update)
