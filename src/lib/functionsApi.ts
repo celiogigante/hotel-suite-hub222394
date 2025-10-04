@@ -85,7 +85,9 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
 
-  const baseRequestInit = { ...opts, headers } as RequestInit;
+  const { timeoutMs: timeoutOverride, signal: providedSignal, ...restRequestInit } = opts as RequestInit & { timeoutMs?: number };
+  const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 15000;
+  const baseRequestInit = { ...restRequestInit, headers } as RequestInit;
   // Try function candidates (absolute Supabase Functions URLs) first, then fall back to a local relative path (useful in dev/proxy environments)
   const urlsToTry = Array.from(new Set([...candidates, path]));
 
@@ -231,11 +233,32 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
 
   for (const candidate of urlsToTry) {
     usedUrl = candidate;
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = 8000;
-    const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+    let combinedSignal: AbortSignal | undefined = providedSignal;
+    let controller: AbortController | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let abortListener: (() => void) | null = null;
+
+    if (typeof AbortController !== 'undefined' && timeoutMs > 0) {
+      controller = new AbortController();
+      combinedSignal = controller.signal;
+      if (providedSignal) {
+        if (providedSignal.aborted) {
+          controller.abort((providedSignal as any).reason);
+        } else {
+          abortListener = () => controller?.abort((providedSignal as any).reason);
+          providedSignal.addEventListener('abort', abortListener, { once: true });
+        }
+      }
+      timer = setTimeout(() => {
+        if (controller && !controller.signal.aborted) {
+          controller.abort();
+        }
+      }, timeoutMs);
+    }
+
+    const requestInit = combinedSignal ? { ...baseRequestInit, signal: combinedSignal } : baseRequestInit;
+
     try {
-      const requestInit = controller ? { ...baseRequestInit, signal: controller.signal } : baseRequestInit;
       const response = await fetch(candidate, requestInit as any);
       if (response.ok) {
         res = response;
@@ -245,12 +268,17 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         fallbackRes = response;
       }
     } catch (err: any) {
+      const isAbort = err?.name === 'AbortError' || err?.message === 'Aborted';
+      const message = isAbort ? `Request timed out after ${timeoutMs}ms` : (err?.message || err);
       if (!lastError) {
-        lastError = err;
+        lastError = isAbort ? new Error(message) : err;
       }
-      console.warn(`Network fetch failed for ${candidate}:`, err?.message || err);
+      console.warn(`Network fetch failed for ${candidate}:`, message);
     } finally {
       if (timer) clearTimeout(timer);
+      if (abortListener && providedSignal) {
+        providedSignal.removeEventListener('abort', abortListener);
+      }
     }
   }
 
