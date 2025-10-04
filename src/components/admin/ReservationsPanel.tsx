@@ -266,6 +266,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   }, [innerTab]);
 
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(reservations.length / ITEMS_PER_PAGE)), [reservations.length]);
+
+  const paginatedReservations = useMemo(() => {
+    const start = (page - 1) * ITEMS_PER_PAGE;
+    return reservations.slice(start, start + ITEMS_PER_PAGE);
+  }, [reservations, page]);
+
+  const pageStart = reservations.length === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
+  const pageEnd = Math.min(page * ITEMS_PER_PAGE, reservations.length);
+
+  const walkInChargesTotal = useMemo(
+    () => walkInChargesDraft.reduce((acc, item) => acc + item.unit_price * item.quantity, 0),
+    [walkInChargesDraft],
+  );
+
+  const walkInPaymentsTotal = useMemo(
+    () => walkInPaymentsDraft.reduce((acc, item) => acc + item.amount, 0),
+    [walkInPaymentsDraft],
+  );
+
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
