@@ -228,6 +228,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       });
 
       setReservations(normalizedReservations);
+      setPage(1);
       setRooms(roomRows.map((rr:any) => ({ id: rr.id, label: String(rr.room_number ?? rr.number ?? ''), room_type_id: rr.room_type_id ?? null })) as RoomOption[]);
       setRoomTypes(typeRows.map((t:any) => ({ id: t.id, name: t.name ?? 'Sem nome' })));
       setProducts(productRows.map((p:any) => ({ id: p.id, name: p.name ?? '', price: Number(p.price ?? 0), currency: p.currency || 'BRL' })));
