@@ -461,7 +461,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                         <Select
                           value={reservation.status}
                           onValueChange={(value) => handleStatusChange(reservation.id, value as ReservationStatus)}
-                          disabled={loading}
+                          disabled={loading || reservation.status === 'cancelled' || reservation.status === 'paid'}
                         >
                           <SelectTrigger>
                             <SelectValue />
