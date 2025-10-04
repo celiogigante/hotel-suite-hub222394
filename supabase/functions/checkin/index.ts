@@ -25,19 +25,50 @@ serve(async (req) => {
     if (!['checkin','checkout'].includes(action)) return cors(new Response(JSON.stringify({ error: 'invalid action' }), { status: 400 }));
 
     if (action === 'checkin') {
-      // Set reservation status using enum values and optionally assign room
-      const updates: any = { status: 'confirmed' };
-      if (room_id) updates.room_id = room_id;
+      // Validate reservation and window (only on or after check_in)
+      const { data: resRow, error: qErr } = await client
+        .from('reservations')
+        .select('status, room_id, check_in')
+        .eq('id', reservation_id)
+        .maybeSingle();
+      if (qErr) return cors(new Response(JSON.stringify({ ok: false, error: qErr.message }), { status: 500 }));
+      if (!resRow) return cors(new Response(JSON.stringify({ ok: false, error: 'reservation_not_found' }), { status: 404 }));
+
+      if (resRow.status !== 'pending') {
+        return cors(new Response(JSON.stringify({ ok: false, error: 'invalid_status' }), { status: 400 }));
+      }
+      const today = new Date().toISOString().slice(0,10);
+      if ((resRow.check_in || '') > today) {
+        return cors(new Response(JSON.stringify({ ok: false, error: 'outside_checkin_window' }), { status: 400 }));
+      }
+      const effectiveRoomId = room_id || resRow.room_id;
+      if (!effectiveRoomId) {
+        return cors(new Response(JSON.stringify({ ok: false, error: 'room_id required for check-in' }), { status: 400 }));
+      }
+
+      const updates: any = { status: 'confirmed', room_id: effectiveRoomId };
       const { error: rErr } = await client.from('reservations').update(updates).eq('id', reservation_id);
       if (rErr) return cors(new Response(JSON.stringify({ ok: false, error: rErr.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, action: 'checked_in' }), { status: 200 }));
     }
 
     if (action === 'checkout') {
-      // Mark reservation paid (or keep status if already paid). Do not touch rooms table (no status column in schema).
-      const { data: resRow, error: rErr } = await client.from('reservations').select('status, room_id').eq('id', reservation_id).maybeSingle();
+      // Validate that guest is checked-in and allow only on or after check_out
+      const { data: resRow, error: rErr } = await client
+        .from('reservations')
+        .select('status, room_id, check_out')
+        .eq('id', reservation_id)
+        .maybeSingle();
       if (rErr) return cors(new Response(JSON.stringify({ ok: false, error: rErr.message }), { status: 500 }));
-      const { error: uErr } = await client.from('reservations').update({ status: resRow?.status === 'paid' ? 'paid' : 'paid' }).eq('id', reservation_id);
+      if (!resRow) return cors(new Response(JSON.stringify({ ok: false, error: 'reservation_not_found' }), { status: 404 }));
+      if (resRow.status !== 'confirmed' && resRow.status !== 'paid') {
+        return cors(new Response(JSON.stringify({ ok: false, error: 'must be checked in first' }), { status: 400 }));
+      }
+      const today = new Date().toISOString().slice(0,10);
+      if ((resRow.check_out || '') > today) {
+        return cors(new Response(JSON.stringify({ ok: false, error: 'outside_checkout_window' }), { status: 400 }));
+      }
+      const { error: uErr } = await client.from('reservations').update({ status: 'paid' }).eq('id', reservation_id);
       if (uErr) return cors(new Response(JSON.stringify({ ok: false, error: uErr.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, action: 'checked_out' }), { status: 200 }));
     }
