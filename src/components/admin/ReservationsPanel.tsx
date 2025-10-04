@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +13,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pendente' },
@@ -35,6 +36,8 @@ type ReservationItem = {
   currency: string;
   status: ReservationStatus;
   room_id: string | null;
+  room_type_id?: string | null;
+  room_type_name?: string | null;
   notes: string | null;
   customer: {
     name: string;
@@ -45,6 +48,7 @@ type ReservationItem = {
 type RoomOption = {
   id: string;
   label: string;
+  room_type_id?: string | null;
 };
 
 type ReservationForm = {
@@ -57,6 +61,7 @@ type ReservationForm = {
   guests: string;
   total: string;
   status: ReservationStatus;
+  room_type_id?: string;
   room_id: string;
   notes: string;
 };
@@ -93,6 +98,7 @@ const createEmptyForm = (hotelId: string): ReservationForm => ({
   guests: '1',
   total: '',
   status: 'pending',
+  room_type_id: '',
   room_id: '',
   notes: '',
 });
@@ -108,21 +114,41 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
   const [rooms, setRooms] = useState<RoomOption[]>([]);
+  const [roomTypes, setRoomTypes] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<ReservationForm>(() => createEmptyForm(hotelId));
+  const [innerTab, setInnerTab] = useState<string>('reservas');
+  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
+  const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
     setLoading(true);
     try {
-      const [reservationsResponse, roomsResponse] = await Promise.all([
+      const [reservationsResponse, roomsResponse, typesResponse] = await Promise.all([
         functionsApi.getReservations(hotelId),
         functionsApi.getRooms({ hotel_id: hotelId }),
+        functionsApi.getRoomTypes(hotelId),
       ]);
       const reservationRows = Array.isArray(reservationsResponse?.data) ? reservationsResponse.data : [];
       const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
-      setReservations(reservationRows.map(normalizeReservation));
-      setRooms(roomRows.map(normalizeRoom));
+      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : [];
+
+      const roomMap = new Map<string, any>();
+      roomRows.forEach((r: any) => roomMap.set(r.id, r));
+      const typeMap = new Map<string, any>();
+      typeRows.forEach((t: any) => typeMap.set(t.id, t));
+
+      const normalizedReservations = reservationRows.map((r:any) => {
+        const room = r.room_id ? roomMap.get(r.room_id) : null;
+        const room_type_id = room ? (room.room_type_id || null) : (r.room_type_id || null);
+        const room_type_name = room_type_id ? (typeMap.get(room_type_id)?.name || null) : null;
+        return { ...normalizeReservation(r), room_type_id, room_type_name } as ReservationItem;
+      });
+
+      setReservations(normalizedReservations);
+      setRooms(roomRows.map((rr:any) => ({ id: rr.id, label: String(rr.room_number ?? rr.number ?? ''), room_type_id: rr.room_type_id ?? null })) as RoomOption[]);
+      setRoomTypes(typeRows.map((t:any) => ({ id: t.id, name: t.name ?? 'Sem nome' })));
     } catch (error) {
       toast({
         title: 'Erro ao carregar reservas',
@@ -140,6 +166,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       load();
     }
   }, [hotelId, load]);
+
+  useEffect(() => {
+    setCheckedReservation(null);
+  }, [innerTab]);
 
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -167,6 +197,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       guests: Number(form.guests) || 1,
       total: form.total.trim() ? Number(form.total) : 0,
       status: form.status,
+      room_type_id: (form as any).room_type_id || null,
       room_id: form.room_id || null,
       notes: form.notes.trim() || null,
     };
@@ -276,153 +307,271 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
         <p className="text-sm text-muted-foreground">Liste, crie e gerencie reservas; faça check-in e check-out.</p>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-4 mb-6 md:grid-cols-3">
-          <div>
-            <Label>Nome do Cliente</Label>
-            <Input value={form.customer_name} onChange={(event) => handleInputChange('customer_name', event.target.value)} />
-          </div>
-          <div>
-            <Label>E-mail do Cliente</Label>
-            <Input type="email" value={form.customer_email} onChange={(event) => handleInputChange('customer_email', event.target.value)} />
-          </div>
-          <div>
-            <Label>Telefone</Label>
-            <Input value={form.customer_phone} onChange={(event) => handleInputChange('customer_phone', event.target.value)} />
-          </div>
-          <div>
-            <Label>Check-in</Label>
-            <Input type="date" value={form.check_in} onChange={(event) => handleInputChange('check_in', event.target.value)} />
-          </div>
-          <div>
-            <Label>Check-out</Label>
-            <Input type="date" value={form.check_out} onChange={(event) => handleInputChange('check_out', event.target.value)} />
-          </div>
-          <div>
-            <Label>Hóspedes</Label>
-            <Input type="number" min="1" value={form.guests} onChange={(event) => handleInputChange('guests', event.target.value)} />
-          </div>
-          <div>
-            <Label>Status</Label>
-            <Select value={form.status} onValueChange={(value) => handleInputChange('status', value as ReservationStatus)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((status) => (
-                  <SelectItem key={status.value} value={status.value}>
-                    {status.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Quarto</Label>
-            <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value === '__none' ? '' : value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione um quarto" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none">Sem quarto</SelectItem>
-                {rooms.map((room) => (
-                  <SelectItem key={room.id} value={room.id}>
-                    {room.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Total (R$)</Label>
-            <Input type="number" min="0" step="0.01" value={form.total} onChange={(event) => handleInputChange('total', event.target.value)} />
-          </div>
-          <div className="md:col-span-3">
-            <Label>Observações</Label>
-            <Textarea value={form.notes} onChange={(event) => handleInputChange('notes', event.target.value)} rows={3} />
-          </div>
-        </div>
-        <div className="flex gap-2 mb-6">
-          <Button onClick={handleCreate} disabled={loading}>Criar Reserva</Button>
-          <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
-        </div>
+        <Tabs value={innerTab} onValueChange={setInnerTab}>
+          <TabsList>
+            <TabsTrigger value="reservas">Reservas</TabsTrigger>
+            <TabsTrigger value="checkin">Check-in</TabsTrigger>
+            <TabsTrigger value="checkout">Check-out</TabsTrigger>
+          </TabsList>
 
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left">
-                <th>Código</th>
-                <th>Cliente</th>
-                <th>Período</th>
-                <th>Hóspedes</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Quarto</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reservations.map((reservation) => (
-                <tr key={reservation.id} className="border-t align-top">
-                  <td className="py-2 whitespace-nowrap">{reservation.reservation_code}</td>
-                  <td className="whitespace-nowrap">
-                    <div className="font-medium">{reservation.customer.name || '—'}</div>
-                    <div className="text-xs text-muted-foreground">{reservation.customer.email || 'Sem e-mail'}</div>
-                  </td>
-                  <td className="whitespace-nowrap">{reservation.check_in} → {reservation.check_out}</td>
-                  <td>{reservation.guests}</td>
-                  <td>{formatCurrency(reservation.total_amount, reservation.currency)}</td>
-                  <td className="w-[160px]">
-                    <Select
-                      value={reservation.status}
-                      onValueChange={(value) => handleStatusChange(reservation.id, value as ReservationStatus)}
-                      disabled={loading}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_OPTIONS.map((status) => (
-                          <SelectItem key={status.value} value={status.value}>
-                            {status.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="w-[160px]">
-                    <Select
-                      value={reservation.room_id ?? '__none'}
-                      onValueChange={(value) => handleRoomChange(reservation.id, value === '__none' ? null : value)}
-                      disabled={loading}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sem quarto" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none">Sem quarto</SelectItem>
-                        {rooms.map((room) => (
-                          <SelectItem key={room.id} value={room.id}>
-                            {room.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="text-right whitespace-nowrap">
-                    <div className="flex justify-end gap-2">
-                      <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading}>
-                        Check-in
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading}>
-                        Check-out
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          <TabsContent value="reservas">
+            <div className="grid gap-4 mb-6 md:grid-cols-3">
+              <div>
+                <Label>Nome do Cliente</Label>
+                <Input value={form.customer_name} onChange={(event) => handleInputChange('customer_name', event.target.value)} />
+              </div>
+              <div>
+                <Label>E-mail do Cliente</Label>
+                <Input type="email" value={form.customer_email} onChange={(event) => handleInputChange('customer_email', event.target.value)} />
+              </div>
+              <div>
+                <Label>Telefone</Label>
+                <Input value={form.customer_phone} onChange={(event) => handleInputChange('customer_phone', event.target.value)} />
+              </div>
+              <div>
+                <Label>Check-in</Label>
+                <Input type="date" value={form.check_in} onChange={(event) => handleInputChange('check_in', event.target.value)} />
+              </div>
+              <div>
+                <Label>Check-out</Label>
+                <Input type="date" value={form.check_out} onChange={(event) => handleInputChange('check_out', event.target.value)} />
+              </div>
+              <div>
+                <Label>Hóspedes</Label>
+                <Input type="number" min="1" value={form.guests} onChange={(event) => handleInputChange('guests', event.target.value)} />
+              </div>
+              <div>
+                <Label>Status</Label>
+                <Select value={form.status} onValueChange={(value) => handleInputChange('status', value as ReservationStatus)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map((status) => (
+                      <SelectItem key={status.value} value={status.value}>
+                        {status.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Tipo de Quarto</Label>
+                <Select value={(form as any).room_type_id || ''} onValueChange={(value) => handleInputChange('room_type_id' as any, value === '__none' ? '' : value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem tipo</SelectItem>
+                    {roomTypes.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Quarto</Label>
+                <Select value={form.room_id} onValueChange={(value) => handleInputChange('room_id', value === '__none' ? '' : value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um quarto" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem quarto</SelectItem>
+                    {rooms.filter(r => !(form as any).room_type_id || r.room_type_id === (form as any).room_type_id).map((room) => (
+                      <SelectItem key={room.id} value={room.id}>
+                        {room.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Total (R$)</Label>
+                <Input type="number" min="0" step="0.01" value={form.total} onChange={(event) => handleInputChange('total', event.target.value)} />
+              </div>
+              <div className="md:col-span-3">
+                <Label>Observações</Label>
+                <Textarea value={form.notes} onChange={(event) => handleInputChange('notes', event.target.value)} rows={3} />
+              </div>
+            </div>
+            <div className="flex gap-2 mb-6">
+              <Button onClick={handleCreate} disabled={loading}>Criar Reserva</Button>
+              <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
+            </div>
+
+            <div className="overflow-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left">
+                    <th>Código</th>
+                    <th>Cliente</th>
+                    <th>Período</th>
+                    <th>Hóspedes</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Tipo de Quarto</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservations.map((reservation) => (
+                    <tr key={reservation.id} className="border-t align-top">
+                      <td className="py-2 whitespace-nowrap">{reservation.reservation_code}</td>
+                      <td className="whitespace-nowrap">
+                        <div className="font-medium">{reservation.customer.name || '—'}</div>
+                        <div className="text-xs text-muted-foreground">{reservation.customer.email || 'Sem e-mail'}</div>
+                      </td>
+                      <td className="whitespace-nowrap">{reservation.check_in} → {reservation.check_out}</td>
+                      <td>{reservation.guests}</td>
+                      <td>{formatCurrency(reservation.total_amount, reservation.currency)}</td>
+                      <td className="w-[160px]">
+                        <Select
+                          value={reservation.status}
+                          onValueChange={(value) => handleStatusChange(reservation.id, value as ReservationStatus)}
+                          disabled={loading}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {STATUS_OPTIONS.map((status) => (
+                              <SelectItem key={status.value} value={status.value}>
+                                {status.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="w-[160px]">
+                        {reservation.room_type_name || '-'}
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading}>
+                            Check-in
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading}>
+                            Check-out
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="checkin">
+            <div className="grid gap-4 mb-4 md:grid-cols-3">
+              <div className="md:col-span-3">
+                <Label>Reserva</Label>
+                <Select value={checkedReservation?.id ?? ''} onValueChange={(v) => setCheckedReservation(reservations.find(r => r.id === v) ?? null)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione uma reserva para check-in" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {reservations.map(r => (
+                      <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Tipo de Quarto</Label>
+                <Select value={checkedReservation?.room_type_id ?? ''} onValueChange={(v) => {
+                  if (!checkedReservation) return;
+                  setCheckedReservation({ ...checkedReservation, room_type_id: v === '__none' ? null : v });
+                }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem tipo</SelectItem>
+                    {roomTypes.map(rt => (<SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Opções</Label>
+                <div className="flex flex-col gap-2">
+                  <label className="inline-flex items-center gap-2"><Checkbox checked={onlyAvailable} onCheckedChange={(v:any) => setOnlyAvailable(!!v)} />Mostrar apenas disponíveis</label>
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <Label>Quarto</Label>
+                <Select value={checkedReservation?.room_id ?? ''} onValueChange={(v) => setCheckedReservation(prev => prev ? { ...prev, room_id: v === '__none' ? null : v } : prev)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione quarto para check-in" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Sem quarto</SelectItem>
+                    {rooms
+                      .filter(r => !checkedReservation?.room_type_id || r.room_type_id === checkedReservation?.room_type_id)
+                      .filter(r => {
+                        if (!onlyAvailable) return true;
+                        const overlapping = reservations.find(res => res.room_id === r.id && res.status !== 'cancelled' && res.id !== (checkedReservation?.id ?? ''));
+                        return !overlapping;
+                      })
+                      .map(r => (<SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="md:col-span-3 flex gap-2">
+                <Button onClick={async () => {
+                  if (!checkedReservation) { toast({ title: 'Selecione uma reserva' }); return; }
+                  if (!checkedReservation.room_id) { toast({ title: 'Selecione um quarto para check-in', variant: 'destructive' }); return; }
+                  setLoading(true);
+                  try {
+                    await functionsApi.doCheckin(checkedReservation.id, checkedReservation.room_id);
+                    toast({ title: 'Check-in realizado' });
+                    setCheckedReservation(null);
+                    await load();
+                  } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
+                }}>Executar Check-in</Button>
+                <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="checkout">
+            <div className="grid gap-4 mb-4 md:grid-cols-3">
+              <div className="md:col-span-3">
+                <Label>Reserva</Label>
+                <Select value={checkedReservation?.id ?? ''} onValueChange={(v) => setCheckedReservation(reservations.find(r => r.id === v) ?? null)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione reserva para check-out" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {reservations.map(r => (
+                      <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="md:col-span-3 flex gap-2">
+                <Button onClick={async () => {
+                  if (!checkedReservation) { toast({ title: 'Selecione uma reserva' }); return; }
+                  setLoading(true);
+                  try {
+                    await functionsApi.doCheckout(checkedReservation.id, checkedReservation.room_id ?? undefined);
+                    toast({ title: 'Check-out realizado' });
+                    setCheckedReservation(null);
+                    await load();
+                  } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
+                }}>Executar Check-out</Button>
+                <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
+              </div>
+            </div>
+          </TabsContent>
+
+        </Tabs>
       </CardContent>
     </Card>
   );

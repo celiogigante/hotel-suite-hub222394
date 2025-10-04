@@ -14,6 +14,7 @@ import {
 import functionsApi from '@/lib/functionsApi';
 import { useToast } from '@/hooks/use-toast';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface RoomTypeOption {
   id: string;
@@ -73,15 +74,40 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
-    if (!hotelId) return;
+    // Load room types and rooms. If hotelId is not provided, fetch all.
     setLoading(true);
     try {
       const [typesResponse, roomsResponse] = await Promise.all([
-        functionsApi.getRoomTypes(hotelId),
-        functionsApi.getRooms({ hotel_id: hotelId }),
+        functionsApi.getRoomTypes(hotelId || undefined),
+        functionsApi.getRooms(hotelId ? { hotel_id: hotelId } : {}),
       ]);
-      const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : [];
-      const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
+      console.debug('RoomsPanel.load - getRoomTypes response:', typesResponse);
+      console.debug('RoomsPanel.load - getRooms response:', roomsResponse);
+      let typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : (Array.isArray(typesResponse) ? typesResponse : []);
+      let roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : (Array.isArray(roomsResponse) ? roomsResponse : []);
+
+      // If functions API returned no data or signaled error, fallback to direct Supabase read
+      if ((typeRows.length === 0 && roomRows.length === 0) || (typesResponse && (typesResponse.ok === false || (typesResponse.error && !typeRows.length)))) {
+        try {
+          const { supabase } = await import('@/integrations/supabase/client');
+          const typesQ = (supabase as any).from('room_types').select('*');
+          const roomsQ = (supabase as any).from('rooms').select('*');
+          if (hotelId) {
+            typesQ.eq('hotel_id', hotelId);
+            roomsQ.eq('hotel_id', hotelId);
+          }
+          const [{ data: tdata }, { data: rdata }] = await Promise.all([
+            typesQ,
+            roomsQ,
+          ]);
+          typeRows = Array.isArray(tdata) ? tdata : typeRows;
+          roomRows = Array.isArray(rdata) ? rdata : roomRows;
+          // Note: above eq with undefined will be ignored by Supabase SDK; using conditional ensures correct behavior
+        } catch (fbErr) {
+          console.warn('RoomsPanel fallback failed', fbErr);
+        }
+      }
+
       setRoomTypes(typeRows.map(normalizeRoomType));
       setRooms(roomRows.map(normalizeRoom));
       setPage(1);
@@ -122,9 +148,8 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
   useEffect(() => {
     setForm(createEmptyForm(hotelId));
     setFormVisible(false);
-    if (hotelId) {
-      load();
-    }
+    // Always attempt to load rooms/types — if hotelId is empty, load all
+    load();
   }, [hotelId, load]);
 
   const handleStartCreate = () => {
@@ -221,6 +246,46 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
     return map;
   }, [roomTypes]);
 
+  // Debug UI component for fetching endpoints
+  function DebugButtons() {
+    const [debugOut, setDebugOut] = useState<string>('');
+    const [dbgLoading, setDbgLoading] = useState(false);
+
+    const runFunctions = async () => {
+      setDbgLoading(true);
+      try {
+        const r = await functionsApi.getRooms({ hotel_id: hotelId });
+        const t = await functionsApi.getRoomTypes(hotelId || undefined);
+        setDebugOut(JSON.stringify({ rooms: r, room_types: t }, null, 2));
+      } catch (e:any) {
+        setDebugOut('Error: ' + (e?.message || String(e)));
+      } finally { setDbgLoading(false); }
+    };
+
+    const runSupabase = async () => {
+      setDbgLoading(true);
+      try {
+        const [{ data: tdata }, { data: rdata }] = await Promise.all([
+          (supabase as any).from('room_types').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+          (supabase as any).from('rooms').select('*').eq(hotelId ? 'hotel_id' : '1', hotelId ? hotelId : undefined),
+        ]);
+        setDebugOut(JSON.stringify({ rooms: rdata, room_types: tdata }, null, 2));
+      } catch (e:any) {
+        setDebugOut('Error: ' + (e?.message || String(e)));
+      } finally { setDbgLoading(false); }
+    };
+
+    return (
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={runFunctions} disabled={dbgLoading}>Debug Functions</Button>
+        <Button size="sm" variant="ghost" onClick={runSupabase} disabled={dbgLoading}>Debug Supabase</Button>
+        {debugOut && (
+          <pre className="mt-2 max-h-48 overflow-auto text-xs bg-muted p-2 rounded w-full">{debugOut}</pre>
+        )}
+      </div>
+    );
+  }
+
   const totalRooms = rooms.length;
   const totalPages = Math.max(1, Math.ceil(totalRooms / PAGE_SIZE));
   const visibleRooms = useMemo(() => {
@@ -258,6 +323,10 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
         <div className="flex gap-2 mb-4">
           <Button onClick={handleStartCreate} disabled={loading}>+ Novo Quarto</Button>
           <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
+          {/* Debug controls */}
+          <div className="ml-auto flex items-center gap-2">
+            <DebugButtons />
+          </div>
         </div>
 
         {formVisible && (
@@ -335,11 +404,38 @@ export default function RoomsPanel({ hotelId }: { hotelId: string }) {
             </thead>
             <tbody>
               {visibleRooms.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                    Nenhum quarto cadastrado.
-                  </td>
-                </tr>
+                (() => {
+                  const hasReal = rooms.length > 0 || roomTypes.length > 0;
+                  if (!hasReal) {
+                    // show sample placeholder data for testing
+                    const SAMPLE_TYPES = [{ id: '__sample_type', name: 'Suíte Demo' }];
+                    const SAMPLE_ROOMS = [{ id: '__sample_room_1', hotel_id: '', room_type_id: '__sample_type', room_number: '101', floor: 1, is_active: true }];
+                    return (
+                      <>
+                        <tr>
+                          <td className="py-2">101</td>
+                          <td>Suíte Demo</td>
+                          <td>1</td>
+                          <td>Sim</td>
+                          <td className="text-right">
+                            <Button variant="ghost" disabled size="sm">Editar</Button>
+                            <Button variant="link" disabled size="sm">Excluir</Button>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colSpan={5} className="py-4 text-center text-sm text-muted-foreground">Mostrando dados de exemplo (não persistem)</td>
+                        </tr>
+                      </>
+                    );
+                  }
+                  return (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
+                        Nenhum quarto cadastrado.
+                      </td>
+                    </tr>
+                  );
+                })()
               ) : (
                 visibleRooms.map((room) => (
                   <tr key={room.id} className="border-t">
