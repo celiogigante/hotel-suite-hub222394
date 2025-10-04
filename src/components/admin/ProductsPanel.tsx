@@ -92,6 +92,23 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
         </div>
 
+        <div className="grid grid-cols-3 gap-4 mb-2">
+          <div>
+            <Label>Categoria (opcional - tabela de categorias)</Label>
+            <div className="flex gap-2">
+              <select className="border rounded px-2 py-1 w-full" value={form.category || ''} onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))}>
+                <option value="">-</option>
+                {categories.map(c => (<option key={c.id} value={c.name}>{c.name}</option>))}
+              </select>
+              <Input placeholder="Nova categoria" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} />
+              <Button type="button" onClick={async () => {
+                if (!newCategory.trim()) return;
+                try { await functionsApi.createProductCategory({ hotel_id: hotelId, name: newCategory.trim() }); setNewCategory(''); await load(); } catch {}
+              }}>Criar</Button>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div>
             <Label>Nome</Label>
