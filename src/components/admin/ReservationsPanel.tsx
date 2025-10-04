@@ -124,6 +124,14 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
   const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
 
+  // Produtos e consumos
+  const [products, setProducts] = useState<{ id: string; name: string; price: number; currency?: string }[]>([]);
+  const [charges, setCharges] = useState<any[]>([]);
+  const [chargeForm, setChargeForm] = useState<{ product_id: string; description: string; unit_price: string; quantity: string; currency: string }>({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
+  const [paymentAmount, setPaymentAmount] = useState<string>('');
+  const [paymentProvider, setPaymentProvider] = useState<string>('caixa');
+  const [paymentStatus, setPaymentStatus] = useState<'approved'|'pending'|'rejected'|'refunded'|'cancelled'>('approved');
+
   // Walk-in (balcão)
   const [walkInHasAccount, setWalkInHasAccount] = useState<boolean>(false);
   const [walkInForm, setWalkInForm] = useState<any>({
@@ -142,14 +150,16 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     if (!hotelId) return;
     setLoading(true);
     try {
-      const [reservationsResponse, roomsResponse, typesResponse] = await Promise.all([
+      const [reservationsResponse, roomsResponse, typesResponse, productsResponse] = await Promise.all([
         functionsApi.getReservations(hotelId),
         functionsApi.getRooms({ hotel_id: hotelId }),
         functionsApi.getRoomTypes(hotelId),
+        functionsApi.getProducts({ hotel_id: hotelId }),
       ]);
       const reservationRows = Array.isArray(reservationsResponse?.data) ? reservationsResponse.data : [];
       const roomRows = Array.isArray(roomsResponse?.data) ? roomsResponse.data : [];
       const typeRows = Array.isArray(typesResponse?.data) ? typesResponse.data : [];
+      const productRows = Array.isArray(productsResponse?.data) ? productsResponse.data : [];
 
       const roomMap = new Map<string, any>();
       roomRows.forEach((r: any) => roomMap.set(r.id, r));
@@ -166,6 +176,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
       setReservations(normalizedReservations);
       setRooms(roomRows.map((rr:any) => ({ id: rr.id, label: String(rr.room_number ?? rr.number ?? ''), room_type_id: rr.room_type_id ?? null })) as RoomOption[]);
       setRoomTypes(typeRows.map((t:any) => ({ id: t.id, name: t.name ?? 'Sem nome' })));
+      setProducts(productRows.map((p:any) => ({ id: p.id, name: p.name ?? '', price: Number(p.price ?? 0), currency: p.currency || 'BRL' })));
     } catch (error) {
       toast({
         title: 'Erro ao carregar reservas',
@@ -186,6 +197,9 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
 
   useEffect(() => {
     setCheckedReservation(null);
+    setCharges([]);
+    setChargeForm({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
+    setPaymentAmount('');
   }, [innerTab]);
 
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
@@ -359,6 +373,78 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAnticipateCheckout = async (reservation: ReservationItem) => {
+    setLoading(true);
+    try {
+      const res1 = await functionsApi.updateReservationFn({ id: reservation.id, check_out: todayStr });
+      if (!res1 || res1.ok === false) { toast({ title: 'Falha ao antecipar', description: pgErrorToMsg((res1 && res1.error) || undefined), variant: 'destructive' }); await load(); return; }
+      const res2 = await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      if (!res2 || res2.ok === false) { toast({ title: 'Falha no check-out', description: pgErrorToMsg((res2 && res2.error) || undefined), variant: 'destructive' }); await load(); return; }
+      toast({ title: 'Check-out antecipado' });
+      await load();
+    } catch (e:any) {
+      toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' });
+    } finally { setLoading(false); }
+  };
+
+  // carregar consumos e total quando seleciona reserva
+  useEffect(() => {
+    const fetchCharges = async () => {
+      if (!checkedReservation?.id) { setCharges([]); return; }
+      try {
+        const res = await functionsApi.getCharges(checkedReservation.id);
+        setCharges(Array.isArray(res?.data) ? res.data : []);
+        const total = reservations.find(r => r.id === checkedReservation.id)?.total_amount ?? 0;
+        setPaymentAmount(String(total));
+      } catch {
+        setCharges([]);
+      }
+    };
+    fetchCharges();
+  }, [checkedReservation?.id, reservations]);
+
+  const handleAddCharge = async () => {
+    if (!checkedReservation?.id) { toast({ title: 'Selecione uma reserva', variant: 'destructive' }); return; }
+    const product = products.find(p => p.id === chargeForm.product_id) || null;
+    const unit = chargeForm.unit_price.trim() ? parseFloat(chargeForm.unit_price) : (product?.price ?? 0);
+    const qty = parseInt(chargeForm.quantity || '1', 10) || 1;
+    if (!product && !chargeForm.description.trim()) { toast({ title: 'Informe produto ou descrição', variant: 'destructive' }); return; }
+    setLoading(true);
+    try {
+      const payload:any = {
+        reservation_id: checkedReservation.id,
+        product_id: product ? product.id : null,
+        description: product ? product.name : chargeForm.description.trim(),
+        unit_price: unit,
+        quantity: qty,
+        currency: (product?.currency || chargeForm.currency || 'BRL'),
+      };
+      const res = await functionsApi.addCharge(payload);
+      if (res?.ok) {
+        toast({ title: 'Consumo adicionado' });
+        await load();
+        const res2 = await functionsApi.getCharges(checkedReservation.id);
+        setCharges(Array.isArray(res2?.data) ? res2.data : []);
+      }
+    } catch (e:any) {
+      toast({ title: 'Falha ao adicionar consumo', description: String(e?.message || e), variant: 'destructive' });
+    } finally { setLoading(false); }
+  };
+
+  const handleCreatePayment = async () => {
+    if (!checkedReservation?.id) { toast({ title: 'Selecione uma reserva', variant: 'destructive' }); return; }
+    const amount = parseFloat(paymentAmount || '0');
+    if (!(amount > 0)) { toast({ title: 'Valor inválido', variant: 'destructive' }); return; }
+    setLoading(true);
+    try {
+      const payload:any = { hotel_id: hotelId, reservation_id: checkedReservation.id, amount, currency: 'BRL', provider: paymentProvider, status: paymentStatus };
+      const res = await functionsApi.createPayment(payload);
+      if (res?.ok) toast({ title: 'Pagamento registrado' });
+    } catch (e:any) {
+      toast({ title: 'Falha ao registrar pagamento', description: String(e?.message || e), variant: 'destructive' });
+    } finally { setLoading(false); }
   };
 
   return (
@@ -544,9 +630,11 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     <SelectValue placeholder="Selecione uma reserva para check-in" />
                   </SelectTrigger>
                   <SelectContent>
-                    {reservations.map(r => (
-                      <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name}</SelectItem>
-                    ))}
+                    {reservations
+                      .filter(r => r.status === 'pending' && r.check_in >= todayStr)
+                      .map(r => (
+                        <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name} ({r.check_in === todayStr ? 'hoje' : r.check_in})</SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 {checkedReservation && (
@@ -635,6 +723,72 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   )}
                 </div>
               </div>
+
+              {checkedReservation && (
+                <div className="md:col-span-3 border-t pt-4 space-y-3">
+                  <div className="text-sm font-medium">Consumos e Pagamentos</div>
+                  <div className="grid gap-3 md:grid-cols-5 items-end">
+                    <div className="md:col-span-2">
+                      <Label>Produto</Label>
+                      <Select value={chargeForm.product_id} onValueChange={(v) => setChargeForm(p => ({ ...p, product_id: v }))}>
+                        <SelectTrigger><SelectValue placeholder="Selecione um produto" /></SelectTrigger>
+                        <SelectContent>
+                          {products.map(p => (<SelectItem key={p.id} value={p.id}>{p.name} — R$ {p.price.toFixed(2)}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Qtd</Label>
+                      <Input type="number" min="1" value={chargeForm.quantity} onChange={(e) => setChargeForm(p => ({ ...p, quantity: e.target.value }))} />
+                    </div>
+                    <div>
+                      <Label>Preço (opcional)</Label>
+                      <Input type="number" step="0.01" value={chargeForm.unit_price} onChange={(e) => setChargeForm(p => ({ ...p, unit_price: e.target.value }))} />
+                    </div>
+                    <div className="md:col-span-5 flex gap-2">
+                      <Button onClick={handleAddCharge} disabled={loading}>Adicionar Consumo</Button>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
+                  <div className="space-y-1">
+                    {charges.map((c:any) => (
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
+                        <div>{c.description} × {c.quantity}</div>
+                        <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                      </div>
+                    ))}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-4 items-end">
+                    <div>
+                      <Label>Valor para pagamento</Label>
+                      <Input type="number" step="0.01" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Provedor</Label>
+                      <Input value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Status</Label>
+                      <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as any)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="approved">approved</SelectItem>
+                          <SelectItem value="pending">pending</SelectItem>
+                          <SelectItem value="rejected">rejected</SelectItem>
+                          <SelectItem value="refunded">refunded</SelectItem>
+                          <SelectItem value="cancelled">cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-4 flex gap-2">
+                      <Button onClick={handleCreatePayment} disabled={loading || !(parseFloat(paymentAmount || '0') > 0)}>Registrar Pagamento</Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </TabsContent>
 
@@ -647,9 +801,11 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     <SelectValue placeholder="Selecione reserva para check-out" />
                   </SelectTrigger>
                   <SelectContent>
-                    {reservations.map(r => (
-                      <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name}</SelectItem>
-                    ))}
+                    {reservations
+                      .filter(r => r.status === 'confirmed')
+                      .map(r => (
+                        <SelectItem key={r.id} value={r.id}>{r.reservation_code} — {r.customer.name} ({r.check_out})</SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -666,6 +822,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                     await load();
                   } catch (e:any) { toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' }); } finally { setLoading(false); }
                 }}>Executar Check-out</Button>
+                <Button variant="secondary" disabled={!checkedReservation || checkedReservation.status !== 'confirmed' || !(checkedReservation.check_out > todayStr)} onClick={() => handleAnticipateCheckout(checkedReservation!)}>Antecipar Check-out</Button>
                 <Button variant="outline" onClick={() => setCheckedReservation(null)}>Limpar</Button>
               </div>
             </div>

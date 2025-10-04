@@ -398,6 +398,23 @@ export const deleteProduct = async (id: string) => {
   return (await fetchJson(`/products?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
 };
 
+// Product Categories (optional table)
+export const getProductCategories = async (opts: { hotel_id?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/product-categories${qs}`, { method: 'GET' })) as any;
+};
+export const createProductCategory = async (payload: any) => {
+  return (await fetchJson('/product-categories', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const updateProductCategory = async (payload: any) => {
+  return (await fetchJson('/product-categories', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+};
+export const deleteProductCategory = async (id: string) => {
+  return (await fetchJson(`/product-categories?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
 // Reservations
 export const getReservations = async (hotel_id?: string) => {
   const qs = hotel_id ? `?hotel_id=${encodeURIComponent(hotel_id)}` : '';
