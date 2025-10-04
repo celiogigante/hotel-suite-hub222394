@@ -86,8 +86,8 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   }
 
   const baseRequestInit = { ...opts, headers } as RequestInit;
-  // Try a local relative path first (useful in dev/proxy environments), then candidates
-  const urlsToTry = Array.from(new Set([path, ...candidates]));
+  // Try function candidates (absolute Supabase Functions URLs) first, then fall back to a local relative path (useful in dev/proxy environments)
+  const urlsToTry = Array.from(new Set([...candidates, path]));
 
   // If running in a sandboxed iframe (like Builder preview), skip network edge functions
   // and use direct Supabase client to avoid Failed to fetch/CORS.
