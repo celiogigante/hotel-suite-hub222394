@@ -86,7 +86,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   }
 
   const { timeoutMs: timeoutOverride, signal: providedSignal, ...restRequestInit } = opts as RequestInit & { timeoutMs?: number };
-  const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 15000;
+  const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 20000;
   const baseRequestInit = { ...restRequestInit, headers } as RequestInit;
   // Try function candidates (absolute Supabase Functions URLs) first, then fall back to a local relative path (useful in dev/proxy environments)
   const urlsToTry = Array.from(new Set([...candidates, path]));
