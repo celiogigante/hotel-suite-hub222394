@@ -305,7 +305,21 @@ export const deleteHotel = async (id: string) => {
 
 // Hotel settings
 export const getHotelSettings = async (hotel_id: string) => {
-  return (await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'GET' })) as any;
+  try {
+    const res = await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'GET' }) as any;
+    if (res && res.ok !== false) return res;
+    // fallthrough to direct client fallback
+  } catch (e:any) {
+    console.warn('getHotelSettings fetchJson failed', e?.message || e);
+  }
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    const { data, error } = await (supabase as any).from('hotel_settings').select('*').eq('hotel_id', hotel_id).maybeSingle();
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 export const upsertHotelSettings = async (payload: any) => {
   return (await fetchJson('/hotel-settings', { method: 'PUT', body: JSON.stringify(payload) })) as any;
