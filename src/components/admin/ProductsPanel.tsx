@@ -28,6 +28,12 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
     try {
       const r = await functionsApi.getProducts({ hotel_id: hotelId, category: categoryFilter !== '__all' ? categoryFilter : undefined });
       if (r?.data) setItems(r.data as Product[]);
+      try {
+        const rc = await functionsApi.getProductCategories({ hotel_id: hotelId });
+        if (rc?.data && Array.isArray(rc.data)) setCategories(rc.data.map((c:any) => ({ id: c.id, name: c.name })));
+      } catch (e) {
+        // optional table; ignore errors
+      }
     } catch (e:any) {
       // ignore
     }
