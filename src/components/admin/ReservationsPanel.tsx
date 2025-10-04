@@ -251,10 +251,19 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   }, [hotelId, load]);
 
   useEffect(() => {
-    setCheckedReservation(null);
-    setCharges([]);
-    setChargeForm({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
-    setPaymentAmount('');
+    setPage((prev) => {
+      const maxPage = Math.max(1, Math.ceil(reservations.length / ITEMS_PER_PAGE));
+      return prev > maxPage ? maxPage : prev;
+    });
+  }, [reservations.length]);
+
+  useEffect(() => {
+    if (innerTab !== 'checkin') {
+      setCheckedReservation(null);
+      setCharges([]);
+      setChargeForm(createChargeForm());
+      setPaymentAmount('');
+    }
   }, [innerTab]);
 
   const handleInputChange = <K extends keyof ReservationForm>(field: K, value: ReservationForm[K]) => {
