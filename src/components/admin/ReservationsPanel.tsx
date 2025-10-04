@@ -290,7 +290,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
     setLoading(true);
     try {
-      await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      const res = await functionsApi.doCheckin(reservation.id, reservation.room_id);
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha no check-in', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       toast({ title: 'Check-in realizado' });
       await load();
     } catch (error) {
