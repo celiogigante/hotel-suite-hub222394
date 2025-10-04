@@ -189,40 +189,49 @@ serve(async (req) => {
 
       let sent = false;
       let sendResp: any = null;
-      for (const host of candidates) {
-        const emailDomain = host ? host.replace(/^send\./, '') : null;
-        const from = emailDomain ? `${payload.hotel_name || 'Hotel'} <no-reply@${emailDomain}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
-        const subject = n.template === 'reservation_admin_confirmation'
-          ? `Nova reserva #${n.reservation_id}`
-          : `Reserva confirmada #${n.reservation_id} - ${payload.hotel_name || 'Hotel'}`;
-        const html = n.template === 'reservation_admin_confirmation'
-          ? adminEmailHtml(payload)
-          : customerEmailHtml(payload);
-        const text = n.template === 'reservation_admin_confirmation'
-          ? adminEmailText(payload)
-          : customerEmailText(payload);
+      outer: for (const host of candidates) {
+        const variants: (string | null)[] = host
+          ? Array.from(new Set([
+              host,
+              host.replace(/^send\./, ''),
+              host.replace(/^send\./, '').replace(/^www\./, ''),
+            ]))
+          : [null];
 
-        console.log('process-notifications: attempting send from=', from, 'to=', n.to_email);
-        sendResp = await sendWithRetries(from, n.to_email, subject, html, text);
-        console.log('process-notifications: sendResp for', n.id, '->', JSON.stringify(sendResp));
+        for (const v of variants) {
+          const from = v ? `${payload.hotel_name || 'Hotel'} <no-reply@${v}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
+          const subject = n.template === 'reservation_admin_confirmation'
+            ? `Nova reserva #${n.reservation_id}`
+            : `Reserva confirmada #${n.reservation_id} - ${payload.hotel_name || 'Hotel'}`;
+          const html = n.template === 'reservation_admin_confirmation'
+            ? adminEmailHtml(payload)
+            : customerEmailHtml(payload);
+          const text = n.template === 'reservation_admin_confirmation'
+            ? adminEmailText(payload)
+            : customerEmailText(payload);
 
-        // respect rate limit 2 req/sec
-        await new Promise(r => setTimeout(r, 500));
+          console.log('process-notifications: attempting send from=', from, 'to=', n.to_email);
+          sendResp = await sendWithRetries(from, n.to_email, subject, html, text);
+          console.log('process-notifications: sendResp for', n.id, '->', JSON.stringify(sendResp));
 
-        if (sendResp && sendResp.ok) {
-          sent = true;
+          // respect rate limit 2 req/sec
+          await new Promise(r => setTimeout(r, 500));
+
+          if (sendResp && sendResp.ok) {
+            sent = true;
+            break outer;
+          }
+          if (sendResp && typeof sendResp.text === 'string') {
+            const txt = sendResp.text.toLowerCase();
+            if (txt.includes('not verified') || txt.includes('testing emails')) {
+              // keep trying next variant/host
+              continue;
+            }
+          }
+          // other error: stop trying further variants
           break;
         }
-        // if domain validation error, try next candidate
-        if (sendResp && typeof sendResp.text === 'string') {
-          const txt = sendResp.text.toLowerCase();
-          if (txt.includes('not verified') || txt.includes('testing emails')) {
-            // try next candidate
-            continue;
-          }
-        }
-        // otherwise stop
-        break;
+        if (sent) break;
       }
 
       // update notification
