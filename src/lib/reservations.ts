@@ -92,6 +92,11 @@ export const createReservation = async (params: {
   if (nights.length <= 0) throw new Error('Período inválido');
 
   const { items, total, room_type_name } = await computePricing(params.hotelId, params.roomTypeId, params.checkIn, params.checkOut);
+  const reservationItems = items.map(i => ({
+    day: i.day,
+    nightly_rate: i.nightly_rate,
+    room_type_id: params.roomTypeId,
+  }));
 
   // Create reservation via Edge Function (handles customer upsert with service role; bypasses RLS)
   const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
@@ -109,6 +114,8 @@ export const createReservation = async (params: {
       guests: params.guests,
       total: total,
       notes: params.notes || null,
+      room_type_id: params.roomTypeId,
+      items: reservationItems,
     }),
   });
   const createData = await createResp.json().catch(() => ({}));
@@ -116,21 +123,8 @@ export const createReservation = async (params: {
     const msg = createData?.error || createData?.message || 'Falha ao criar reserva (edge)';
     throw new Error(String(msg));
   }
-  const res = { id: createData.data.id } as { id: string };
+  const reservationId = String(createData.data.id);
 
-  const payload = items.map(i => ({
-    reservation_id: res.id,
-    day: i.day,
-    nightly_rate: i.nightly_rate,
-    room_type_id: params.roomTypeId,
-  }));
-  const { error: itemsErr } = await (supabase as any)
-    .from('reservation_items')
-    .insert(payload);
-  if (itemsErr) {
-    await (supabase as any).from('reservations').delete().eq('id', res.id);
-    throw new Error(itemsErr.message);
-  }
 
   try {
     const [{ data: settings }, { data: hotel }] = await Promise.all([
@@ -158,7 +152,7 @@ export const createReservation = async (params: {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify({
         hotel_id: params.hotelId,
-        reservation_id: res.id,
+        reservation_id: reservationId,
         to_admin: adminEmail,
         to_customer: params.customer.email,
         customer_name: params.customer.name || params.customer.email,
@@ -186,5 +180,5 @@ export const createReservation = async (params: {
     // do not block reservation if notification fails
   }
 
-  return { reservation_id: res.id, total, nights: items.length };
+  return { reservation_id: reservationId, total, nights: items.length };
 };
