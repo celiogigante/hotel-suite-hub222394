@@ -61,7 +61,7 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
     if (!hotelId) return;
     setPage(1);
     load();
-  }, [hotelId, status, onlyFeatured]);
+  }, [status, onlyFeatured]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
