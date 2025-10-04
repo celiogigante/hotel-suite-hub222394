@@ -43,6 +43,44 @@ export type ListReviewParams = {
 
 const FUNCTIONS_DOMAIN = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
 
+type EdgeAvailabilityState = 'unknown' | 'available' | 'unavailable';
+const edgeAvailabilityCache = new Map<string, EdgeAvailabilityState>();
+
+const getEdgeCacheKey = () => {
+  if (typeof window === 'undefined') return `ssr::${FUNCTIONS_DOMAIN}`;
+  const origin = window.location?.origin || 'browser';
+  return `${origin}::${FUNCTIONS_DOMAIN}`;
+};
+
+const markEdgeAvailability = (state: EdgeAvailabilityState) => {
+  if (typeof window === 'undefined') return;
+  edgeAvailabilityCache.set(getEdgeCacheKey(), state);
+};
+
+const isEdgeMarkedUnavailable = () => {
+  if (typeof window === 'undefined') return false;
+  return edgeAvailabilityCache.get(getEdgeCacheKey()) === 'unavailable';
+};
+
+const shouldPreferDirectSupabase = () => {
+  if (typeof window === 'undefined') return false;
+
+  try {
+    if (isSandboxedIframe()) return true;
+  } catch {}
+
+  try {
+    const override = localStorage.getItem('prefer_supabase_direct');
+    if (override && override !== 'false') return true;
+  } catch {}
+
+  const host = window.location?.hostname || '';
+  if (!host) return false;
+  const bypassSuffixes = ['.fly.dev', '.builder.codes', '.builder.dev'];
+  if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
+  return false;
+};
+
 const buildFunctionUrlCandidates = (path: string): string[] => {
   if (!path) return [];
   if (path.startsWith('http://') || path.startsWith('https://')) {
