@@ -5,6 +5,7 @@ import functionsApi, { type Review } from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export default function ReviewsSection() {
   const { hotelId } = useHotel();
@@ -73,6 +74,7 @@ export default function ReviewsSection() {
   }, []);
 
   const display = useMemo(() => displaySorted.slice(0, visibleCount), [displaySorted, visibleCount]);
+  const canShowMore = useMemo(() => displaySorted.length > visibleCount, [displaySorted.length, visibleCount]);
 
   return (
     <section id="avaliacoes" className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70">
@@ -104,38 +106,47 @@ export default function ReviewsSection() {
         ) : display.length === 0 ? (
           <p className="text-center text-muted-foreground">Ainda não há avaliações publicadas.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {display.map((review) => (
-              <Card
-                key={review.id}
-                className={
-                  review.is_featured
-                    ? 'border-border/50 ring-1 ring-primary/70 shadow-lg shadow-primary/10 transition-shadow'
-                    : 'border-border/50'
-                }
-              >
-                <CardContent className="p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-yellow-400">
-                      {Array.from({ length: 5 }).map((_, index) => (
-                        <Star
-                          key={index}
-                          className={index < (review.rating || 0) ? 'w-4 h-4 fill-yellow-400 text-yellow-400' : 'w-4 h-4'}
-                        />
-                      ))}
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {display.map((review) => (
+                <Card
+                  key={review.id}
+                  className={
+                    review.is_featured
+                      ? 'border-border/50 ring-1 ring-primary/70 shadow-lg shadow-primary/10 transition-shadow'
+                      : 'border-border/50'
+                  }
+                >
+                  <CardContent className="p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-yellow-400">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <Star
+                            key={index}
+                            className={index < (review.rating || 0) ? 'w-4 h-4 fill-yellow-400 text-yellow-400' : 'w-4 h-4'}
+                          />
+                        ))}
+                      </div>
+                      {review.is_featured && <Badge variant="outline" className="text-xs uppercase tracking-wide text-primary">Destaque</Badge>}
                     </div>
-                    {review.is_featured && <Badge variant="outline" className="text-xs uppercase tracking-wide text-primary">Destaque</Badge>}
-                  </div>
-                  <p className="text-sm leading-relaxed text-foreground">
-                    {review.comment && review.comment.length > 0 ? review.comment : 'Sem comentário adicional.'}
-                  </p>
-                  <div className="text-xs text-muted-foreground">
-                    {review.created_at ? dateFormatter.format(new Date(review.created_at)) : 'Recente'}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                    <p className="text-sm leading-relaxed text-foreground">
+                      {review.comment && review.comment.length > 0 ? review.comment : 'Sem comentário adicional.'}
+                    </p>
+                    <div className="text-xs text-muted-foreground">
+                      {review.created_at ? dateFormatter.format(new Date(review.created_at)) : 'Recente'}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            {canShowMore && (
+              <div className="mt-10 flex justify-center">
+                <Button size="lg" onClick={() => setVisibleCount(displaySorted.length)}>
+                  Ver mais
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>
