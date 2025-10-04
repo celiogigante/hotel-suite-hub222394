@@ -26,7 +26,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await functionsApi.getProducts({ hotel_id: hotelId });
+      const r = await functionsApi.getProducts({ hotel_id: hotelId, category: categoryFilter !== '__all' ? categoryFilter : undefined });
       if (r?.data) setItems(r.data as Product[]);
     } catch (e:any) {
       // ignore
