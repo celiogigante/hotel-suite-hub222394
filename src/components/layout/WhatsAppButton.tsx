@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 
