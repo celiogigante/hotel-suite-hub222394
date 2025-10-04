@@ -480,10 +480,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                       </td>
                       <td className="text-right whitespace-nowrap">
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading}>
+                          <Button size="sm" onClick={() => handleCheckin(reservation)} disabled={loading || !reservation.room_id || reservation.status !== 'pending' || (reservation.check_in > todayStr)}>
                             Check-in
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading}>
+                          <Button size="sm" variant="outline" onClick={() => handleCheckout(reservation)} disabled={loading || reservation.status !== 'confirmed' || (reservation.check_out > todayStr)}>
                             Check-out
                           </Button>
                         </div>
