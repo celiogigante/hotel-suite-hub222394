@@ -73,13 +73,37 @@ serve(async (req) => {
         status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
         notes: body.notes || null,
       };
-      const { data, error } = await client
+      const reservationItems = Array.isArray(body.items) ? body.items : [];
+      const { data: reservation, error } = await client
         .from('reservations')
         .insert(payload)
         .select('*, customers:customer_id(full_name,email)')
         .single();
-      if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
-      return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+      if (error || !reservation) return cors(new Response(JSON.stringify({ ok: false, error: error?.message || 'failed_to_create_reservation' }), { status: 500 }));
+
+      if (reservationItems.length > 0) {
+        const formattedItems = reservationItems
+          .map((item: any) => ({
+            reservation_id: reservation.id,
+            day: item?.day || null,
+            nightly_rate: item?.nightly_rate ?? null,
+            room_type_id: item?.room_type_id || body.room_type_id || null,
+          }))
+          .filter((i: any) => i.day && i.nightly_rate !== null && i.room_type_id);
+
+        if (formattedItems.length !== reservationItems.length) {
+          await client.from('reservations').delete().eq('id', reservation.id);
+          return cors(new Response(JSON.stringify({ ok: false, error: 'invalid_reservation_items' }), { status: 400 }));
+        }
+
+        const { error: itemsError } = await client.from('reservation_items').insert(formattedItems);
+        if (itemsError) {
+          await client.from('reservations').delete().eq('id', reservation.id);
+          return cors(new Response(JSON.stringify({ ok: false, error: itemsError.message }), { status: 500 }));
+        }
+      }
+
+      return cors(new Response(JSON.stringify({ ok: true, data: reservation }), { status: 200 }));
     }
 
     if (req.method === 'PUT') {
