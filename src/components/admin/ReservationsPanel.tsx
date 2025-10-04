@@ -375,6 +375,20 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   };
 
+  const handleAnticipateCheckout = async (reservation: ReservationItem) => {
+    setLoading(true);
+    try {
+      const res1 = await functionsApi.updateReservationFn({ id: reservation.id, check_out: todayStr });
+      if (!res1 || res1.ok === false) { toast({ title: 'Falha ao antecipar', description: pgErrorToMsg((res1 && res1.error) || undefined), variant: 'destructive' }); await load(); return; }
+      const res2 = await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      if (!res2 || res2.ok === false) { toast({ title: 'Falha no check-out', description: pgErrorToMsg((res2 && res2.error) || undefined), variant: 'destructive' }); await load(); return; }
+      toast({ title: 'Check-out antecipado' });
+      await load();
+    } catch (e:any) {
+      toast({ title: 'Erro', description: e?.message ?? String(e), variant: 'destructive' });
+    } finally { setLoading(false); }
+  };
+
   // carregar consumos e total quando seleciona reserva
   useEffect(() => {
     const fetchCharges = async () => {
