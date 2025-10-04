@@ -98,7 +98,7 @@ export const createReservation = async (params: {
   const createUrl = `${fnBase}/functions/v1/reservations`;
   const createResp = await fetch(createUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
     body: JSON.stringify({
       hotel_id: params.hotelId,
       customer_email: params.customer.email,
@@ -155,7 +155,7 @@ export const createReservation = async (params: {
       : null;
     await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify({
         hotel_id: params.hotelId,
         reservation_id: res.id,
@@ -179,7 +179,7 @@ export const createReservation = async (params: {
     const processUrl = `${fnBase}/functions/v1/process-notifications`;
     fetch(processUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: '{}',
     }).catch(() => {});
   } catch (_) {
