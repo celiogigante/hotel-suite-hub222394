@@ -52,7 +52,7 @@ const buildFunctionUrlCandidates = (path: string): string[] => {
   const [rawPath, search = ''] = trimmed.split('?');
   const suffix = search ? `?${search}` : '';
   const cleanPath = rawPath.replace(/^\/+/g, '');
-  const domain = FUNCTIONS_DOMAIN.replace(/\/+/g, '/').replace(/\/$/, '');
+  const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
 
   const withoutFunctionsPrefix = cleanPath.startsWith('functions/v1/')
     ? cleanPath.replace(/^functions\/v1\//, '')
@@ -126,7 +126,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     const primaryError = lastError instanceof Error ? lastError : new Error(String(lastError || 'Failed to fetch'));
     try {
       const { supabase } = await import('@/integrations/supabase/client');
-      const domain = FUNCTIONS_DOMAIN.replace(/\/$/, '');
+      const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
       const targetUrl = urlsToTry[0] || path;
       const absoluteTarget = targetUrl.startsWith('http')
         ? targetUrl
