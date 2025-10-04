@@ -1697,20 +1697,44 @@ const Admin = () => {
                 ) : notifs.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Sem notificações.</p>
                 ) : (
-                  <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
-                    {notifs.map((n) => (
-                      <div key={n.id} className="flex items-start justify-between gap-3 border rounded-md p-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium truncate">{n.provider} • {n.template}</div>
-                          <div className="text-xs text-muted-foreground truncate">{n.to_email || '—'}{n.reservation_id ? ` • reserva ${n.reservation_id}` : ''}</div>
-                          <div className="text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</div>
+                  <>
+                    <div className="space-y-2">
+                      {paginatedNotifs.map((n) => (
+                        <div key={n.id} className="flex items-start justify-between gap-3 border rounded-md p-3">
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium truncate">{n.provider} • {n.template}</div>
+                            <div className="text-xs text-muted-foreground truncate">{n.to_email || '—'}{n.reservation_id ? ` • reserva ${n.reservation_id}` : ''}</div>
+                            <div className="text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</div>
+                          </div>
+                          <Badge variant={n.status === 'failed' ? 'destructive' : n.status === 'sent' ? 'default' : 'secondary'} className="shrink-0 capitalize">
+                            {n.status}
+                          </Badge>
                         </div>
-                        <Badge variant={n.status === 'failed' ? 'destructive' : n.status === 'sent' ? 'default' : 'secondary'} className="shrink-0 capitalize">
-                          {n.status}
-                        </Badge>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div className="text-sm text-muted-foreground">
+                        Mostrando {notifRangeFrom}-{notifRangeTo} de {notifs.length} notificações
                       </div>
-                    ))}
-                  </div>
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setNotifPage(1)} disabled={currentNotifPage === 1}>
+                          Primeira
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => setNotifPage(currentNotifPage - 1)} disabled={currentNotifPage === 1}>
+                          Anterior
+                        </Button>
+                        <div className="text-sm text-muted-foreground">
+                          Página {currentNotifPage} de {totalNotifPages}
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => setNotifPage(currentNotifPage + 1)} disabled={currentNotifPage === totalNotifPages}>
+                          Próxima
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => setNotifPage(totalNotifPages)} disabled={currentNotifPage === totalNotifPages}>
+                          Última
+                        </Button>
+                      </div>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
