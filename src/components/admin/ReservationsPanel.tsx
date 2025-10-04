@@ -982,6 +982,8 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                 <div className="md:col-span-3 border rounded p-3 space-y-3">
                   <div className="flex flex-wrap items-center gap-3 text-sm">
                     <Badge variant="secondary">Total da reserva: {formatCurrency(checkedReservation.total_amount, checkedReservation.currency)}</Badge>
+                    <Badge variant="success">Pago (aprovado): {formatCurrency(paymentsApprovedTotal, checkedReservation.currency)}</Badge>
+                    <Badge variant={outstandingAmount > 0 ? 'destructive' : 'success'}>Restante: {formatCurrency(outstandingAmount, checkedReservation.currency)}</Badge>
                     <Badge variant="outline">Saída: {checkedReservation.check_out}</Badge>
                     <Badge variant="outline">Cliente: {checkedReservation.customer.name || '—'}</Badge>
                   </div>
