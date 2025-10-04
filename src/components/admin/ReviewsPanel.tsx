@@ -15,6 +15,7 @@ const STATUS_OPTIONS: { value: ReviewStatus | 'all'; label: string }[] = [
   { value: 'approved', label: 'Aprovados' },
   { value: 'rejected', label: 'Rejeitados' },
 ];
+const PAGE_SIZE = 10;
 
 export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
@@ -23,6 +24,7 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
   const [status, setStatus] = useState<ReviewStatus | 'all'>('all');
   const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const load = async () => {
     if (!hotelId) return;
@@ -54,8 +56,12 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
     }
   };
 
-  useEffect(() => { if (hotelId) load(); }, [hotelId]);
-  useEffect(() => { load(); /* reload when filters change */ }, [status, onlyFeatured]);
+  useEffect(() => { if (!hotelId) return; setPage(1); load(); }, [hotelId]);
+  useEffect(() => {
+    if (!hotelId) return;
+    setPage(1);
+    load();
+  }, [hotelId, status, onlyFeatured]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -65,6 +71,19 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
       String(r.comment || '').toLowerCase().includes(q)
     );
   }, [items, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginated = filtered.slice(startIndex, startIndex + PAGE_SIZE);
+  const showingFrom = filtered.length === 0 ? 0 : startIndex + 1;
+  const showingTo = filtered.length === 0 ? 0 : Math.min(startIndex + PAGE_SIZE, filtered.length);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   const changeStatus = async (id: string, next: ReviewStatus) => {
     setLoading(true);
@@ -112,7 +131,10 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
         <div className="flex flex-col md:flex-row md:items-end gap-3 mb-4">
           <div className="w-full md:w-44">
             <Label>Status</Label>
-            <Select value={status} onValueChange={(v) => setStatus(v as any)}>
+            <Select value={status} onValueChange={(v) => {
+              setStatus(v as any);
+              setPage(1);
+            }}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {STATUS_OPTIONS.map(opt => (
@@ -124,7 +146,13 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
           <div>
             <Label>&nbsp;</Label>
             <div className="flex items-center gap-2">
-              <Button variant={onlyFeatured ? 'default' : 'outline'} onClick={() => setOnlyFeatured(v => !v)}>
+              <Button
+                variant={onlyFeatured ? 'default' : 'outline'}
+                onClick={() => {
+                  setOnlyFeatured(v => !v);
+                  setPage(1);
+                }}
+              >
                 {onlyFeatured ? 'Somente destaques' : 'Todos os tipos'}
               </Button>
               <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
@@ -132,7 +160,14 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
           </div>
           <div className="md:ml-auto w-full md:w-72">
             <Label>Buscar</Label>
-            <Input placeholder="Usuário ou texto" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input
+              placeholder="Usuário ou texto"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
           </div>
         </div>
 
@@ -149,7 +184,7 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(r => (
+              {paginated.map(r => (
                 <tr key={r.id} className="border-t align-top">
                   <td className="py-2 whitespace-nowrap text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString('pt-BR')}</td>
                   <td className="py-2">
@@ -190,6 +225,30 @@ export default function ReviewsPanel({ hotelId }: { hotelId: string }) {
             </tbody>
           </table>
         </div>
+        {filtered.length > 0 && (
+          <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="text-sm text-muted-foreground">
+              Mostrando {showingFrom}-{showingTo} de {filtered.length} avaliações
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPage(1)} disabled={currentPage === 1}>
+                Primeira
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+                Anterior
+              </Button>
+              <div className="text-sm text-muted-foreground">
+                Página {currentPage} de {totalPages}
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+                Próxima
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPage(totalPages)} disabled={currentPage === totalPages}>
+                Última
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
