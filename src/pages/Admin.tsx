@@ -1171,6 +1171,13 @@ const Admin = () => {
     });
   })();
 
+  const totalNotifPages = Math.max(1, Math.ceil(notifs.length / NOTIFICATIONS_PAGE_SIZE));
+  const currentNotifPage = Math.min(notifPage, totalNotifPages);
+  const notifStartIndex = (currentNotifPage - 1) * NOTIFICATIONS_PAGE_SIZE;
+  const paginatedNotifs = notifs.slice(notifStartIndex, notifStartIndex + NOTIFICATIONS_PAGE_SIZE);
+  const notifRangeFrom = notifs.length === 0 ? 0 : notifStartIndex + 1;
+  const notifRangeTo = notifs.length === 0 ? 0 : Math.min(notifStartIndex + NOTIFICATIONS_PAGE_SIZE, notifs.length);
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
