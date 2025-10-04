@@ -114,6 +114,9 @@ const createWalkInPaymentForm = (): { amount: string; currency: string; provider
   status: 'approved',
 });
 
+type ChargeFormState = ReturnType<typeof createChargeForm>;
+type WalkInPaymentFormState = ReturnType<typeof createWalkInPaymentForm>;
+
 const normalizeReservation = (row: any): ReservationItem => ({
   id: row.id,
   reservation_code: row.reservation_code ?? '',
