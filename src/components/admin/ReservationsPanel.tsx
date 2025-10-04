@@ -120,6 +120,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [innerTab, setInnerTab] = useState<string>('reservas');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
   const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
