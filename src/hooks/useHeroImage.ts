@@ -3,7 +3,7 @@ import functionsApi from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
 import { safeStringify } from '@/lib/utils';
 
-const HERO_PROVIDER = 'hero';
+// Removed invalid provider enum usage to avoid Supabase enum errors
 
 const toWebp = (url: string | null | undefined) => {
   if (!url) return null;
@@ -105,11 +105,21 @@ const updateLocalHeroCache = (hero: string | null, original: string | null) => {
   } catch {}
 };
 
+const hasHeroFields = (cfg: any) => {
+  const c = parseConfig(cfg);
+  return !!(
+    c?.heroImageUrl || c?.hero_image_url || c?.imageUrl || c?.image_url ||
+    c?.heroImageOriginalUrl || c?.hero_image_original_url || c?.originalUrl || c?.original_url || c?.original || c?.source
+  );
+};
+
 const fetchHeroIntegration = async (hotelId: string) => {
   try {
-    const res = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: HERO_PROVIDER });
+    // Fetch all integration settings for the hotel and pick the first that contains hero fields
+    const res = await functionsApi.getIntegrationSettings({ hotel_id: hotelId });
     const rows = normalizeIntegrationRows(res);
-    if (rows.length > 0) return rows[0];
+    const picked = rows.find((r: any) => hasHeroFields(r?.config));
+    if (picked) return picked;
   } catch (err) {
     console.error('useHeroImage: getIntegrationSettings failed', err instanceof Error ? err : safeStringify(err));
   }
@@ -119,13 +129,11 @@ const fetchHeroIntegration = async (hotelId: string) => {
     const { data, error } = await (supabase as any)
       .from('integration_settings')
       .select('*')
-      .eq('hotel_id', hotelId)
-      .eq('provider', HERO_PROVIDER)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq('hotel_id', hotelId);
     if (error) throw error;
-    return data;
+    const arr = Array.isArray(data) ? data : (data ? [data] : []);
+    const picked = arr.find((r: any) => hasHeroFields(r?.config));
+    return picked || null;
   } catch (fallbackErr) {
     console.error('useHeroImage: supabase fallback failed', fallbackErr instanceof Error ? fallbackErr : safeStringify(fallbackErr));
     return null;
