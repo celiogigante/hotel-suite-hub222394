@@ -466,7 +466,11 @@ export const addCharge = async (payload: any) => {
 };
 
 export const deleteCharge = async (id: string) => {
-  return (await fetchJson(`/charges?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+  // Use a form-encoded POST tunnel (_method=DELETE) to avoid DELETE preflight CORS issues
+  const body = new URLSearchParams();
+  body.set('_method', 'DELETE');
+  body.set('id', id);
+  return (await fetchJson('/charges', { method: 'POST', body: body.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })) as any;
 };
 
 // Home Room Cards
