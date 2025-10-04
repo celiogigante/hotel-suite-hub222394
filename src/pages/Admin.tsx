@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { emptyIndex, loadGalleryIndex, saveGalleryIndex, dedupeStrings, buildItemKey, type GalleryIndex } from '@/lib/galleryIndex';
@@ -45,6 +45,7 @@ const PROVIDERS: IntegrationRow['provider'][] = ['supabase', 'mercadopago', 'res
 const NOTIFICATIONS_PAGE_SIZE = 10;
 
 const Admin = () => {
+  const [activeTab, setActiveTab] = useState<string>('overview');
   // Overview
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('user');
@@ -133,6 +134,22 @@ const Admin = () => {
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [notifPage, setNotifPage] = useState(1);
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const [clearedAt, setClearedAt] = useState<number>(() => {
+    try { return Number(localStorage.getItem('rt_notifications_cleared_at') || '0'); } catch { return 0; }
+  });
+  const cleanupTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (cleanupTimer.current) window.clearInterval(cleanupTimer.current);
+    cleanupTimer.current = window.setInterval(() => {
+      const cutoff = Date.now() - DAY_MS;
+      const floor = Math.max(clearedAt || 0, cutoff);
+      setNotifs(prev => prev.filter(n => new Date(n.created_at).getTime() > floor));
+    }, 60_000);
+    return () => { if (cleanupTimer.current) window.clearInterval(cleanupTimer.current); };
+  }, [clearedAt]);
 
   useEffect(() => {
     // Load current user and role
@@ -241,81 +258,127 @@ const Admin = () => {
     };
   }, []);
 
+  // Listen for requests to open the full notifications page/panel
+  useEffect(() => {
+    const handler = (e: any) => {
+      setActiveTab('notifications');
+      if (hotelId) loadNotifications(hotelId, true);
+    };
+    window.addEventListener('openNotificationsAll', handler);
+    return () => window.removeEventListener('openNotificationsAll', handler);
+  }, [hotelId]);
+
   const sessionStatus = useMemo(() => (email ? 'Ativa' : 'Indisponível'), [email]);
 
   const loadHotelContext = async () => {
     let hotel: any = null;
 
+    // Prefer an explicit hotel stored in localStorage (current_hotel) when available.
     try {
-      const res = await functionsApi.getHotels({ is_active: true });
-      const rows = Array.isArray(res?.data) ? res.data : [];
-      if (rows.length > 0) {
-        [hotel] = rows;
-      }
-    } catch (fnError) {
-      console.error('Admin: loadHotelContext getHotels failed', fnError);
-    }
-
-    if (!hotel) {
-      const { data: hotelFallback, error: hErr } = await (supabase as any)
-        .from('hotels')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (hErr) {
+      const cached = localStorage.getItem('current_hotel');
+      if (cached) {
         try {
-          // Avoid passing circular/huge error objects to toast
-          // @ts-ignore
-          const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
-          // @ts-ignore
-          const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
-
-          // Detailed console logging for debugging (will not replace user-facing toast)
-          try {
-            if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
-            console.error('loadHotelContext error object:', hErr);
-            console.log('stringified/error message:', desc);
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.id) {
+            // Try to validate cached hotel via edge function
             try {
-              const sandbox = isSandboxedIframe();
-              console.log('isSandboxedIframe:', sandbox);
-            } catch (siErr) {
-              console.log('isSandboxedIframe check failed', siErr);
+              const res = await functionsApi.getHotels({ id: parsed.id });
+              const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+              if (rows.length > 0) {
+                [hotel] = rows;
+              }
+            } catch (e) {
+              // fallback to direct supabase lookup by id
+              try {
+                const { data: h } = await (supabase as any).from('hotels').select('*').eq('id', parsed.id).maybeSingle();
+                if (h) hotel = h;
+              } catch (_) {}
             }
-            if (console.groupEnd) console.groupEnd();
-          } catch (logErr) {
-            console.error('Error while logging loadHotelContext details:', logErr);
-          }
 
-          // Persist a detailed error snapshot in localStorage for later retrieval
-          try {
-            const snapshot = {
-              ts: new Date().toISOString(),
-              message: hErr?.message || null,
-              code: hErr?.code || hErr?.status || null,
-              stack: hErr?.stack || null,
-              full: safeStringify(hErr, 20000),
-              sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
-            };
-            try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
-          } catch (saveErr) {
-            console.warn('Failed to persist error snapshot', saveErr);
+            // If we found a valid cached hotel, persist it (keep format consistent)
+            if (hotel) {
+              try { localStorage.setItem('current_hotel', JSON.stringify(hotel)); } catch {}
+            }
           }
-
-          toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
-        } catch (e) {
-          console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
-          try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
-          toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+        } catch (_) {
+          // ignore parse errors
         }
-        return;
       }
-      if (!hotelFallback) {
-        toast({ title: 'Nenhum hotel ativo', description: 'Crie um registro em public.hotels.', variant: 'destructive' });
-        return;
+    } catch (_) {}
+
+    // If no cached hotel or validation failed, fall back to selecting the first active hotel
+    if (!hotel) {
+      try {
+        const res = await functionsApi.getHotels({ is_active: true });
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        if (rows.length > 0) {
+          [hotel] = rows;
+        }
+      } catch (fnError) {
+        console.error('Admin: loadHotelContext getHotels failed', fnError);
       }
-      hotel = hotelFallback;
+
+      if (!hotel) {
+        const { data: hotelFallback, error: hErr } = await (supabase as any)
+          .from('hotels')
+          .select('*')
+          .eq('is_active', true)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (hErr) {
+          try {
+            // Avoid passing circular/huge error objects to toast
+            // @ts-ignore
+            const { safeStringify, isSandboxedIframe } = await import('@/lib/utils');
+            // @ts-ignore
+            const desc = (hErr && hErr.message) ? hErr.message : safeStringify(hErr, 5000);
+
+            // Detailed console logging for debugging (will not replace user-facing toast)
+            try {
+              if (console.groupCollapsed) console.groupCollapsed('Admin: loadHotelContext error');
+              console.error('loadHotelContext error object:', hErr);
+              console.log('stringified/error message:', desc);
+              try {
+                const sandbox = isSandboxedIframe();
+                console.log('isSandboxedIframe:', sandbox);
+              } catch (siErr) {
+                console.log('isSandboxedIframe check failed', siErr);
+              }
+              if (console.groupEnd) console.groupEnd();
+            } catch (logErr) {
+              console.error('Error while logging loadHotelContext details:', logErr);
+            }
+
+            // Persist a detailed error snapshot in localStorage for later retrieval
+            try {
+              const snapshot = {
+                ts: new Date().toISOString(),
+                message: hErr?.message || null,
+                code: hErr?.code || hErr?.status || null,
+                stack: hErr?.stack || null,
+                full: safeStringify(hErr, 20000),
+                sandbox: (() => { try { return isSandboxedIframe(); } catch { return null; } })(),
+              };
+              try { localStorage.setItem('admin_last_loadHotel_error', snapshot.full ? snapshot.full : JSON.stringify(snapshot)); } catch (e) { console.warn('Could not save error snapshot', e); }
+            } catch (saveErr) {
+              console.warn('Failed to persist error snapshot', saveErr);
+            }
+
+            toast({ title: 'Erro ao carregar hotel', description: String(desc).slice(0, 1000), variant: 'destructive' });
+          } catch (e) {
+            console.error('Error while preparing error toast for loadHotelContext:', e, 'original:', hErr);
+            try { localStorage.setItem('admin_last_loadHotel_error', String(hErr)); } catch {}
+            toast({ title: 'Erro ao carregar hotel', description: String(hErr?.message || hErr || e), variant: 'destructive' });
+          }
+          return;
+        }
+        if (!hotelFallback) {
+          toast({ title: 'Nenhum hotel ativo', description: 'Crie um registro em public.hotels.', variant: 'destructive' });
+          return;
+        }
+        hotel = hotelFallback;
+      }
     }
 
     setHotelId(hotel.id);
@@ -452,7 +515,7 @@ const Admin = () => {
     }
 
     if (usedFallback) {
-      toast({ title: 'Integrações via fallback', description: 'Usando conexão direta com Supabase.' });
+      toast({ title: 'Integraç��es via fallback', description: 'Usando conexão direta com Supabase.' });
     }
 
     const normalized: IntegrationRow[] = PROVIDERS.map((provider) => {
@@ -521,13 +584,20 @@ const Admin = () => {
     }
   };
 
-  const loadNotifications = async (hid: string) => {
+  const loadNotifications = async (hid: string, showAll = false) => {
     if (!hid) return;
     setLoadingNotifs(true);
     try {
       const res = await functionsApi.getNotifications({ hotel_id: hid });
       const rows = Array.isArray(res?.data) ? res.data : [];
-      setNotifs(rows as Notif[]);
+      if (showAll) {
+        setNotifs(rows as Notif[]);
+      } else {
+        const cutoff = Date.now() - DAY_MS;
+        const floor = Math.max(clearedAt || 0, cutoff);
+        const filtered = (rows || []).filter((n: any) => new Date(n.created_at).getTime() > floor);
+        setNotifs(filtered as Notif[]);
+      }
     } catch (error: any) {
       console.error('Admin: loadNotifications via edge function failed', error);
       try {
@@ -538,7 +608,13 @@ const Admin = () => {
           .order('created_at', { ascending: false })
           .limit(50);
         if (supaError) throw supaError;
-        setNotifs((data || []) as Notif[]);
+        if (showAll) {
+          setNotifs((data || []) as Notif[]);
+        } else {
+          const cutoff = Date.now() - DAY_MS;
+          const floor = Math.max(clearedAt || 0, cutoff);
+          setNotifs(((data || []) as Notif[]).filter(n => new Date(n.created_at).getTime() > floor));
+        }
         toast({ title: 'Dados carregados via fallback', description: 'Usando conexão direta com Supabase.' });
       } catch (fallbackError: any) {
         toast({ title: 'Erro ao carregar notificações', description: fallbackError?.message ?? String(fallbackError), variant: 'destructive' });
@@ -555,6 +631,9 @@ const Admin = () => {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `hotel_id=eq.${hid}` }, (payload: any) => {
           const row = payload.new as Notif;
           setNotifs((prev) => {
+            const cutoff = Date.now() - DAY_MS;
+            const floor = Math.max(clearedAt || 0, cutoff);
+            if (new Date(row.created_at).getTime() <= floor) return prev;
             const exists = prev.findIndex((n) => n.id === row.id);
             if (exists >= 0) {
               const next = [...prev];
@@ -571,16 +650,26 @@ const Admin = () => {
     } catch {}
   };
 
-  useEffect(() => {
-    setNotifPage(1);
-  }, [hotelId]);
+// --- Notificações ---
+useEffect(() => {
+  setNotifPage(1);
+}, [hotelId]);
 
-  useEffect(() => {
-    const total = Math.max(1, Math.ceil(notifs.length / NOTIFICATIONS_PAGE_SIZE));
-    if (notifPage > total) {
-      setNotifPage(total);
-    }
-  }, [notifPage, notifs.length]);
+useEffect(() => {
+  const total = Math.max(1, Math.ceil(notifs.length / NOTIFICATIONS_PAGE_SIZE));
+  if (notifPage > total) {
+    setNotifPage(total);
+  }
+}, [notifPage, notifs.length]);
+
+const clearRealtime = () => {
+  const now = Date.now();
+  try {
+    localStorage.setItem('rt_notifications_cleared_at', String(now));
+  } catch {}
+  setClearedAt(now);
+  setNotifs([]);
+};
 
   const refreshGallery = async () => {
     // Supabase list
@@ -1183,7 +1272,7 @@ const Admin = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <h1 className="text-3xl font-bold">Painel Administrativo</h1>
 
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList>
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
@@ -1195,7 +1284,7 @@ const Admin = () => {
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="payments">Pagamentos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
+            <TabsTrigger value="reviews">Avaliaç��es</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
           </TabsList>
 
@@ -1689,7 +1778,13 @@ const Admin = () => {
           <TabsContent value="notifications" className="mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>Notificações em tempo real</CardTitle>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle>Notificações em tempo real</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
+                    <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 {loadingNotifs ? (

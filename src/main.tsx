@@ -1,5 +1,47 @@
+// Ensure FullStory namespace is set to avoid duplicate-inclusion warnings when multiple FS snippets load
+try {
+  if (typeof window !== 'undefined' && !(window as any)._fs_namespace) {
+    (window as any)._fs_namespace = (window as any)._fs_namespace || 'FS_HOTEL';
+  }
+} catch (e) {
+  // ignore
+}
+
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+
+// Global defensive handlers for sandboxed/frame/3rd-party scripts (FullStory/Builder)
+try {
+  window.addEventListener('error', (ev) => {
+    try {
+      const msg = (ev && ev.message) || '';
+      if (typeof msg === 'string' && (msg.includes('Failed to read the \'cookie\' property') || msg.includes('IFrame evaluation timeout') || msg.includes('FullStory namespace conflict'))) {
+        // swallow noisy known warnings coming from embedded builder/fullstory scripts in sandboxed previews
+        // eslint-disable-next-line no-console
+        console.debug('Suppressed known 3rd-party error:', msg);
+        ev.preventDefault();
+        return;
+      }
+    } catch (e) {
+      // noop
+    }
+  }, { capture: true });
+} catch (e) {}
+
+try {
+  window.addEventListener('unhandledrejection', (ev) => {
+    try {
+      const reason = ev && (ev.reason || (ev.detail && ev.detail.reason)) || '';
+      const s = typeof reason === 'string' ? reason : (reason && reason.message) || '';
+      if (typeof s === 'string' && s.includes('IFrame evaluation timeout')) {
+        // eslint-disable-next-line no-console
+        console.debug('Suppressed known promise rejection:', s);
+        ev.preventDefault();
+        return;
+      }
+    } catch (e) {}
+  }, { capture: true });
+} catch (e) {}
 
 createRoot(document.getElementById("root")!).render(<App />);
