@@ -40,7 +40,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
     setLoading(false);
   };
 
-  useEffect(() => { if (hotelId) load(); }, [hotelId]);
+  useEffect(() => { if (hotelId) load(); }, [hotelId, categoryFilter]);
 
   const save = async () => {
     if (!form.name) return alert('Nome é obrigatório');
