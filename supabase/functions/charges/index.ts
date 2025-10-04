@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 function cors(res: Response) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
-  h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  h.set("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
   h.set("Access-Control-Allow-Headers", "authorization, x-client-info, apikey, content-type");
   return new Response(res.body, { status: res.status, headers: h });
 }
@@ -61,6 +61,32 @@ serve(async (req) => {
       }
 
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
+    }
+
+    if (req.method === 'DELETE') {
+      // delete a charge by id (query or body)
+      const delId = id || (body && body.id);
+      if (!delId) return cors(new Response(JSON.stringify({ ok: false, error: 'missing id' }), { status: 400 }));
+      const { data: existing, error: exErr } = await client.from('room_charges').select('*').eq('id', delId).maybeSingle();
+      if (exErr) return cors(new Response(JSON.stringify({ ok: false, error: exErr.message }), { status: 500 }));
+      if (!existing) return cors(new Response(JSON.stringify({ ok: false, error: 'not_found' }), { status: 404 }));
+
+      const { error: delErr } = await client.from('room_charges').delete().eq('id', delId);
+      if (delErr) return cors(new Response(JSON.stringify({ ok: false, error: delErr.message }), { status: 500 }));
+
+      // update reservation total_amount from sum of room_charges.total
+      try {
+        const { data: sumRes2, error: sumErr2 } = await client
+          .from('room_charges')
+          .select('total')
+          .eq('reservation_id', existing.reservation_id);
+        if (!sumErr2) {
+          const sum2 = (sumRes2 || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+          await client.from('reservations').update({ total_amount: sum2 }).eq('id', existing.reservation_id);
+        }
+      } catch {}
+
+      return cors(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }
 
     return cors(new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 }));
