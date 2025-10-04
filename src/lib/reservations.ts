@@ -1,4 +1,4 @@
-import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type RoomType = Tables<'room_types'>;
