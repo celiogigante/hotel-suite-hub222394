@@ -190,7 +190,8 @@ serve(async (req) => {
       let sent = false;
       let sendResp: any = null;
       for (const host of candidates) {
-        const from = host ? `${payload.hotel_name || 'Hotel'} <no-reply@${host}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
+        const emailDomain = host ? host.replace(/^send\./, '') : null;
+        const from = emailDomain ? `${payload.hotel_name || 'Hotel'} <no-reply@${emailDomain}>` : `${payload.hotel_name || 'Hotel'} <onboarding@resend.dev>`;
         const subject = n.template === 'reservation_admin_confirmation'
           ? `Nova reserva #${n.reservation_id}`
           : `Reserva confirmada #${n.reservation_id} - ${payload.hotel_name || 'Hotel'}`;
