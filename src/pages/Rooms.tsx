@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Wifi, Tv, Car, Coffee, Utensils, Bath, Bed, Users, Star, Calendar, Filter } from 'lucide-react';
-import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
+import { Calendar, Filter } from 'lucide-react';
+import { getAmenityIcon, getAmenityLabel, normalizeAmenityKeys } from '@/lib/amenities';
 import { useHotel } from '@/hooks/useHotel';
-import { supabase } from '@/integrations/supabase/client';
+import functionsApi from '@/lib/functionsApi';
 
 const Rooms = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -24,29 +24,31 @@ const Rooms = () => {
           setRooms([]);
           return;
         }
-        const { data, error } = await supabase
-          .from('room_types')
-          .select('id,name,base_price,description,max_guests,images')
-          .eq('hotel_id', hotelId)
-          .eq('is_active', true)
-          .order('base_price', { ascending: true });
-        if (error) throw error;
+        const res = await functionsApi.getRoomTypes(hotelId);
+        const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
         if (!mounted) return;
-        const mapped = (data || []).map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          category: 'standard',
-          price: r.base_price ?? 0,
-          originalPrice: Math.round((r.base_price ?? 0) * 1.2),
-          image: (Array.isArray(r.images) && r.images[0]) || '/src/assets/room-standard.jpg',
-          rating: 4.5,
-          reviews: 10,
-          capacity: r.max_guests ?? 2,
-          size: null,
-          description: r.description || '',
-          amenities: [],
-          features: [],
-        }));
+        const mapped = (rows || [])
+          .filter((r: any) => r.is_active !== false && r.published !== false)
+          .sort((a: any, b: any) => Number(a.base_price || 0) - Number(b.base_price || 0))
+          .map((r: any) => {
+            const amenities: string[] = Array.isArray(r.amenities) ? normalizeAmenityKeys(r.amenities) : [];
+            const category = (() => {
+              if ((r.max_guests || 0) >= 4) return 'family';
+              if (amenities.includes('hydro_bath') || amenities.includes('spa')) return 'luxury';
+              if (amenities.includes('smart_tv') || amenities.includes('ac')) return 'executive';
+              return 'standard';
+            })();
+            return {
+              id: r.id,
+              name: r.name,
+              category,
+              price: Number(r.base_price || 0),
+              image: (Array.isArray(r.images) && r.images[0]) || '/public/placeholder.svg',
+              capacity: r.max_guests ?? 2,
+              description: r.description || '',
+              amenities,
+            };
+          });
         setRooms(mapped);
       } catch (e) {
         setRooms([]);
@@ -62,7 +64,7 @@ const Rooms = () => {
     { id: 'luxury', label: 'Luxo' },
     { id: 'executive', label: 'Executivo' },
     { id: 'family', label: 'Família' },
-    { id: 'standard', label: 'Standard' }
+    { id: 'standard', label: 'Standard' },
   ];
 
   const filteredRooms = selectedCategory === 'all'
@@ -114,28 +116,14 @@ const Rooms = () => {
                     <div className="absolute top-4 right-4">
                       <Badge className="bg-primary text-primary-foreground">{room.capacity === 1 ? '1 pessoa' : `${room.capacity} pessoas`}</Badge>
                     </div>
-                    <div className="absolute top-4 left-4">
-                      <Badge variant="secondary" className="bg-background/90">{room.size}</Badge>
-                    </div>
                   </div>
                   <CardContent className="p-6 space-y-4 flex flex-col h-full">
                     <div className="flex justify-between items-start">
                       <div>
                         <h3 className="text-xl font-bold text-foreground">{room.name}</h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex items-center gap-1">
-                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                            <span className="text-sm font-medium">{room.rating}</span>
-                          </div>
-                          <span className="text-sm text-muted-foreground">({room.reviews} avaliações)</span>
-                        </div>
                       </div>
                       <div className="text-right">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground line-through">R$ {room.originalPrice}</span>
-                          <Badge variant="destructive" className="text-xs">-{Math.round((1 - room.price / room.originalPrice) * 100)}%</Badge>
-                        </div>
-                        <div className="text-2xl font-bold text-primary">R$ {room.price}</div>
+                        <div className="text-2xl font-bold text-primary">R$ {room.price.toFixed(2)}</div>
                         <div className="text-xs text-muted-foreground">por noite</div>
                       </div>
                     </div>
@@ -145,7 +133,7 @@ const Rooms = () => {
                     <div>
                       <h4 className="font-medium text-foreground mb-2">Comodidades:</h4>
                       <div className="grid grid-cols-2 gap-2 min-h-[96px] max-h-[96px] overflow-hidden">
-                        {room.amenities.map((amenity, i) => {
+                        {room.amenities.map((amenity: string, i: number) => {
                           const Icon = getAmenityIcon(amenity);
                           const label = getAmenityLabel(amenity);
                           return (
@@ -157,7 +145,6 @@ const Rooms = () => {
                         })}
                       </div>
                     </div>
-
 
                     <div className="flex gap-3 pt-4 mt-auto">
                       <Button variant="outline" className="flex-1" size="sm">Ver Detalhes</Button>
