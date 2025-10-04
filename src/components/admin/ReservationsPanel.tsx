@@ -534,22 +534,40 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     if (!chargeId) return;
     if (!confirm('Excluir consumo?')) return;
     setLoading(true);
+    // optimistic UI update: remove locally immediately
+    const removed = charges.find((c:any) => c.id === chargeId);
+    const removedTotal = removed ? Number(removed.total ?? (removed.unit_price * removed.quantity) || 0) : 0;
     try {
+      // immediately update UI
+      setCharges((prev) => prev.filter((c:any) => c.id !== chargeId));
+      if (checkedReservation) {
+        setReservations((prev) => prev.map((r) => r.id === checkedReservation.id ? { ...r, total_amount: Math.max(0, (Number(r.total_amount || 0) - removedTotal)) } : r));
+        setCheckedReservation((prev) => prev ? { ...prev, total_amount: Math.max(0, (Number(prev.total_amount || 0) - removedTotal)) } : prev);
+      }
+
       const res = await functionsApi.deleteCharge(chargeId);
       if (!res || res.ok === false) {
+        // rollback: reload from server
         toast({ title: 'Falha ao excluir consumo', description: String((res && (res.error || res.message)) || 'Erro'), variant: 'destructive' });
         await load();
         return;
       }
+
       toast({ title: 'Consumo excluído' });
-      // refresh charges and reservation totals
+
+      // try to refresh charges in background to ensure consistency
       if (checkedReservation?.id) {
-        const res2 = await functionsApi.getCharges(checkedReservation.id);
-        setCharges(Array.isArray(res2?.data) ? res2.data : []);
+        try {
+          const res2 = await functionsApi.getCharges(checkedReservation.id);
+          setCharges(Array.isArray(res2?.data) ? res2.data : []);
+        } catch {
+          // ignore background refresh errors
+        }
       }
-      await load();
+
     } catch (e:any) {
       toast({ title: 'Erro ao excluir consumo', description: String(e?.message || e), variant: 'destructive' });
+      await load();
     } finally { setLoading(false); }
   };
 
@@ -640,7 +658,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
             <TabsTrigger value="reservas">Reservas</TabsTrigger>
             <TabsTrigger value="checkin">Check-in</TabsTrigger>
             <TabsTrigger value="checkout">Check-out</TabsTrigger>
-            <TabsTrigger value="balcao">Balcão</TabsTrigger>
+            <TabsTrigger value="balcao">Balc��o</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reservas">
