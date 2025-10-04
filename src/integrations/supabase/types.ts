@@ -654,6 +654,60 @@ export type Database = {
           },
         ]
       }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          hotel_id: string
+          id: string
+          is_featured: boolean
+          rating: number
+          reservation_id: string | null
+          status: Database["public"]["Enums"]["review_status"]
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          hotel_id: string
+          id?: string
+          is_featured?: boolean
+          rating: number
+          reservation_id?: string | null
+          status?: Database["public"]["Enums"]["review_status"]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          hotel_id?: string
+          id?: string
+          is_featured?: boolean
+          rating?: number
+          reservation_id?: string | null
+          status?: Database["public"]["Enums"]["review_status"]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_charges: {
         Row: {
           created_at: string
@@ -987,6 +1041,7 @@ export type Database = {
         | "cancelled"
         | "paid"
         | "refunded"
+      review_status: "pending" | "approved" | "rejected"
       user_role: "admin" | "staff" | "customer"
     }
     CompositeTypes: {
@@ -1137,6 +1192,7 @@ export const Constants = {
         "paid",
         "refunded",
       ],
+      review_status: ["pending", "approved", "rejected"],
       user_role: ["admin", "staff", "customer"],
     },
   },
