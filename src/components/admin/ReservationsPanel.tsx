@@ -312,7 +312,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const handleCheckout = async (reservation: ReservationItem) => {
     setLoading(true);
     try {
-      await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      const res = await functionsApi.doCheckout(reservation.id, reservation.room_id ?? undefined);
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha no check-out', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       toast({ title: 'Check-out realizado' });
       await load();
     } catch (error) {
