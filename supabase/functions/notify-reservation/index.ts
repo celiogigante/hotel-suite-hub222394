@@ -87,7 +87,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     console.log('notify-reservation: received body ->', JSON.stringify(body));
-    const required = ["hotel_id", "reservation_id", "to_admin", "to_customer", "customer_name", "check_in", "check_out", "nights", "total", "room_type_name"];
+    const required = ["hotel_id", "reservation_id", "customer_name", "check_in", "check_out", "nights", "total", "room_type_name"];
     for (const k of required) if (!body[k]) return cors(new Response(JSON.stringify({ error: `Campo ausente: ${k}` }), { status: 400 }));
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -147,29 +147,40 @@ serve(async (req) => {
     console.log('notify-reservation: candidates ->', JSON.stringify(candidates));
 
     // Insert queued notifications for admin and customer
-    console.log('notify-reservation: inserting admin notification');
-    const adminInsert = await insertNotification({
-      hotel_id: body.hotel_id,
-      reservation_id: body.reservation_id,
-      provider: 'resend',
-      template: 'reservation_admin_confirmation',
-      to_email: body.to_admin,
-      status: 'queued',
-      payload: { ...payload, send_candidates: candidates },
-    });
-    console.log('notify-reservation: adminInsert result ->', JSON.stringify(adminInsert));
+    let adminInsert: any = null;
+    let custInsert: any = null;
 
-    console.log('notify-reservation: inserting customer notification');
-    const custInsert = await insertNotification({
-      hotel_id: body.hotel_id,
-      reservation_id: body.reservation_id,
-      provider: 'resend',
-      template: 'reservation_customer_confirmation',
-      to_email: body.to_customer,
-      status: 'queued',
-      payload: { ...payload, send_candidates: candidates },
-    });
-    console.log('notify-reservation: custInsert result ->', JSON.stringify(custInsert));
+    if (body.to_admin) {
+      console.log('notify-reservation: inserting admin notification');
+      adminInsert = await insertNotification({
+        hotel_id: body.hotel_id,
+        reservation_id: body.reservation_id,
+        provider: 'resend',
+        template: 'reservation_admin_confirmation',
+        to_email: body.to_admin,
+        status: 'queued',
+        payload: { ...payload, send_candidates: candidates },
+      });
+      console.log('notify-reservation: adminInsert result ->', JSON.stringify(adminInsert));
+    } else {
+      console.log('notify-reservation: skipping admin notification (missing to_admin)');
+    }
+
+    if (body.to_customer) {
+      console.log('notify-reservation: inserting customer notification');
+      custInsert = await insertNotification({
+        hotel_id: body.hotel_id,
+        reservation_id: body.reservation_id,
+        provider: 'resend',
+        template: 'reservation_customer_confirmation',
+        to_email: body.to_customer,
+        status: 'queued',
+        payload: { ...payload, send_candidates: candidates },
+      });
+      console.log('notify-reservation: custInsert result ->', JSON.stringify(custInsert));
+    } else {
+      console.log('notify-reservation: skipping customer notification (missing to_customer)');
+    }
 
     return cors(new Response(JSON.stringify({ ok: true, queued: true, adminInsert, custInsert }), { status: 200 }));
   } catch (e: any) {
