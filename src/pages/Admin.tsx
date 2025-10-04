@@ -557,17 +557,7 @@ const Admin = () => {
 
     const normalized: IntegrationRow[] = PROVIDERS.map((provider) => {
       const row = byProvider.get(provider);
-      const config = (() => {
-        if (!row?.config) return {};
-        if (typeof row.config === 'string') {
-          try {
-            return JSON.parse(row.config);
-          } catch {
-            return {};
-          }
-        }
-        return row.config;
-      })();
+      const config = parseIntegrationConfig(row?.config);
       return {
         id: row?.id,
         provider,
