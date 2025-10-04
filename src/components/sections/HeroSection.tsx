@@ -1,48 +1,43 @@
-import { useEffect, useState } from 'react';
 import { Calendar, MapPin, Star, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import hotelHero from '@/assets/hotel-hero.jpg';
 
-export const HeroSection = () => {
+type HeroSectionProps = {
+  imageUrl?: string | null;
+};
+
+export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
   const scrollToReservation = () => {
     const element = document.getElementById('reservation');
     element?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const [heroUrl, setHeroUrl] = useState<string>(hotelHero as string);
-  const toWebp = (url: string) => {
-    if (!url) return url;
-    if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
-      const sep = url.includes('?') ? '&' : '?';
-      return `${url}${sep}tr=f-webp,q-90`;
-    }
-    return url;
-  };
-  useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-      const url = s.heroImageUrl || (s.heroImageOriginalUrl ? toWebp(s.heroImageOriginalUrl) : '');
-      if (url) setHeroUrl(url);
-    } catch {}
-  }, []);
+  const heroImage = imageUrl?.trim() ? imageUrl.trim() : undefined;
 
   return (
-    <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden">
-      {/* Background Image: img on mobile, CSS background on desktop */}
-      <img
-        src={heroUrl}
-        alt="Hero"
-        className="absolute inset-0 w-full h-full object-cover block md:hidden"
-        loading="eager"
-        fetchPriority="high"
-      />
-      <div
-        className="absolute inset-0 hidden md:block bg-center bg-cover bg-no-repeat md:bg-fixed"
-        style={{ backgroundImage: `url(${heroUrl})` }}
-      />
+    <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden bg-neutral-950">
+      {heroImage ? (
+        <img
+          src={heroImage}
+          alt="Hero"
+          className="absolute inset-0 w-full h-full object-cover block md:hidden"
+          loading="eager"
+          fetchPriority="high"
+        />
+      ) : (
+        <div className="absolute inset-0 block md:hidden bg-neutral-950" aria-hidden="true" />
+      )}
+
+      {heroImage ? (
+        <div
+          className="absolute inset-0 hidden md:block bg-center bg-cover bg-no-repeat md:bg-fixed"
+          style={{ backgroundImage: `url(${heroImage})` }}
+        />
+      ) : (
+        <div className="absolute inset-0 hidden md:block bg-neutral-950" aria-hidden="true" />
+      )}
+
       <div className="absolute inset-0 bg-gradient-overlay" />
 
-      {/* Content */}
       <div className="relative z-10 text-center text-white px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
         <div className="flex items-center justify-center mb-6">
           <div className="flex items-center space-x-1">
@@ -94,7 +89,6 @@ export const HeroSection = () => {
         </div>
       </div>
 
-      {/* Scroll Indicator */}
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
         <div className="flex flex-col items-center gap-2 text-white/80">
           <span className="text-sm">Role para baixo</span>
