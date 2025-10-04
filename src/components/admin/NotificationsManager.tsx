@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,9 @@ type Notif = {
 
 const STATUSES = ['queued','sent','failed'] as const;
 
+const PAGE_SIZE = 10;
+const PAGE_WINDOW = 5;
+
 export default function NotificationsManager({ hotelId }: { hotelId: string }) {
   const { toast } = useToast();
   const [items, setItems] = useState<Notif[]>([]);
@@ -40,7 +44,32 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
 
   // Selection
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const allSelected = items.length > 0 && selected.size === items.length;
+  const [page, setPage] = useState(1);
+
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const visibleItems = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return items.slice(start, start + PAGE_SIZE);
+  }, [items, page]);
+  const displayStart = totalItems === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const displayEnd = Math.min(page * PAGE_SIZE, totalItems);
+  const paginationRange = useMemo(() => {
+    if (totalPages <= PAGE_WINDOW) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+    const halfWindow = Math.floor(PAGE_WINDOW / 2);
+    let start = Math.max(1, page - halfWindow);
+    let end = start + PAGE_WINDOW - 1;
+    if (end > totalPages) {
+      end = totalPages;
+      start = end - PAGE_WINDOW + 1;
+    }
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [page, totalPages]);
+  const showStartEllipsis = paginationRange.length > 0 && paginationRange[0] > 1;
+  const showEndEllipsis = paginationRange.length > 0 && paginationRange[paginationRange.length - 1] < totalPages;
+  const allSelected = visibleItems.length > 0 && visibleItems.every((item) => selected.has(item.id));
 
   const buildBaseQuery = () => {
     let q:any = (supabase as any).from('notifications').select('*').eq('hotel_id', hotelId);
@@ -62,6 +91,7 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
       const { data, error } = await buildBaseQuery();
       if (error) throw error;
       setItems((data || []) as Notif[]);
+      setPage(1);
       setSelected(new Set());
     } catch (e:any) {
       toast({ title: 'Erro ao carregar', description: e.message || String(e), variant: 'destructive' });
@@ -72,6 +102,10 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
 
   useEffect(() => { if (hotelId) load(); }, [hotelId]);
 
+  useEffect(() => {
+    setPage((current) => (current > totalPages ? totalPages : current));
+  }, [totalPages]);
+
   const toggleOne = (id: string) => {
     setSelected(prev => {
       const next = new Set(prev);
@@ -80,7 +114,15 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
     });
   };
   const toggleAll = () => {
-    setSelected(prev => (prev.size === items.length ? new Set() : new Set(items.map(i => i.id))));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        visibleItems.forEach((item) => next.delete(item.id));
+      } else {
+        visibleItems.forEach((item) => next.add(item.id));
+      }
+      return next;
+    });
   };
 
   const remove = async (id?: string) => {
@@ -261,7 +303,7 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
               </tr>
             </thead>
             <tbody>
-              {items.map(n => (
+              {visibleItems.map((n) => (
                 <tr key={n.id} className="border-t align-top">
                   <td className="py-2"><Checkbox checked={selected.has(n.id)} onCheckedChange={() => toggleOne(n.id)} /></td>
                   <td className="py-2 whitespace-nowrap">{new Date(n.created_at).toLocaleString()}</td>
@@ -278,13 +320,68 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
                   </td>
                 </tr>
               ))}
-              {items.length === 0 && (
+              {visibleItems.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-6 text-center text-muted-foreground">Nenhuma notificação encontrada.</td>
                 </tr>
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {totalItems === 0
+              ? 'Nenhuma notificação encontrada.'
+              : `Mostrando ${displayStart}-${displayEnd} de ${totalItems} notificações.`}
+          </p>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page === 1}
+                className="flex items-center gap-1"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Anterior</span>
+                <span className="sm:hidden">Voltar</span>
+              </Button>
+
+              {showStartEllipsis && (
+                <span className="px-1 text-sm text-muted-foreground">…</span>
+              )}
+
+              {paginationRange.map((pageNumber) => (
+                <Button
+                  key={pageNumber}
+                  variant={pageNumber === page ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPage(pageNumber)}
+                >
+                  {pageNumber}
+                </Button>
+              ))}
+
+              {showEndEllipsis && (
+                <span className="px-1 text-sm text-muted-foreground">…</span>
+              )}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                disabled={page === totalPages}
+                className="flex items-center gap-1"
+              >
+                <span className="hidden sm:inline">Próxima</span>
+                <span className="sm:hidden">Avançar</span>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

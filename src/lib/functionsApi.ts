@@ -40,50 +40,105 @@ export type ListReviewParams = {
   is_featured?: boolean;
 };
 
-const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co') + '/functions/v1';
+const FUNCTIONS_DOMAIN = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
+
+const buildFunctionUrlCandidates = (path: string): string[] => {
+  if (!path) return [];
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return [path];
+  }
+
+  const trimmed = path.startsWith('/') ? path.slice(1) : path;
+  const [rawPath, search = ''] = trimmed.split('?');
+  const suffix = search ? `?${search}` : '';
+  const cleanPath = rawPath.replace(/^\/+/g, '');
+  const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
+
+  const withoutFunctionsPrefix = cleanPath.startsWith('functions/v1/')
+    ? cleanPath.replace(/^functions\/v1\//, '')
+    : cleanPath;
+
+  const withFunctionsPrefix = cleanPath.startsWith('functions/v1/')
+    ? cleanPath
+    : `functions/v1/${cleanPath}`;
+
+  const urls = [
+    `${domain}/${withoutFunctionsPrefix}${suffix}`,
+    `${domain}/${withFunctionsPrefix}${suffix}`,
+  ];
+
+  return Array.from(new Set(urls.filter(Boolean)));
+};
 
 async function fetchJson(path: string, opts: RequestInit = {}) {
-  // build URL robustly
-  const base = fnBase && fnBase.endsWith('/') ? fnBase.slice(0, -1) : fnBase;
-  const rel = path.startsWith('/') ? path : `/${path}`;
-  const url = path.startsWith('http') ? path : `${base}${rel}`;
-
+  const candidates = buildFunctionUrlCandidates(path);
+  const method = (opts.method || 'GET').toUpperCase();
   const headers = new Headers(opts.headers || {});
-  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  // include the public/anon key so Supabase Functions that require an apikey/Authorization header accept calls from the frontend
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  const hasBody = opts.body !== undefined && opts.body !== null && opts.body !== '';
+  if (!headers.has('Content-Type') && method !== 'GET' && method !== 'HEAD' && hasBody) {
+    headers.set('Content-Type', 'application/json');
+  }
   if (typeof SUPABASE_PUBLISHABLE_KEY === 'string' && SUPABASE_PUBLISHABLE_KEY) {
     if (!headers.has('apikey')) headers.set('apikey', SUPABASE_PUBLISHABLE_KEY);
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
 
+  const baseRequestInit = { ...opts, headers } as RequestInit;
+  const urlsToTry = candidates.length > 0 ? candidates : [path];
+
   let res: Response | null = null;
-  try {
-    // attempt network fetch with a short timeout
+  let fallbackRes: Response | null = null;
+  let lastError: unknown = null;
+  let usedUrl = '';
+
+  for (const candidate of urlsToTry) {
+    usedUrl = candidate;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = 8000; // 8s
+    const timeout = 8000;
     const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
     try {
-      res = await fetch(url, { ...opts, headers, signal: controller ? controller.signal : undefined } as any);
+      const requestInit = controller ? { ...baseRequestInit, signal: controller.signal } : baseRequestInit;
+      const response = await fetch(candidate, requestInit as any);
+      if (response.ok) {
+        res = response;
+        break;
+      }
+      if (!fallbackRes) {
+        fallbackRes = response;
+      }
+    } catch (err: any) {
+      if (!lastError) {
+        lastError = err;
+      }
+      console.warn(`Network fetch failed for ${candidate}:`, err?.message || err);
     } finally {
       if (timer) clearTimeout(timer);
     }
-  } catch (err: any) {
-    console.warn(`Network fetch failed for ${url}:`, err?.message || err);
+  }
 
-    // network-level failure -> try fallback to direct Supabase client for common tables
+  if (!res && fallbackRes) {
+    res = fallbackRes;
+    usedUrl = fallbackRes.url || usedUrl;
+  }
+
+  if (!res) {
+    const primaryError = lastError instanceof Error ? lastError : new Error(String(lastError || 'Failed to fetch'));
     try {
       const { supabase } = await import('@/integrations/supabase/client');
-      // Determine resource and method
-      const u = new URL(url);
+      const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
+      const targetUrl = urlsToTry[0] || path;
+      const absoluteTarget = targetUrl.startsWith('http')
+        ? targetUrl
+        : `${domain}/${targetUrl.replace(/^\/+/g, '')}`;
+      const u = new URL(absoluteTarget);
       const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
-      const method = (opts.method || 'GET').toUpperCase();
       const params = Object.fromEntries(u.searchParams.entries());
 
       const tableMap = new Set([
         'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
       ]);
 
-      // map function-style resource names to table names where necessary
       const resourceToTable: Record<string,string> = {
         'room-types': 'room_types',
         'home-room-cards': 'home_room_cards',
@@ -93,10 +148,8 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const table = resourceToTable[resource] || resource;
 
       if (table && tableMap.has(resource)) {
-        // perform basic CRUD via supabase client
         if (method === 'GET') {
           let q:any = (supabase as any).from(table).select('*');
-          // apply simple eq filters
           Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') q = q.eq(k, v); });
           const { data, error } = await q;
           if (error) throw error;
@@ -131,22 +184,19 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       console.error('fetchJson fallback error', fallbackErr);
     }
 
-    // Return a structured error result so callers can handle it gracefully
-    return { ok: false, error: String(err) };
+    return { ok: false, error: primaryError instanceof Error ? primaryError.message : String(primaryError) };
   }
 
-  // if we reached here we have a Response
-  const text = await res!.text().catch(() => '');
+  const text = await res.text().catch(() => '');
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch {}
-  if (!res!.ok) {
-    const message = json?.error || json?.message || `HTTP ${res!.status} ${res!.statusText}`;
-    // For server errors (5xx) try fallback to direct Supabase client before failing
+  if (!res.ok) {
+    const message = json?.error || json?.message || `HTTP ${res.status} ${res.statusText}`;
     try {
-      const statusCode = res!.status || 0;
+      const statusCode = res.status || 0;
       if (statusCode >= 500) {
         const { supabase } = await import('@/integrations/supabase/client');
-        const u = new URL(url);
+        const u = new URL(usedUrl || urlsToTry[0] || path);
         const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
         const params = Object.fromEntries(u.searchParams.entries());
         const tableMap = new Set([
@@ -169,8 +219,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       console.error('fetchJson fallback-on-5xx error', fallbackErr);
     }
 
-    // return structured error instead of throwing to avoid uncaughts in production
-    return { ok: false, error: String(message), status: res!.status };
+    return { ok: false, error: String(message), status: res.status };
   }
   return json;
 }

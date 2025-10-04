@@ -431,9 +431,17 @@ const Admin = () => {
 
     const fetchViaFunctions = async () => {
       const res = await functionsApi.getIntegrationSettings({ hotel_id: hid });
-      if (Array.isArray(res?.data)) return res.data;
-      if (Array.isArray(res)) return res;
-      return [];
+      if (res && typeof res === 'object' && 'ok' in res) {
+        if (res.ok && Array.isArray((res as any).data)) {
+          return (res as any).data;
+        }
+        if (!res.ok) {
+          throw new Error((res as any).error || 'Edge function request failed');
+        }
+      }
+      if (Array.isArray((res as any)?.data)) return (res as any).data;
+      if (Array.isArray(res)) return res as any[];
+      return [] as any[];
     };
 
     const fetchViaSupabase = async () => {
@@ -1284,7 +1292,7 @@ const clearRealtime = () => {
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="payments">Pagamentos</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliaç��es</TabsTrigger>
+            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
           </TabsList>
 
