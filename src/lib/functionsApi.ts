@@ -86,7 +86,8 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   }
 
   const baseRequestInit = { ...opts, headers } as RequestInit;
-  const urlsToTry = candidates.length > 0 ? candidates : [path];
+  // Try function candidates (absolute Supabase Functions URLs) first, then fall back to a local relative path (useful in dev/proxy environments)
+  const urlsToTry = Array.from(new Set([...candidates, path]));
 
   // If running in a sandboxed iframe (like Builder preview), skip network edge functions
   // and use direct Supabase client to avoid Failed to fetch/CORS.
@@ -117,7 +118,28 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         if (method === 'POST') {
-          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          // support tunneled deletes via form POST (body may be JSON or urlencoded)
+          let body: any = {};
+          if (opts.body) {
+            const s = String(opts.body);
+            try { body = JSON.parse(s); } catch {
+              try {
+                const paramsBody = new URLSearchParams(s);
+                if (paramsBody && Array.from(paramsBody.keys()).length > 0) {
+                  body = Object.fromEntries(paramsBody.entries());
+                }
+              } catch {}
+            }
+          }
+
+          if (body && (body._method === 'DELETE' || body._method === 'delete' || body.action === 'delete')) {
+            const delId = body.id || params.id;
+            if (!delId) throw new Error('missing id for delete');
+            const { error } = await (supabase as any).from(table).delete().eq('id', delId);
+            if (error) throw error;
+            return { ok: true };
+          }
+
           const { data, error } = await (supabase as any).from(table).insert(body).select();
           if (error) throw error;
           return { ok: true, data };
@@ -304,7 +326,21 @@ export const deleteHotel = async (id: string) => {
 
 // Hotel settings
 export const getHotelSettings = async (hotel_id: string) => {
-  return (await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'GET' })) as any;
+  try {
+    const res = await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'GET' }) as any;
+    if (res && res.ok !== false) return res;
+    // fallthrough to direct client fallback
+  } catch (e:any) {
+    console.warn('getHotelSettings fetchJson failed', e?.message || e);
+  }
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    const { data, error } = await (supabase as any).from('hotel_settings').select('*').eq('hotel_id', hotel_id).maybeSingle();
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 export const upsertHotelSettings = async (payload: any) => {
   return (await fetchJson('/hotel-settings', { method: 'PUT', body: JSON.stringify(payload) })) as any;
@@ -450,6 +486,14 @@ export const addCharge = async (payload: any) => {
   return (await fetchJson('/charges', { method: 'POST', body: JSON.stringify(payload) })) as any;
 };
 
+export const deleteCharge = async (id: string) => {
+  // Use a form-encoded POST tunnel (_method=DELETE) to avoid DELETE preflight CORS issues
+  const body = new URLSearchParams();
+  body.set('_method', 'DELETE');
+  body.set('id', id);
+  return (await fetchJson('/charges', { method: 'POST', body: body.toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })) as any;
+};
+
 // Home Room Cards
 export const getHomeRoomCards = async (opts: { published?: boolean } = {}) => {
   const params = new URLSearchParams();
@@ -579,7 +623,7 @@ export default {
   // checkin
   doCheckin, doCheckout,
   // charges
-  getCharges, addCharge,
+  getCharges, addCharge, deleteCharge,
   // home room cards
   getHomeRoomCards, getHomeRoomCard, createHomeRoomCard, updateHomeRoomCard, deleteHomeRoomCard,
   // payments
