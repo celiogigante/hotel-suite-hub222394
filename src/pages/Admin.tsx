@@ -42,6 +42,7 @@ type IntegrationRow = {
 };
 
 const PROVIDERS: IntegrationRow['provider'][] = ['supabase', 'mercadopago', 'resend', 'imagekit', 'builder_cms'];
+const NOTIFICATIONS_PAGE_SIZE = 10;
 
 const Admin = () => {
   // Overview
@@ -131,6 +132,7 @@ const Admin = () => {
   };
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [notifPage, setNotifPage] = useState(1);
 
   useEffect(() => {
     // Load current user and role
