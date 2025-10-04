@@ -80,6 +80,7 @@ const TestNotify = () => {
         room_type_name: testData.room_type_name,
         hotel_name: testData.hotel_name,
         domain: hotel?.domain || 'localhost',
+        send_subdomain: hotel?.domain ? (hotel.domain.startsWith('www.') ? `send.${hotel.domain}` : `send.www.${hotel.domain}`) : null,
       };
 
       const response = await fetch(url, {
