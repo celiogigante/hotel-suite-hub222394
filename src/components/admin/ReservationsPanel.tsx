@@ -530,6 +530,29 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     } finally { setLoading(false); }
   };
 
+  const handleRemoveCharge = async (chargeId: string) => {
+    if (!chargeId) return;
+    if (!confirm('Excluir consumo?')) return;
+    setLoading(true);
+    try {
+      const res = await functionsApi.deleteCharge(chargeId);
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha ao excluir consumo', description: String((res && (res.error || res.message)) || 'Erro'), variant: 'destructive' });
+        await load();
+        return;
+      }
+      toast({ title: 'Consumo excluído' });
+      // refresh charges and reservation totals
+      if (checkedReservation?.id) {
+        const res2 = await functionsApi.getCharges(checkedReservation.id);
+        setCharges(Array.isArray(res2?.data) ? res2.data : []);
+      }
+      await load();
+    } catch (e:any) {
+      toast({ title: 'Erro ao excluir consumo', description: String(e?.message || e), variant: 'destructive' });
+    } finally { setLoading(false); }
+  };
+
   const handleCreatePayment = async () => {
     if (!checkedReservation?.id) { toast({ title: 'Selecione uma reserva', variant: 'destructive' }); return; }
     const amount = parseFloat(paymentAmount || '0');
