@@ -260,7 +260,12 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const handleRoomChange = async (id: string, roomId: string | null) => {
     setLoading(true);
     try {
-      await functionsApi.updateReservationFn({ id, room_id: roomId });
+      const res = await functionsApi.updateReservationFn({ id, room_id: roomId });
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha ao atribuir quarto', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, room_id: roomId } : item)));
       toast({ title: 'Quarto atribuído' });
     } catch (error) {
