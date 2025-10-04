@@ -159,7 +159,7 @@ export default function NotificationsManager({ hotelId }: { hotelId: string }) {
       reservation_id: i.reservation_id || ''
     }));
     const header = Object.keys(rows[0] || { id:'', created_at:'', provider:'', template:'', to_email:'', status:'', reservation_id:'' });
-    const csv = [header.join(','), ...rows.map(r => header.map(h => String((r as any)[h]).replaceAll('"','""')).map(v => (/[,"\n]/.test(v)?`"${v}"`:v)).join(','))].join('\n');
+    const csv = [header.join(','), ...rows.map(r => header.map(h => String((r as any)[h]).replace(/"/g,'""')).map(v => (/[,"\n]/.test(v)?`"${v}"`:v)).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

@@ -104,9 +104,9 @@ const Account = () => {
 
   const reviewStatus = useMemo(() => {
     if (!review) return null;
-    const map: Record<Review['status'], { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' }> = {
+    const map: Record<Review['status'], { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
       pending: { label: 'Aguardando aprovação', variant: 'secondary' },
-      approved: { label: 'Publicada', variant: 'success' },
+      approved: { label: 'Publicada', variant: 'default' },
       rejected: { label: 'Rejeitada', variant: 'destructive' },
     };
     return map[review.status];
