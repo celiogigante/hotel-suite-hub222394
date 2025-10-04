@@ -78,7 +78,16 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
         <p className="text-sm text-muted-foreground">Itens consumíveis que podem ser cobrados na conta do quarto.</p>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-4 items-end">
+          <div className="min-w-[220px]">
+            <Label>Filtrar por categoria</Label>
+            <select className="border rounded px-2 py-1 w-full" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="__all">Todas</option>
+              {Array.from(new Set([...categories.map(c => c.name), ...items.map(i => i.category || '').filter(Boolean)])).map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
           <Button onClick={() => setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' })}>+ Novo Produto</Button>
           <Button variant="outline" onClick={load} disabled={loading}>Atualizar</Button>
         </div>
