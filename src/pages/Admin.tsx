@@ -869,7 +869,7 @@ const clearRealtime = () => {
     return url;
   };
 
-  const applyHeroFromUrl = (url: string) => {
+  const applyHeroFromUrl = async (url: string) => {
     const transformed = toWebp(url);
     try {
       const raw = localStorage.getItem('admin_settings');
@@ -880,6 +880,29 @@ const clearRealtime = () => {
     } catch {
       localStorage.setItem('admin_settings', JSON.stringify({ heroImageOriginalUrl: url, heroImageUrl: transformed }));
     }
+
+    // Persist server-side so it survives reloads/devices
+    try {
+      if (hotelId) {
+        const cfg = {
+          public_key: imagekitPub || undefined,
+          url_endpoint: imagekitUrlEndpoint || undefined,
+          auth_endpoint: imagekitAuthEndpoint || undefined,
+          heroImageUrl: transformed,
+          heroImageOriginalUrl: url,
+        } as any;
+        await functionsApi.upsertIntegrationSetting({
+          hotel_id: hotelId,
+          provider: 'imagekit',
+          is_enabled: true,
+          secret_ref: 'IMAGEKIT_PRIVATE_KEY',
+          config: cfg,
+        } as any);
+      }
+    } catch (e: any) {
+      console.warn('Persist hero to integration_settings failed', e?.message || e);
+    }
+
     setHeroPreview(transformed);
     toast({ title: 'Hero atualizado', description: 'Imagem aplicada (WebP qualidade alta).' });
     setShowHeroPicker(false);
