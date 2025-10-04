@@ -294,9 +294,67 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         if (method === 'POST') {
-          const body = opts.body ? JSON.parse(String(opts.body)) : {};
-          const payload = body;
-          const { data, error } = await (supabase as any).from(table).insert(payload).select();
+          // support JSON or form-encoded bodies, and DELETE tunnel
+          let body: any = {};
+          if (opts.body) {
+            const s = String(opts.body);
+            try { body = JSON.parse(s); } catch {
+              try {
+                const paramsBody = new URLSearchParams(s);
+                if (paramsBody && Array.from(paramsBody.keys()).length > 0) {
+                  body = Object.fromEntries(paramsBody.entries());
+                }
+              } catch {}
+            }
+          }
+
+          if (body && (body._method === 'DELETE' || body._method === 'delete' || body.action === 'delete')) {
+            const delId = body.id || params.id;
+            if (!delId) throw new Error('missing id for delete');
+            if (table === 'room_charges') {
+              const { data: existing, error: exErr } = await (supabase as any).from('room_charges').select('*').eq('id', delId).maybeSingle();
+              if (exErr) throw exErr;
+              if (!existing) return { ok: false, error: 'not_found' } as any;
+              const { error: delErr } = await (supabase as any).from('room_charges').delete().eq('id', delId);
+              if (delErr) throw delErr;
+              try {
+                const { data: sumRes, error: sumErr } = await (supabase as any)
+                  .from('room_charges')
+                  .select('total')
+                  .eq('reservation_id', existing.reservation_id);
+                if (!sumErr) {
+                  const sum = (sumRes || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+                  await (supabase as any).from('reservations').update({ total_amount: sum }).eq('id', existing.reservation_id);
+                }
+              } catch {}
+              return { ok: true };
+            } else {
+              const { error } = await (supabase as any).from(table).delete().eq('id', delId);
+              if (error) throw error;
+              return { ok: true };
+            }
+          }
+
+          if (table === 'room_charges') {
+            const { data, error } = await (supabase as any).from('room_charges').insert(body).select();
+            if (error) throw error;
+            try {
+              const rid = body.reservation_id;
+              if (rid) {
+                const { data: sumRes, error: sumErr } = await (supabase as any)
+                  .from('room_charges')
+                  .select('total')
+                  .eq('reservation_id', rid);
+                if (!sumErr) {
+                  const sum = (sumRes || []).reduce((acc: number, r: any) => acc + Number(r.total || 0), 0);
+                  await (supabase as any).from('reservations').update({ total_amount: sum }).eq('id', rid);
+                }
+              }
+            } catch {}
+            return { ok: true, data };
+          }
+
+          const { data, error } = await (supabase as any).from(table).insert(body).select();
           if (error) throw error;
           return { ok: true, data };
         }
