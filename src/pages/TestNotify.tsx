@@ -98,7 +98,7 @@ const TestNotify = () => {
           const processUrl = `${fnBase}/functions/v1/process-notifications`;
           const processResponse = await fetch(processUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
             body: '{}',
           });
           const processData = await processResponse.json();
