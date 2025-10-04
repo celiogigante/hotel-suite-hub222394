@@ -275,11 +275,18 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
 
   const pageStart = reservations.length === 0 ? 0 : (page - 1) * ITEMS_PER_PAGE + 1;
   const pageEnd = Math.min(page * ITEMS_PER_PAGE, reservations.length);
+  const outstandingAmount = useMemo(() => {
+    const base = checkedReservation?.total_amount || 0;
+    return Math.max(0, base - paymentsApprovedTotal);
+  }, [checkedReservation?.total_amount, paymentsApprovedTotal]);
 
   const walkInChargesTotal = useMemo(
     () => walkInChargesDraft.reduce((acc, item) => acc + item.unit_price * item.quantity, 0),
     [walkInChargesDraft],
   );
+
+  const [payments, setPayments] = useState<any[]>([]);
+  const paymentsApprovedTotal = useMemo(() => payments.filter((p:any) => p.status === 'approved').reduce((acc:number, p:any) => acc + Number(p.amount || 0), 0), [payments]);
 
   const walkInPaymentsTotal = useMemo(
     () => walkInPaymentsDraft.reduce((acc, item) => acc + item.amount, 0),
@@ -473,20 +480,25 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     } finally { setLoading(false); }
   };
 
-  // carregar consumos e total quando seleciona reserva
+  // carregar consumos, pagamentos e total quando seleciona reserva
   useEffect(() => {
-    const fetchCharges = async () => {
-      if (!checkedReservation?.id) { setCharges([]); return; }
+    const fetchData = async () => {
+      if (!checkedReservation?.id) { setCharges([]); setPayments([]); return; }
       try {
-        const res = await functionsApi.getCharges(checkedReservation.id);
-        setCharges(Array.isArray(res?.data) ? res.data : []);
+        const [resCharges, resPayments] = await Promise.all([
+          functionsApi.getCharges(checkedReservation.id),
+          functionsApi.getPayments({ reservation_id: checkedReservation.id }),
+        ]);
+        setCharges(Array.isArray(resCharges?.data) ? resCharges.data : []);
+        setPayments(Array.isArray(resPayments?.data) ? resPayments.data : []);
         const total = reservations.find(r => r.id === checkedReservation.id)?.total_amount ?? 0;
         setPaymentAmount(String(total));
       } catch {
         setCharges([]);
+        setPayments([]);
       }
     };
-    fetchCharges();
+    fetchData();
   }, [checkedReservation?.id, reservations]);
 
   const handleAddCharge = async () => {
@@ -709,7 +721,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {reservations.map((reservation) => (
+                  {paginatedReservations.map((reservation) => (
                     <tr key={reservation.id} className="border-t align-top">
                       <td className="py-2 whitespace-nowrap">{reservation.reservation_code}</td>
                       <td className="whitespace-nowrap">
@@ -754,6 +766,16 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="flex items-center justify-between mt-3">
+              <div className="text-xs text-muted-foreground">Mostrando {pageStart}–{pageEnd} de {reservations.length}</div>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPage(1)} disabled={page <= 1}>«</Button>
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>Anterior</Button>
+                <div className="text-xs">Página {page} de {totalPages}</div>
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Próxima</Button>
+                <Button variant="outline" size="sm" onClick={() => setPage(totalPages)} disabled={page >= totalPages}>»</Button>
+              </div>
             </div>
           </TabsContent>
 
@@ -955,6 +977,77 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   </SelectContent>
                 </Select>
               </div>
+
+              {checkedReservation && (
+                <div className="md:col-span-3 border rounded p-3 space-y-3">
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <Badge variant="secondary">Total da reserva: {formatCurrency(checkedReservation.total_amount, checkedReservation.currency)}</Badge>
+                    <Badge variant="outline">Saída: {checkedReservation.check_out}</Badge>
+                    <Badge variant="outline">Cliente: {checkedReservation.customer.name || '—'}</Badge>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-5 items-end">
+                    <div className="md:col-span-2">
+                      <Label>Produto</Label>
+                      <Select value={chargeForm.product_id} onValueChange={(v) => setChargeForm(p => ({ ...p, product_id: v }))}>
+                        <SelectTrigger><SelectValue placeholder="Selecione um produto" /></SelectTrigger>
+                        <SelectContent>
+                          {products.map(p => (<SelectItem key={p.id} value={p.id}>{p.name} — R$ {p.price.toFixed(2)}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Qtd</Label>
+                      <Input type="number" min="1" value={chargeForm.quantity} onChange={(e) => setChargeForm(p => ({ ...p, quantity: e.target.value }))} />
+                    </div>
+                    <div>
+                      <Label>Preço (opcional)</Label>
+                      <Input type="number" step="0.01" value={chargeForm.unit_price} onChange={(e) => setChargeForm(p => ({ ...p, unit_price: e.target.value }))} />
+                    </div>
+                    <div className="md:col-span-5 flex gap-2">
+                      <Button onClick={handleAddCharge} disabled={loading}>Adicionar Consumo</Button>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
+                  <div className="space-y-1">
+                    {charges.map((c:any) => (
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
+                        <div>{c.description} × {c.quantity}</div>
+                        <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                      </div>
+                    ))}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-4 items-end">
+                    <div>
+                      <Label>Valor para pagamento</Label>
+                      <Input type="number" step="0.01" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Provedor</Label>
+                      <Input value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Status</Label>
+                      <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as any)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="approved">approved</SelectItem>
+                          <SelectItem value="pending">pending</SelectItem>
+                          <SelectItem value="rejected">rejected</SelectItem>
+                          <SelectItem value="refunded">refunded</SelectItem>
+                          <SelectItem value="cancelled">cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-4 flex gap-2">
+                      <Button onClick={handleCreatePayment} disabled={loading || !(parseFloat(paymentAmount || '0') > 0)}>Registrar Pagamento</Button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="md:col-span-3 flex gap-2">
                 <Button disabled={!checkedReservation || checkedReservation.status !== 'confirmed' || (checkedReservation.check_out > todayStr)} onClick={async () => {
