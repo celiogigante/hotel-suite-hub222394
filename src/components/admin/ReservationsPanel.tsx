@@ -277,8 +277,9 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const pageEnd = Math.min(page * ITEMS_PER_PAGE, reservations.length);
   const outstandingAmount = useMemo(() => {
     const base = checkedReservation?.total_amount || 0;
-    return Math.max(0, base - paymentsApprovedTotal);
-  }, [checkedReservation?.total_amount, paymentsApprovedTotal]);
+    const approved = payments.filter((p:any) => p.status === 'approved').reduce((acc:number, p:any) => acc + Number(p.amount || 0), 0);
+    return Math.max(0, base - approved);
+  }, [checkedReservation?.total_amount, payments]);
 
   const walkInChargesTotal = useMemo(
     () => walkInChargesDraft.reduce((acc, item) => acc + item.unit_price * item.quantity, 0),
