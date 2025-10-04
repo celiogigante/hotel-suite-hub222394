@@ -73,7 +73,11 @@ serve(async (req) => {
         status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
         notes: body.notes || null,
       };
-      const { data, error } = await client.from('reservations').insert(payload).select('*, customers:customer_id(full_name,email)');
+      const { data, error } = await client
+        .from('reservations')
+        .insert(payload)
+        .select('*, customers:customer_id(full_name,email)')
+        .single();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
     }
@@ -88,7 +92,12 @@ serve(async (req) => {
       if (body.guests !== undefined) update.guests = body.guests;
       if (body.total !== undefined || body.total_amount !== undefined) update.total_amount = body.total ?? body.total_amount;
       if (body.notes !== undefined) update.notes = body.notes;
-      const { data, error } = await client.from('reservations').update(update).eq('id', idv).select('*, customers:customer_id(full_name,email)');
+      const { data, error } = await client
+        .from('reservations')
+        .update(update)
+        .eq('id', idv)
+        .select('*, customers:customer_id(full_name,email)')
+        .maybeSingle();
       if (error) return cors(new Response(JSON.stringify({ ok: false, error: error.message }), { status: 500 }));
       return cors(new Response(JSON.stringify({ ok: true, data }), { status: 200 }));
     }
