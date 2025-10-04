@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import functionsApi from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
+import { safeStringify } from '@/lib/utils';
 
 const HERO_PROVIDER = 'hero';
 
@@ -110,7 +111,7 @@ const fetchHeroIntegration = async (hotelId: string) => {
     const rows = normalizeIntegrationRows(res);
     if (rows.length > 0) return rows[0];
   } catch (err) {
-    console.error('useHeroImage: getIntegrationSettings failed', err);
+    console.error('useHeroImage: getIntegrationSettings failed', err instanceof Error ? err : safeStringify(err));
   }
 
   try {
@@ -120,11 +121,13 @@ const fetchHeroIntegration = async (hotelId: string) => {
       .select('*')
       .eq('hotel_id', hotelId)
       .eq('provider', HERO_PROVIDER)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (error) throw error;
     return data;
   } catch (fallbackErr) {
-    console.error('useHeroImage: supabase fallback failed', fallbackErr);
+    console.error('useHeroImage: supabase fallback failed', fallbackErr instanceof Error ? fallbackErr : safeStringify(fallbackErr));
     return null;
   }
 };
@@ -155,7 +158,7 @@ export const useHeroImage = () => {
           updateLocalHeroCache(optimized ?? hero ?? null, original ?? hero ?? null);
         }
       } catch (err) {
-        console.error('useHeroImage: failed to load hero image', err);
+        console.error('useHeroImage: failed to load hero image', err instanceof Error ? err : safeStringify(err));
       } finally {
         if (active) setLoading(false);
       }

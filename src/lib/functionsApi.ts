@@ -43,6 +43,44 @@ export type ListReviewParams = {
 
 const FUNCTIONS_DOMAIN = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
 
+type EdgeAvailabilityState = 'unknown' | 'available' | 'unavailable';
+const edgeAvailabilityCache = new Map<string, EdgeAvailabilityState>();
+
+const getEdgeCacheKey = () => {
+  if (typeof window === 'undefined') return `ssr::${FUNCTIONS_DOMAIN}`;
+  const origin = window.location?.origin || 'browser';
+  return `${origin}::${FUNCTIONS_DOMAIN}`;
+};
+
+const markEdgeAvailability = (state: EdgeAvailabilityState) => {
+  if (typeof window === 'undefined') return;
+  edgeAvailabilityCache.set(getEdgeCacheKey(), state);
+};
+
+const isEdgeMarkedUnavailable = () => {
+  if (typeof window === 'undefined') return false;
+  return edgeAvailabilityCache.get(getEdgeCacheKey()) === 'unavailable';
+};
+
+const shouldPreferDirectSupabase = () => {
+  if (typeof window === 'undefined') return false;
+
+  try {
+    if (isSandboxedIframe()) return true;
+  } catch {}
+
+  try {
+    const override = window.localStorage?.getItem('prefer_supabase_direct');
+    if (override && override !== 'false') return true;
+  } catch {}
+
+  const host = window.location?.hostname || '';
+  if (!host) return false;
+  const bypassSuffixes = ['.fly.dev', '.builder.codes', '.builder.dev'];
+  if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
+  return false;
+};
+
 const buildFunctionUrlCandidates = (path: string): string[] => {
   if (!path) return [];
   if (path.startsWith('http://') || path.startsWith('https://')) {
@@ -85,14 +123,16 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${SUPABASE_PUBLISHABLE_KEY}`);
   }
 
-  const baseRequestInit = { ...opts, headers } as RequestInit;
-  // Try function candidates (absolute Supabase Functions URLs) first, then fall back to a local relative path (useful in dev/proxy environments)
+  const { timeoutMs: timeoutOverride, signal: providedSignal, ...restRequestInit } = opts as RequestInit & { timeoutMs?: number };
+  const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 20000;
+  const baseRequestInit = { ...restRequestInit, headers } as RequestInit;
   const urlsToTry = Array.from(new Set([...candidates, path]));
 
-  // If running in a sandboxed iframe (like Builder preview), skip network edge functions
-  // and use direct Supabase client to avoid Failed to fetch/CORS.
+  const preferDirectSupabase = shouldPreferDirectSupabase();
+  const skipEdgeFetch = preferDirectSupabase || isEdgeMarkedUnavailable();
+
   try {
-    if (isSandboxedIframe()) {
+    if (skipEdgeFetch) {
       const { supabase } = await import('@/integrations/supabase/client');
       const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
       const targetUrl = urlsToTry[0] || path;
@@ -119,7 +159,6 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         if (method === 'POST') {
-          // support tunneled deletes via form POST (body may be JSON or urlencoded)
           let body: any = {};
           if (opts.body) {
             const s = String(opts.body);
@@ -153,11 +192,10 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
                 }
               } catch {}
               return { ok: true };
-            } else {
-              const { error } = await (supabase as any).from(table).delete().eq('id', delId);
-              if (error) throw error;
-              return { ok: true };
             }
+            const { error } = await (supabase as any).from(table).delete().eq('id', delId);
+            if (error) throw error;
+            return { ok: true };
           }
 
           if (table === 'room_charges') {
@@ -222,35 +260,73 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
     }
   } catch (earlyFallbackErr) {
     console.warn('Early fallback via supabase failed', earlyFallbackErr);
+    if (preferDirectSupabase) {
+      markEdgeAvailability('unavailable');
+    }
   }
 
   let res: Response | null = null;
   let fallbackRes: Response | null = null;
   let lastError: unknown = null;
   let usedUrl = '';
+  let attemptedEdgeFetch = false;
 
-  for (const candidate of urlsToTry) {
-    usedUrl = candidate;
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = 8000;
-    const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
-    try {
-      const requestInit = controller ? { ...baseRequestInit, signal: controller.signal } : baseRequestInit;
-      const response = await fetch(candidate, requestInit as any);
-      if (response.ok) {
-        res = response;
-        break;
+  if (!skipEdgeFetch) {
+    for (const candidate of urlsToTry) {
+      attemptedEdgeFetch = true;
+      usedUrl = candidate;
+      let combinedSignal: AbortSignal | undefined = providedSignal;
+      let controller: AbortController | null = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let abortListener: (() => void) | null = null;
+
+      if (typeof AbortController !== 'undefined' && timeoutMs > 0) {
+        controller = new AbortController();
+        combinedSignal = controller.signal;
+        if (providedSignal) {
+          if (providedSignal.aborted) {
+            controller.abort((providedSignal as any).reason);
+          } else {
+            abortListener = () => controller?.abort((providedSignal as any).reason);
+            providedSignal.addEventListener('abort', abortListener, { once: true });
+          }
+        }
+        timer = setTimeout(() => {
+          if (controller && !controller.signal.aborted) {
+            controller.abort();
+          }
+        }, timeoutMs);
       }
-      if (!fallbackRes) {
-        fallbackRes = response;
+
+      const requestInit = combinedSignal ? { ...baseRequestInit, signal: combinedSignal } : baseRequestInit;
+
+      try {
+        const response = await fetch(candidate, requestInit as any);
+        markEdgeAvailability('available');
+        if (response.ok) {
+          res = response;
+          break;
+        }
+        if (!fallbackRes) {
+          fallbackRes = response;
+        }
+      } catch (err: any) {
+        const isAbort = err?.name === 'AbortError' || err?.message === 'Aborted';
+        const message = isAbort ? `Request timed out after ${timeoutMs}ms` : (err?.message || err);
+        if (!lastError) {
+          lastError = isAbort ? new Error(message) : err;
+        }
+        console.warn(`Network fetch failed for ${candidate}:`, message);
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (abortListener && providedSignal) {
+          providedSignal.removeEventListener('abort', abortListener);
+        }
       }
-    } catch (err: any) {
-      if (!lastError) {
-        lastError = err;
-      }
-      console.warn(`Network fetch failed for ${candidate}:`, err?.message || err);
-    } finally {
-      if (timer) clearTimeout(timer);
+    }
+
+    if (attemptedEdgeFetch && !res && !fallbackRes) {
+      markEdgeAvailability('unavailable');
     }
   }
 
