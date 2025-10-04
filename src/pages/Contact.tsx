@@ -6,12 +6,26 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useHotel } from '@/hooks/useHotel';
+import functionsApi from '@/lib/functionsApi';
 
 const Contact = () => {
   const { toast } = useToast();
+  const { hotelId } = useHotel();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
+
+  useEffect(() => {
+    (async () => {
+      if (!hotelId) { setSettings(null); return; }
+      try {
+        const res = await functionsApi.getHotelSettings(hotelId);
+        setSettings(res?.data || null);
+      } catch { setSettings(null); }
+    })();
+  }, [hotelId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,23 +42,23 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    { 
-      icon: MapPin, 
+    {
+      icon: MapPin,
       title: 'Endereço',
-      content: 'Rua das Palmeiras, 123\nCentro - São Paulo/SP\nCEP: 01234-567'
+      content: settings?.address ? `${settings.address}${settings.city ? '\n' + settings.city : ''}${settings.state ? '/' + settings.state : ''}${settings.country ? '\n' + settings.country : ''}` : '—'
     },
-    { 
-      icon: Phone, 
+    {
+      icon: Phone,
       title: 'Telefone',
-      content: '+55 (11) 99999-9999'
+      content: settings?.contact_phone || '—'
     },
-    { 
-      icon: Mail, 
+    {
+      icon: Mail,
       title: 'E-mail',
-      content: 'contato@hotelmodelo.com'
+      content: settings?.contact_email || '—'
     },
-    { 
-      icon: Clock, 
+    {
+      icon: Clock,
       title: 'Horário',
       content: 'Recepção: 24 horas\nReservas: 8h às 22h'
     }
