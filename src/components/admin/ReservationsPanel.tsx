@@ -532,6 +532,67 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     } finally { setLoading(false); }
   };
 
+  const handleAddWalkInChargeDraft = () => {
+    const product = products.find((p) => p.id === walkInChargeForm.product_id) || null;
+    const description = product ? product.name : walkInChargeForm.description.trim();
+    if (!description) {
+      toast({ title: 'Informe produto ou descrição', variant: 'destructive' });
+      return;
+    }
+    const unit = walkInChargeForm.unit_price.trim() ? parseFloat(walkInChargeForm.unit_price) : product?.price ?? 0;
+    if (!Number.isFinite(unit) || unit < 0) {
+      toast({ title: 'Valor inválido', description: 'Defina um valor unitário válido.', variant: 'destructive' });
+      return;
+    }
+    const qty = parseInt(walkInChargeForm.quantity || '1', 10) || 1;
+    setWalkInChargesDraft((prev) => [
+      ...prev,
+      {
+        id: generateLocalId(),
+        product_id: product ? product.id : null,
+        description,
+        quantity: qty,
+        unit_price: unit,
+        currency: product?.currency || walkInChargeForm.currency || 'BRL',
+      },
+    ]);
+    setWalkInChargeForm(createChargeForm());
+  };
+
+  const handleRemoveWalkInChargeDraft = (id: string) => {
+    setWalkInChargesDraft((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleAddWalkInPaymentDraft = () => {
+    const amount = parseFloat(walkInPaymentForm.amount || '0');
+    if (!(amount > 0)) {
+      toast({ title: 'Valor inválido', variant: 'destructive' });
+      return;
+    }
+    setWalkInPaymentsDraft((prev) => [
+      ...prev,
+      {
+        id: generateLocalId(),
+        amount,
+        currency: walkInPaymentForm.currency || 'BRL',
+        provider: walkInPaymentForm.provider || 'caixa',
+        status: walkInPaymentForm.status,
+      },
+    ]);
+    setWalkInPaymentForm(createWalkInPaymentForm());
+  };
+
+  const handleRemoveWalkInPaymentDraft = (id: string) => {
+    setWalkInPaymentsDraft((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleSyncWalkInTotal = () => {
+    setWalkInForm((prev:any) => ({
+      ...prev,
+      total: walkInChargesTotal > 0 ? walkInChargesTotal.toFixed(2) : '',
+    }));
+  };
+
   return (
     <Card>
       <CardHeader>
