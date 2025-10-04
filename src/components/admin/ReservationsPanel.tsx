@@ -224,10 +224,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     }
   };
 
+  const pgErrorToMsg = (msg: string | undefined) => {
+    const m = (msg || '').toLowerCase();
+    if (m.includes('outside_checkin_window')) return 'Fora da janela de check-in (somente no dia do check-in ou após).';
+    if (m.includes('outside_checkout_window')) return 'Fora da janela de check-out (somente no dia do check-out ou após).';
+    if (m.includes('cannot transition from cancelled')) return 'Não é possível alterar reservas canceladas.';
+    if (m.includes('cannot leave paid state')) return 'Não é possível sair do estado pago.';
+    if (m.includes('must be checked in first')) return 'É necessário realizar o check-in antes.';
+    if (m.includes('room_id required for check-in')) return 'Defina um quarto para realizar o check-in.';
+    return msg || 'Operação inválida';
+  };
+
   const handleStatusChange = async (id: string, status: ReservationStatus) => {
     setLoading(true);
     try {
-      await functionsApi.updateReservationFn({ id, status });
+      const res = await functionsApi.updateReservationFn({ id, status });
+      if (!res || res.ok === false) {
+        toast({ title: 'Falha ao atualizar status', description: pgErrorToMsg((res && res.error) || undefined), variant: 'destructive' });
+        await load();
+        return;
+      }
       setReservations((prev) => prev.map((item) => (item.id === id ? { ...item, status } : item)));
       toast({ title: 'Status atualizado' });
     } catch (error) {
