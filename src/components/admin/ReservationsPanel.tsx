@@ -536,7 +536,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     setLoading(true);
     // optimistic UI update: remove locally immediately
     const removed = charges.find((c:any) => c.id === chargeId);
-    const removedTotal = removed ? Number(removed.total ?? (removed.unit_price * removed.quantity) || 0) : 0;
+    const removedTotal = removed ? Number((removed.total ?? (removed.unit_price * removed.quantity)) || 0) : 0;
     try {
       // immediately update UI
       setCharges((prev) => prev.filter((c:any) => c.id !== chargeId));
@@ -658,7 +658,7 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
             <TabsTrigger value="reservas">Reservas</TabsTrigger>
             <TabsTrigger value="checkin">Check-in</TabsTrigger>
             <TabsTrigger value="checkout">Check-out</TabsTrigger>
-            <TabsTrigger value="balcao">Balc��o</TabsTrigger>
+            <TabsTrigger value="balcao">Balcão</TabsTrigger>
           </TabsList>
 
           <TabsContent value="reservas">
