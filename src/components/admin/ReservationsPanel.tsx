@@ -168,18 +168,19 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
   const [roomTypes, setRoomTypes] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<ReservationForm>(() => createEmptyForm(hotelId));
+  const [page, setPage] = useState<number>(1);
   const [innerTab, setInnerTab] = useState<string>('reservas');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
   const [checkedReservation, setCheckedReservation] = useState<ReservationItem | null>(null);
-  const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Produtos e consumos
   const [products, setProducts] = useState<{ id: string; name: string; price: number; currency?: string }[]>([]);
   const [charges, setCharges] = useState<any[]>([]);
-  const [chargeForm, setChargeForm] = useState<{ product_id: string; description: string; unit_price: string; quantity: string; currency: string }>({ product_id: '', description: '', unit_price: '', quantity: '1', currency: 'BRL' });
+  const [chargeForm, setChargeForm] = useState<ChargeFormState>(() => createChargeForm());
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentProvider, setPaymentProvider] = useState<string>('caixa');
-  const [paymentStatus, setPaymentStatus] = useState<'approved'|'pending'|'rejected'|'refunded'|'cancelled'>('approved');
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('approved');
 
   // Walk-in (balcão)
   const [walkInHasAccount, setWalkInHasAccount] = useState<boolean>(false);
@@ -194,6 +195,10 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
     total: '',
     notes: '',
   });
+  const [walkInChargeForm, setWalkInChargeForm] = useState<ChargeFormState>(() => createChargeForm());
+  const [walkInChargesDraft, setWalkInChargesDraft] = useState<ChargeDraft[]>([]);
+  const [walkInPaymentForm, setWalkInPaymentForm] = useState<WalkInPaymentFormState>(() => createWalkInPaymentForm());
+  const [walkInPaymentsDraft, setWalkInPaymentsDraft] = useState<PaymentDraft[]>([]);
 
   const load = useCallback(async () => {
     if (!hotelId) return;
