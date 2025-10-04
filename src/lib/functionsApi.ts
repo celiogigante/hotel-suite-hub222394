@@ -118,7 +118,28 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         if (method === 'POST') {
-          const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          // support tunneled deletes via form POST (body may be JSON or urlencoded)
+          let body: any = {};
+          if (opts.body) {
+            const s = String(opts.body);
+            try { body = JSON.parse(s); } catch {
+              try {
+                const paramsBody = new URLSearchParams(s);
+                if (paramsBody && Array.from(paramsBody.keys()).length > 0) {
+                  body = Object.fromEntries(paramsBody.entries());
+                }
+              } catch {}
+            }
+          }
+
+          if (body && (body._method === 'DELETE' || body._method === 'delete' || body.action === 'delete')) {
+            const delId = body.id || params.id;
+            if (!delId) throw new Error('missing id for delete');
+            const { error } = await (supabase as any).from(table).delete().eq('id', delId);
+            if (error) throw error;
+            return { ok: true };
+          }
+
           const { data, error } = await (supabase as any).from(table).insert(body).select();
           if (error) throw error;
           return { ok: true, data };
