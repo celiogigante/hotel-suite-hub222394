@@ -450,6 +450,10 @@ export const addCharge = async (payload: any) => {
   return (await fetchJson('/charges', { method: 'POST', body: JSON.stringify(payload) })) as any;
 };
 
+export const deleteCharge = async (id: string) => {
+  return (await fetchJson(`/charges?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
 // Home Room Cards
 export const getHomeRoomCards = async (opts: { published?: boolean } = {}) => {
   const params = new URLSearchParams();
