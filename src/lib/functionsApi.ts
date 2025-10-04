@@ -1,5 +1,4 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { isSandboxedIframe } from '@/lib/utils';
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
