@@ -959,15 +959,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
                   <div className="space-y-1">
                     {charges.map((c:any) => (
-                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
-                        <div>{c.description} × {c.quantity}</div>
-                        <div className="flex items-center gap-2">
-                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
-                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1 bg-card">
+                        <div className="flex-1">
+                          <span className="font-medium">{c.description}</span>
+                          <span className="text-muted-foreground"> × {c.quantity}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="font-semibold">{formatCurrency(Number(c.total || (c.unit_price * c.quantity)), c.currency || 'BRL')}</div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleRemoveCharge(c.id)}
+                            disabled={loading}
+                          >
+                            Excluir
+                          </Button>
                         </div>
                       </div>
                     ))}
-                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground py-2">Nenhum consumo adicionado.</div>}
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-4 items-end">
@@ -1055,15 +1066,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
                   <div className="space-y-1">
                     {charges.map((c:any) => (
-                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
-                        <div>{c.description} × {c.quantity}</div>
-                        <div className="flex items-center gap-2">
-                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
-                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1 bg-card">
+                        <div className="flex-1">
+                          <span className="font-medium">{c.description}</span>
+                          <span className="text-muted-foreground"> × {c.quantity}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="font-semibold">{formatCurrency(Number(c.total || (c.unit_price * c.quantity)), c.currency || 'BRL')}</div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleRemoveCharge(c.id)}
+                            disabled={loading}
+                          >
+                            Excluir
+                          </Button>
                         </div>
                       </div>
                     ))}
-                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground py-2">Nenhum consumo adicionado.</div>}
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-4 items-end">

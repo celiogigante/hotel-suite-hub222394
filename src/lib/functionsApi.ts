@@ -199,6 +199,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
             return { ok: true };
           }
 
+          // Normal POST/INSERT operations
           if (table === 'room_charges') {
             const { data, error } = await (supabase as any).from('room_charges').insert(body).select();
             if (error) throw error;
@@ -413,6 +414,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
             }
           }
 
+          // Normal POST/INSERT operations
           if (table === 'room_charges') {
             const { data, error } = await (supabase as any).from('room_charges').insert(body).select();
             if (error) throw error;
