@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useHotel } from '@/hooks/useHotel';
+import { useAuth } from '@/hooks/useAuth';
 import functionsApi, { type Review } from '@/lib/functionsApi';
 import RoomShop from '@/components/client/RoomShop';
 
