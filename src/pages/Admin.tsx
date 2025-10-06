@@ -1337,6 +1337,7 @@ const clearRealtime = () => {
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
+            <TabsTrigger value="qr">QR Code</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
