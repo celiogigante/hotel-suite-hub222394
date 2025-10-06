@@ -516,6 +516,47 @@ export type Database = {
           },
         ]
       }
+      reservation_events: {
+        Row: {
+          by_user: string | null
+          created_at: string
+          id: string
+          new_status: Database["public"]["Enums"]["reservation_status"] | null
+          notes: string | null
+          old_status: Database["public"]["Enums"]["reservation_status"] | null
+          reservation_id: string
+          type: string
+        }
+        Insert: {
+          by_user?: string | null
+          created_at?: string
+          id?: string
+          new_status?: Database["public"]["Enums"]["reservation_status"] | null
+          notes?: string | null
+          old_status?: Database["public"]["Enums"]["reservation_status"] | null
+          reservation_id: string
+          type: string
+        }
+        Update: {
+          by_user?: string | null
+          created_at?: string
+          id?: string
+          new_status?: Database["public"]["Enums"]["reservation_status"] | null
+          notes?: string | null
+          old_status?: Database["public"]["Enums"]["reservation_status"] | null
+          reservation_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_events_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservation_items: {
         Row: {
           created_at: string
@@ -579,6 +620,8 @@ export type Database = {
         Row: {
           check_in: string
           check_out: string
+          checked_in_at: string | null
+          checked_out_at: string | null
           created_at: string
           currency: string
           customer_id: string
@@ -597,6 +640,8 @@ export type Database = {
         Insert: {
           check_in: string
           check_out: string
+          checked_in_at?: string | null
+          checked_out_at?: string | null
           created_at?: string
           currency?: string
           customer_id: string
@@ -615,6 +660,8 @@ export type Database = {
         Update: {
           check_in?: string
           check_out?: string
+          checked_in_at?: string | null
+          checked_out_at?: string | null
           created_at?: string
           currency?: string
           customer_id?: string

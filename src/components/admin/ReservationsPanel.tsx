@@ -532,48 +532,40 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
 
   const handleRemoveCharge = async (chargeId: string) => {
     if (!chargeId) return;
-    if (!confirm('Excluir consumo?')) return;
+    if (!checkedReservation?.id) { toast({ title: 'Erro', description: 'Nenhuma reserva selecionada', variant: 'destructive' }); return; }
+    
+    const proceed = confirm('Confirma a exclusão deste consumo?');
+    if (!proceed) return;
+    
     setLoading(true);
-    // optimistic UI update: remove locally immediately
     const removed = charges.find((c:any) => c.id === chargeId);
-    const removedTotal = removed ? Number((removed.total ?? (removed.unit_price * removed.quantity)) || 0) : 0;
+    
     try {
-      // immediately update UI
-      setCharges((prev) => prev.filter((c:any) => c.id !== chargeId));
-      if (checkedReservation) {
-        setReservations((prev) => prev.map((r) => r.id === checkedReservation.id ? { ...r, total_amount: Math.max(0, (Number(r.total_amount || 0) - removedTotal)) } : r));
-        setCheckedReservation((prev) => prev ? { ...prev, total_amount: Math.max(0, (Number(prev.total_amount || 0) - removedTotal)) } : prev);
-      }
-
       const res = await functionsApi.deleteCharge(chargeId);
       if (!res || res.ok === false) {
-        // rollback: reload from server
         toast({ title: 'Falha ao excluir consumo', description: String((res && (res.error || res.message)) || 'Erro'), variant: 'destructive' });
-        await load();
         return;
       }
 
-      toast({ title: 'Consumo excluído' });
-
-      // reload full data to ensure UI is consistent
-      try {
-        await load();
-      } catch {}
-
-      // refresh charges explicitly
+      toast({ title: 'Consumo excluído com sucesso' });
+      
+      // Recarregar dados completos para garantir consistência
+      await load();
+      
+      // Atualizar charges da reserva atual
       if (checkedReservation?.id) {
         try {
           const res2 = await functionsApi.getCharges(checkedReservation.id);
           setCharges(Array.isArray(res2?.data) ? res2.data : []);
-        } catch {
-          // ignore
+        } catch (e) {
+          console.error('Erro ao recarregar charges:', e);
         }
       }
-
     } catch (e:any) {
       toast({ title: 'Erro ao excluir consumo', description: String(e?.message || e), variant: 'destructive' });
-      await load();
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCreatePayment = async () => {
@@ -967,15 +959,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
                   <div className="space-y-1">
                     {charges.map((c:any) => (
-                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
-                        <div>{c.description} × {c.quantity}</div>
-                        <div className="flex items-center gap-2">
-                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
-                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1 bg-card">
+                        <div className="flex-1">
+                          <span className="font-medium">{c.description}</span>
+                          <span className="text-muted-foreground"> × {c.quantity}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="font-semibold">{formatCurrency(Number(c.total || (c.unit_price * c.quantity)), c.currency || 'BRL')}</div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleRemoveCharge(c.id)}
+                            disabled={loading}
+                          >
+                            Excluir
+                          </Button>
                         </div>
                       </div>
                     ))}
-                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground py-2">Nenhum consumo adicionado.</div>}
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-4 items-end">
@@ -1063,15 +1066,26 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
                   <div className="text-xs text-muted-foreground">Consumos desta reserva</div>
                   <div className="space-y-1">
                     {charges.map((c:any) => (
-                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
-                        <div>{c.description} × {c.quantity}</div>
-                        <div className="flex items-center gap-2">
-                          <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
-                          <Button variant="link" size="sm" onClick={() => handleRemoveCharge(c.id)}>Excluir</Button>
+                      <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1 bg-card">
+                        <div className="flex-1">
+                          <span className="font-medium">{c.description}</span>
+                          <span className="text-muted-foreground"> × {c.quantity}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="font-semibold">{formatCurrency(Number(c.total || (c.unit_price * c.quantity)), c.currency || 'BRL')}</div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleRemoveCharge(c.id)}
+                            disabled={loading}
+                          >
+                            Excluir
+                          </Button>
                         </div>
                       </div>
                     ))}
-                    {charges.length === 0 && <div className="text-sm text-muted-foreground">Sem consumos.</div>}
+                    {charges.length === 0 && <div className="text-sm text-muted-foreground py-2">Nenhum consumo adicionado.</div>}
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-4 items-end">
