@@ -1,5 +1,3 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-
 function cors(res: Response) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
@@ -43,18 +41,47 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
 
+    // Helper: validate date string (YYYY-MM-DD)
+    const isValidDate = (s:any) => {
+      if (!s || typeof s !== 'string') return false;
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) return false;
+      // optional: ensure input looks like YYYY-MM-DD
+      return /^\d{4}-\d{2}-\d{2}$/.test(s) || !isNaN(Date.parse(s));
+    };
+
     if (req.method === 'POST') {
+      // Basic required fields validation to avoid DB check violations
+      const hotelId = body.hotel_id || body.hotelId || null;
+      if (!hotelId) return cors(new Response(JSON.stringify({ ok: false, error: 'hotel_id is required' }), { status: 400 }));
+
+      const checkIn = body.check_in || body.checkIn || null;
+      const checkOut = body.check_out || body.checkOut || null;
+      if (!checkIn || !checkOut) return cors(new Response(JSON.stringify({ ok: false, error: 'check_in and check_out are required' }), { status: 400 }));
+      if (!isValidDate(checkIn) || !isValidDate(checkOut)) return cors(new Response(JSON.stringify({ ok: false, error: 'invalid check_in or check_out format; expected YYYY-MM-DD' }), { status: 400 }));
+
+      const dIn = new Date(checkIn);
+      const dOut = new Date(checkOut);
+      if (dOut.getTime() < dIn.getTime()) return cors(new Response(JSON.stringify({ ok: false, error: 'check_out must be on or after check_in' }), { status: 400 }));
+
+      const guests = typeof body.guests === 'number' ? body.guests : (parseInt(body.guests || '1', 10) || 1);
+      if (!Number.isFinite(guests) || guests < 1) return cors(new Response(JSON.stringify({ ok: false, error: 'guests must be >= 1' }), { status: 400 }));
+
+      const totalVal = body.total ?? body.total_amount ?? body.totalAmount ?? 0;
+      const totalNum = typeof totalVal === 'number' ? totalVal : parseFloat(String(totalVal || '0'));
+      if (!Number.isFinite(totalNum) || totalNum < 0) return cors(new Response(JSON.stringify({ ok: false, error: 'total must be a non-negative number' }), { status: 400 }));
+
       // Upsert customer by email within hotel
-      let customerId = body.customer_id || null;
+      let customerId = body.customer_id || body.customerId || null;
       if (!customerId) {
-        const email = body.customer_email || null;
-        if (!email) return cors(new Response(JSON.stringify({ error: 'customer_email or customer_id required' }), { status: 400 }));
-        let existing = await client.from('customers').select('id').eq('hotel_id', body.hotel_id).eq('email', email).maybeSingle();
+        const email = body.customer_email || body.customerEmail || null;
+        if (!email) return cors(new Response(JSON.stringify({ ok: false, error: 'customer_email or customer_id required' }), { status: 400 }));
+        let existing = await client.from('customers').select('id').eq('hotel_id', hotelId).eq('email', email).maybeSingle();
         if (existing.error && existing.error.code !== 'PGRST116') {
           return cors(new Response(JSON.stringify({ ok: false, error: existing.error.message }), { status: 500 }));
         }
         if (!existing.data) {
-          const ins = await client.from('customers').insert({ hotel_id: body.hotel_id, email, full_name: body.customer_name || null, phone: body.customer_phone || null }).select('id').single();
+          const ins = await client.from('customers').insert({ hotel_id: hotelId, email, full_name: body.customer_name || body.customerName || null, phone: body.customer_phone || body.customerPhone || null }).select('id').single();
           if (ins.error) return cors(new Response(JSON.stringify({ ok: false, error: ins.error.message }), { status: 500 }));
           customerId = ins.data.id;
         } else {
@@ -62,18 +89,24 @@ serve(async (req) => {
         }
       }
 
+      // Normalize status to allowed enum values (safe default 'pending')
+      const allowed = new Set(['pending','confirmed','cancelled','paid','refunded']);
+      const rawStatus = typeof body.status === 'string' ? body.status.toLowerCase() : '';
+      const status = allowed.has(rawStatus) ? rawStatus : 'pending';
+
       const payload: any = {
-        hotel_id: body.hotel_id,
+        hotel_id: hotelId,
         customer_id: customerId,
-        check_in: body.check_in,
-        check_out: body.check_out,
-        guests: body.guests || 1,
-        total_amount: body.total ?? body.total_amount ?? 0,
+        check_in: checkIn,
+        check_out: checkOut,
+        guests: guests,
+        total_amount: Number(totalNum) || 0,
         currency: body.currency || 'BRL',
-        status: (body.status && ['pending','confirmed','cancelled','paid','refunded'].includes(body.status)) ? body.status : 'pending',
+        status,
         notes: body.notes || null,
         room_id: body.room_id || null,
       };
+
       const reservationItems = Array.isArray(body.items) ? body.items : [];
       const { data: reservation, error } = await client
         .from('reservations')
@@ -138,6 +171,7 @@ serve(async (req) => {
 
     return cors(new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 }));
   } catch (e: any) {
+    // Return the raw DB error message but in a JSON wrapper so frontend can parse easily
     return cors(new Response(JSON.stringify({ error: String(e?.message || e) }), { status: 500 }));
   }
 });
