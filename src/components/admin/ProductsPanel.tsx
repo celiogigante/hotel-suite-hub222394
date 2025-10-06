@@ -254,8 +254,23 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
 
                 <DialogFooter>
                   <div className="flex items-center justify-end gap-2">
-                    <Button variant="outline" onClick={() => { setModalSelectedImage(null); setImageModalOpen(false); }}>Cancelar</Button>
-                    <Button onClick={() => { setForm(f => ({ ...f, image_url: modalSelectedImage || undefined })); setImageModalOpen(false); }}>Selecionar</Button>
+                    <Button variant="outline" onClick={() => { setModalSelectedImage(null); setModalSelectedProductId(null); setImageModalOpen(false); }}>Cancelar</Button>
+                    <Button onClick={async () => {
+                      // If editing a specific product, update it immediately; otherwise set the form value
+                      if (modalSelectedProductId) {
+                        try {
+                          await functionsApi.updateProduct({ id: modalSelectedProductId, image_url: modalSelectedImage || null });
+                          await load();
+                        } catch (e) { /* ignore */ }
+                        setModalSelectedProductId(null);
+                        setModalSelectedImage(null);
+                        setImageModalOpen(false);
+                        return;
+                      }
+                      setForm(f => ({ ...f, image_url: modalSelectedImage || undefined }));
+                      setModalSelectedImage(null);
+                      setImageModalOpen(false);
+                    }}>Selecionar</Button>
                   </div>
                 </DialogFooter>
               </DialogContent>
