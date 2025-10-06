@@ -269,23 +269,6 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           <Button variant="outline" onClick={() => setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' })}>Limpar</Button>
         </div>
 
-        <div className="mb-3 flex items-center gap-3">
-          <div>
-            <Label>Filtrar imagens</Label>
-            <select className="border rounded px-2 py-1" value={selectedFilter} onChange={(e) => setSelectedFilter(e.target.value)}>
-              <option value="__all">Todas</option>
-              <option value="__hidden">Ocultas (não na galeria)</option>
-              {galleryFilters.map(f => (<option key={f} value={f}>{f}</option>))}
-            </select>
-          </div>
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={includeHidden} onChange={(e) => setIncludeHidden(e.target.checked)} />
-              Incluir imagens ocultas
-            </label>
-          </div>
-        </div>
-
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map(p => (
