@@ -104,7 +104,7 @@ export const GallerySection = () => {
       setLoading(false);
     };
 
-    load();
+    load().catch(() => {});
   }, []);
 
   return (
