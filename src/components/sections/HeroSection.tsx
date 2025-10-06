@@ -21,7 +21,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
           alt="Hero"
           className="absolute inset-0 w-full h-full object-cover block md:hidden"
           loading="eager"
-          fetchPriority="high"
+          fetchpriority="high"
         />
       ) : (
         <div className="absolute inset-0 block md:hidden bg-neutral-950" aria-hidden="true" />
