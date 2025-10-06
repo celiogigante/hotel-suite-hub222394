@@ -62,7 +62,8 @@ serve(async (req) => {
 
       const dIn = new Date(checkIn);
       const dOut = new Date(checkOut);
-      if (dOut.getTime() < dIn.getTime()) return cors(new Response(JSON.stringify({ ok: false, error: 'check_out must be on or after check_in' }), { status: 400 }));
+      // DB constraint requires check_out > check_in (strictly later)
+      if (dOut.getTime() <= dIn.getTime()) return cors(new Response(JSON.stringify({ ok: false, error: 'check_out must be after check_in' }), { status: 400 }));
 
       const guests = typeof body.guests === 'number' ? body.guests : (parseInt(body.guests || '1', 10) || 1);
       if (!Number.isFinite(guests) || guests < 1) return cors(new Response(JSON.stringify({ ok: false, error: 'guests must be >= 1' }), { status: 400 }));
