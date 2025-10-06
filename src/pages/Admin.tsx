@@ -1759,6 +1759,10 @@ const clearRealtime = () => {
             <ReviewsPanel hotelId={hotelId} />
           </TabsContent>
 
+          <TabsContent value="qr" className="mt-6">
+            <QrCodesPanel />
+          </TabsContent>
+
           <TabsContent value="integrations" className="mt-6">
             <Card>
               <CardHeader>
