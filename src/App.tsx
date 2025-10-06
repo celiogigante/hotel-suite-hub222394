@@ -20,6 +20,7 @@ import Features from "./pages/Features";
 import Pricing from "./pages/Pricing";
 import FAQ from "./pages/FAQ";
 import Demo from "./pages/Demo";
+import Shop from "./pages/Shop";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 
@@ -51,6 +52,7 @@ const App = () => (
             <Route path="/precos" element={<Pricing />} />
             <Route path="/faq" element={<FAQ />} />
             <Route path="/demo" element={<Demo />} />
+            <Route path="/lojinha" element={<Shop />} />
             <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
             <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
