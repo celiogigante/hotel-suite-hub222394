@@ -11,11 +11,11 @@
     --foreground: 210 15% 15%;
 
     /* Card system - Subtle elevation */
-    --card: 0 0% 100%;
+    --card: 45 100% 96%;
     --card-foreground: 210 15% 15%;
 
     /* Popover system */
-    --popover: 0 0% 100%;
+    --popover: 45 100% 97%;
     --popover-foreground: 210 15% 15%;
 
     /* Primary - Elegant gold */

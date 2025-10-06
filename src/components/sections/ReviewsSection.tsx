@@ -77,7 +77,7 @@ export default function ReviewsSection() {
   const canShowMore = useMemo(() => displaySorted.length > visibleCount, [displaySorted.length, visibleCount]);
 
   return (
-    <section id="avaliacoes" className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70">
+    <section id="avaliacoes" className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 space-y-4">
           <h2 className="text-4xl md:text-5xl font-bold">
