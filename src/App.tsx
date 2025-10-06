@@ -16,6 +16,10 @@ import Admin from "./pages/Admin";
 import Gallery from "./pages/Gallery";
 import RoomsAdmin from "./pages/RoomsAdmin";
 import ReviewsTest from "./pages/ReviewsTest";
+import Features from "./pages/Features";
+import Pricing from "./pages/Pricing";
+import FAQ from "./pages/FAQ";
+import Demo from "./pages/Demo";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 
@@ -43,6 +47,10 @@ const App = () => (
             <Route path="/registro" element={<Register />} />
             <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
             <Route path="/galeria" element={<Gallery />} />
+            <Route path="/funcionalidades" element={<Features />} />
+            <Route path="/precos" element={<Pricing />} />
+            <Route path="/faq" element={<FAQ />} />
+            <Route path="/demo" element={<Demo />} />
             <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
             <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
