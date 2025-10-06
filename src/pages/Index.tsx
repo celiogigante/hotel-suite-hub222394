@@ -34,15 +34,15 @@ const Index = () => {
       <Navbar />
       <main>
         <HeroSection imageUrl={heroUrl} />
-        <FeaturesSection />
-        <RoomsSection />
+        <Reveal><FeaturesSection /></Reveal>
+        <Reveal><RoomsSection /></Reveal>
         <section id="reservation">
-          <ReservationForm />
+          <Reveal><ReservationForm /></Reveal>
         </section>
-        <GallerySection />
-        <ReviewsSection />
-        <FAQSection />
-        <LocationSection />
+        <Reveal><GallerySection /></Reveal>
+        <Reveal><ReviewsSection /></Reveal>
+        <Reveal><FAQSection /></Reveal>
+        <Reveal><LocationSection /></Reveal>
       </main>
       <Footer />
     </div>
