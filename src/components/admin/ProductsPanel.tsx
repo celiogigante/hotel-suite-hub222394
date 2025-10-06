@@ -283,36 +283,6 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mb-6">
-          {systemImages
-            .filter(u => {
-              const meta = galleryIdx ? findMetaByUrl(galleryIdx, u) : null;
-              if (selectedFilter === '__all') {
-                if (!meta) return !!includeHidden || true; // include hero/unguarded images
-                return includeHidden ? true : (meta.in_gallery !== false);
-              }
-              if (selectedFilter === '__hidden') {
-                return !!(meta && meta.in_gallery === false);
-              }
-              // specific filter
-              return !!(meta && Array.isArray(meta.filters) && meta.filters.includes(selectedFilter));
-            })
-            .map((u) => {
-              const filename = u.split('/').slice(-1)[0];
-              const selected = (form.image_url || '') === u;
-              return (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => setForm(f => ({ ...f, image_url: u }))}
-                  className={`border rounded overflow-hidden bg-white p-0 ${selected ? 'ring-2 ring-primary' : ''}`}
-                  title={filename}
-                >
-                  <img src={u} alt={filename} className="w-full h-20 object-cover" />
-                </button>
-              );
-            })}
-        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map(p => (
