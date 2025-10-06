@@ -152,12 +152,26 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
               </select>
 
               {imageSource === 'system' ? (
-                <select className="border rounded px-2 py-1 w-full" value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))}>
-                  <option value="">- Selecionar -</option>
-                  {systemImages.map((u) => (
-                    <option key={u} value={u}>{u.split('/').slice(-1)[0]}</option>
-                  ))}
-                </select>
+                <div className="grid grid-cols-4 gap-2">
+                  {systemImages.length === 0 && (
+                    <div className="text-sm text-muted-foreground">Nenhuma imagem do sistema disponível</div>
+                  )}
+                  {systemImages.map((u) => {
+                    const filename = u.split('/').slice(-1)[0];
+                    const selected = (form.image_url || '') === u;
+                    return (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() => setForm(f => ({ ...f, image_url: u }))}
+                        className={`border rounded overflow-hidden bg-white p-0 ${selected ? 'ring-2 ring-primary' : ''}`}
+                        title={filename}
+                      >
+                        <img src={u} alt={filename} className="w-full h-20 object-cover" />
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
                 <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
               )}
