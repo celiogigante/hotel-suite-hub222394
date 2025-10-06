@@ -37,6 +37,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
 
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [modalSelectedImage, setModalSelectedImage] = useState<string | null>(null);
+  const [modalSelectedProductId, setModalSelectedProductId] = useState<string | null>(null);
 
   useEffect(() => { // load gallery index images and filters
     let active = true;
