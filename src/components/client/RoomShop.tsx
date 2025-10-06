@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import functionsApi from '@/lib/functionsApi';
 
-export default function RoomShop({ hotelId }: { hotelId: string }) {
+export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emailHint?: string }) {
   const { toast } = useToast();
   const [userEmail, setUserEmail] = useState<string>('');
   const [customerId, setCustomerId] = useState<string | null>(null);
@@ -25,8 +25,16 @@ export default function RoomShop({ hotelId }: { hotelId: string }) {
   const hasAccess = !!activeReservation;
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email || ''));
-  }, []);
+    const apply = (val: string) => setUserEmail(val);
+    const fromLocal = () => {
+      try { const s = localStorage.getItem('shop_email') || localStorage.getItem('room_shop_email'); return s || ''; } catch { return ''; }
+    };
+    const hinted = (emailHint || '').trim();
+    if (hinted) { apply(hinted); return; }
+    const local = fromLocal();
+    if (local) { apply(local); return; }
+    supabase.auth.getUser().then(({ data }) => apply(data.user?.email || local || ''));
+  }, [emailHint]);
 
   useEffect(() => {
     let active = true;
