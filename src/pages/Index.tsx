@@ -10,6 +10,7 @@ import { useHeroImage } from '@/hooks/useHeroImage';
 import FeaturesSection from '@/components/sections/FeaturesSection';
 import FAQSection from '@/components/sections/FAQSection';
 import Seo from '@/components/Seo';
+import Reveal from '@/components/ui/Reveal';
 
 const Index = () => {
   const { heroUrl } = useHeroImage();
