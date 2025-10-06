@@ -8,6 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
 import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
 import { LightboxCarousel } from '@/components/ui/lightbox';
+import Reveal from '@/components/ui/Reveal';
+import { safeFetch } from '@/lib/utils';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
@@ -44,23 +46,31 @@ export const GallerySection = () => {
       }
       if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
-        const res = await fetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
-        if (!res.ok) {
+        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`, { mode: 'no-cors' as RequestMode, cache: 'no-store' });
+        if (!res || !res.ok) {
           // tentar fallback /functions/v1
           if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
             const [left, right] = listEndpoint.split('.functions.supabase.co/');
             const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
-            const r2 = await fetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
-            if (r2.ok) {
-              const j2 = await r2.json();
-              return Array.isArray(j2?.items) ? j2.items : [];
+            try {
+              const r2 = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`, { mode: 'no-cors' as RequestMode, cache: 'no-store' });
+              if (r2 && r2.ok) {
+                const j2 = await r2.json();
+                return Array.isArray(j2?.items) ? j2.items : [];
+              }
+            } catch {
+              return null;
             }
           }
           return null;
         }
-        const json = await res.json();
-        const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
-        return arr;
+        try {
+          const json = await res.json();
+          const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
+          return arr;
+        } catch {
+          return null;
+        }
       } catch {
         return null;
       }
@@ -83,28 +93,31 @@ export const GallerySection = () => {
       setLoading(true);
       const idx = await loadGalleryIndex();
       setGIndex(idx);
+
+      // Tenta ImageKit primeiro; se falhar ou vazio, usa Supabase como fallback
       const ik = await listFromImageKit();
       if (ik && ik.length) {
         setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
         setLoading(false);
         return;
       }
+
       const sb = await listFromSupabase();
       setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
       setLoading(false);
     };
 
-    load();
+    load().catch(() => {});
   }, []);
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70 backdrop-blur-sm">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
             Nossa <span className="text-primary">Galeria</span>
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-white max-w-2xl mx-auto">
             Explore momentos registrados no hotel. Veja mais fotos na página completa da galeria.
           </p>
         </div>
@@ -150,23 +163,25 @@ export const GallerySection = () => {
                 const meta = gIndex ? findMetaByUrl(gIndex, it.url) : null;
                 const showDesc = !!(meta && meta.show_description && meta.description);
                 return (
-                  <div key={it.name} className="group overflow-hidden rounded-md shadow-elegant">
-                    <AspectRatio ratio={16 / 10}>
-                      <button type="button" onClick={() => { setLightboxIndex(idx); setLightboxOpen(true); }} className="h-full w-full">
-                        <img
-                          src={it.thumbnail || it.url}
-                          alt={it.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      </button>
-                    </AspectRatio>
-                    {showDesc && (
-                      <div className="p-2 text-xs text-muted-foreground">
-                        {meta!.description}
-                      </div>
-                    )}
-                  </div>
+                  <Reveal key={it.name}>
+                    <div className="group overflow-hidden rounded-md shadow-elegant">
+                      <AspectRatio ratio={16 / 10}>
+                        <button type="button" onClick={() => { setLightboxIndex(idx); setLightboxOpen(true); }} className="h-full w-full">
+                          <img
+                            src={it.thumbnail || it.url}
+                            alt={it.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </button>
+                      </AspectRatio>
+                      {showDesc && (
+                        <div className="p-2 text-xs text-muted-foreground">
+                          {meta!.description}
+                        </div>
+                      )}
+                    </div>
+                  </Reveal>
                 );
               })}
             </div>

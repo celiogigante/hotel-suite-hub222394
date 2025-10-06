@@ -37,7 +37,7 @@ export const Navbar = () => {
   }, []);
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-card/95 backdrop-blur-lg shadow-elegant transition-elegant">
+    <nav className="fixed top-0 w-full z-50 bg-primary/15 backdrop-blur-lg shadow-elegant transition-elegant border-b border-primary/20">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
@@ -119,7 +119,7 @@ export const Navbar = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 bg-card border-t border-border">
+            <div className="px-2 pt-2 pb-3 space-y-1 bg-primary/10 border-t border-primary/20 backdrop-blur">
               <Link to="/" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
               <Link to="/funcionalidades" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
               <Link to="/precos" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>

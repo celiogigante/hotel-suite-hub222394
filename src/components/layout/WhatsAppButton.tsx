@@ -49,10 +49,10 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Fale conosco no WhatsApp"
-      className="fixed bottom-6 right-6 z-[60] inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 hover:bg-[#1ebe57] transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+      className="fixed bottom-6 right-6 z-[60] inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 hover:bg-[#1ebe57] transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366]"
     >
       <svg
-        className="w-7 h-7"
+        className="w-8 h-8"
         viewBox="0 0 24 24"
         xmlns="http://www.w3.org/2000/svg"
         fill="currentColor"

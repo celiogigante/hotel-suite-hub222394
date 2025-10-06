@@ -10,17 +10,17 @@ export default function FAQSection() {
   ];
 
   return (
-    <section id="faq" className="py-16 sm:py-24">
+    <section id="faq" className="py-16 sm:py-24 text-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold">Perguntas Frequentes</h2>
-          <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">Tire suas dúvidas sobre implementação, suporte e planos.</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-white">Perguntas Frequentes</h2>
+          <p className="mt-3 max-w-2xl mx-auto text-white/80">Tire suas dúvidas sobre implementação, suporte e planos.</p>
         </div>
         <Accordion type="single" collapsible className="w-full max-w-3xl mx-auto">
           {faqs.map((f, i) => (
-            <AccordionItem key={i} value={`item-${i}`}>
-              <AccordionTrigger className="text-left">{f.q}</AccordionTrigger>
-              <AccordionContent>{f.a}</AccordionContent>
+            <AccordionItem key={i} value={`item-${i}`} className="border-white/20">
+              <AccordionTrigger className="text-left text-white">{f.q}</AccordionTrigger>
+              <AccordionContent className="text-white/80">{f.a}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

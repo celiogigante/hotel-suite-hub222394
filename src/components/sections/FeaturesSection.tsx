@@ -45,11 +45,11 @@ export default function FeaturesSection() {
   ];
 
   return (
-    <section id="features" className="py-16 sm:py-24 bg-background/80 backdrop-blur">
+    <section id="features" className="py-16 sm:py-24 bg-primary/10 backdrop-blur">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Funcionalidades</h2>
-          <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">Tudo que você precisa para operar seu hotel com eficiência e encantar hóspedes.</p>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">Funcionalidades</h2>
+          <p className="mt-3 max-w-2xl mx-auto text-white/90">Tudo que você precisa para operar seu hotel com eficiência e encantar hóspedes.</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {features.map(({ icon: Icon, title, desc }) => (

@@ -138,13 +138,13 @@ export const RoomsSection = () => {
 
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70 backdrop-blur-sm">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
             Nossos <span className="text-primary">Quartos</span>
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-xl text-white/90 max-w-2xl mx-auto">
             Escolha entre nossas opções de acomodação, cada uma projetada para
             proporcionar máximo conforto e uma experiência inesquecível.
           </p>

@@ -21,7 +21,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
           alt="Hero"
           className="absolute inset-0 w-full h-full object-cover block md:hidden"
           loading="eager"
-          fetchPriority="high"
+          fetchpriority="high"
         />
       ) : (
         <div className="absolute inset-0 block md:hidden bg-neutral-950" aria-hidden="true" />
@@ -63,7 +63,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
             <MapPin className="w-5 h-5 mr-2" />
             <span>Localização Premium</span>
           </div>
-          <div className="hidden sm:block w-px h-6 bg-white/30"></div>
+          <div className="hidden sm:block w-px h-6 bg-primary/40"></div>
           <div className="flex items-center text-white/80">
             <Calendar className="w-5 h-5 mr-2" />
             <span>Disponível Todo Ano</span>
@@ -83,7 +83,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
             size="lg"
             variant="outline"
             onClick={() => { window.location.href = '/quartos'; }}
-            className="bg-transparent border-white/30 text-white hover:text-white hover:bg-white/10 transition-bounce"
+            className="bg-transparent border-primary/40 text-white hover:text-white hover:bg-primary/15 transition-bounce"
           >
             Ver Quartos
           </Button>
