@@ -20,9 +20,9 @@ export default function BackToTopButton() {
       type="button"
       aria-label="Voltar ao topo"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-24 right-6 z-[59] inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-gold hover:bg-primary-hover transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/60"
+      className="fixed bottom-6 left-6 z-[59] inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-gold hover:bg-primary-hover transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/60"
     >
-      <ArrowUp className="w-6 h-6" />
+      <ArrowUp className="w-8 h-8" />
     </button>
   );
 }
