@@ -37,9 +37,9 @@ export default function LocationSection() {
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 items-start">
         <div className="space-y-4">
-          <h2 className="text-4xl md:text-5xl font-bold">Nossa <span className="text-primary">Localização</span></h2>
-          <p className="text-muted-foreground">Estamos em uma região privilegiada, com fácil acesso às principais atrações.</p>
-          <div className="space-y-2 text-sm">
+          <h2 className="text-4xl md:text-5xl font-bold text-white">Nossa <span className="text-primary">Localização</span></h2>
+          <p className="text-white/90">Estamos em uma região privilegiada, com fácil acesso às principais atrações.</p>
+          <div className="space-y-2 text-sm text-white/90">
             {address && (
               <div className="flex items-start gap-2"><MapPin className="w-4 h-4 mt-0.5 text-primary" /><span>{address}</span></div>
             )}
