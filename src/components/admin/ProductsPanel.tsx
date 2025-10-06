@@ -110,7 +110,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-4 gap-4 mb-6">
           <div>
             <Label>Nome</Label>
             <Input value={form.name || ''} onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))} />
@@ -123,6 +123,10 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
             <Label>Categoria</Label>
             <Input value={form.category || ''} onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))} />
           </div>
+          <div>
+            <Label>Imagem (URL)</Label>
+            <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
+          </div>
         </div>
 
         <div className="flex gap-2 mb-4">
@@ -130,32 +134,30 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           <Button variant="outline" onClick={() => setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' })}>Limpar</Button>
         </div>
 
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left">
-                <th>Nome</th>
-                <th>Preço</th>
-                <th>Categoria</th>
-                <th>Ativo</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(p => (
-                <tr key={p.id} className="border-t">
-                  <td className="py-2">{p.name}</td>
-                  <td>R$ {Number(p.price ?? 0).toFixed(2)}</td>
-                  <td>{p.category}</td>
-                  <td>{p.active ? 'Sim' : 'Não'}</td>
-                  <td className="text-right">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {items.map(p => (
+            <div key={p.id} className="border rounded overflow-hidden bg-card flex flex-col">
+              {p.image_url ? (
+                <img src={p.image_url} alt={p.name} className="w-full h-40 object-cover" />
+              ) : (
+                <div className="w-full h-40 bg-muted flex items-center justify-center text-sm text-muted-foreground">Sem imagem</div>
+              )}
+              <div className="p-3 flex-1 flex flex-col">
+                <div className="font-semibold">{p.name}</div>
+                <div className="text-sm text-muted-foreground">{p.category}</div>
+                <div className="mt-auto flex items-center justify-between">
+                  <div className="text-sm">R$ {Number(p.price ?? 0).toFixed(2)}</div>
+                  <div className="flex items-center gap-2">
                     <Button variant="ghost" onClick={() => setForm(p)}>Editar</Button>
                     <Button variant="link" onClick={() => remove(p.id)}>Excluir</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          {items.length === 0 && (
+            <div className="text-sm text-muted-foreground">Nenhum item disponível no momento.</div>
+          )}
         </div>
       </CardContent>
     </Card>
