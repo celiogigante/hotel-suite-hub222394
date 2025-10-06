@@ -30,9 +30,9 @@ try {
 } catch (e) {}
 
 try {
-  window.addEventListener('unhandledrejection', (ev) => {
+  window.addEventListener('unhandledrejection', (ev: PromiseRejectionEvent) => {
     try {
-      const reason = ev && (ev.reason || (ev.detail && ev.detail.reason)) || '';
+      const reason = ev?.reason || '';
       const s = typeof reason === 'string' ? reason : (reason && reason.message) || '';
       if (typeof s === 'string' && s.includes('IFrame evaluation timeout')) {
         // eslint-disable-next-line no-console

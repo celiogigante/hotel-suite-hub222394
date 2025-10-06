@@ -832,6 +832,8 @@ export default {
   getRooms, getRoom, createRoom, updateRoom, deleteRoom,
   // products
   getProducts, getProduct, createProduct, updateProduct, deleteProduct,
+  // product categories
+  getProductCategories, createProductCategory, updateProductCategory, deleteProductCategory,
   // reservations
   getReservations, getReservation, createReservationFn, updateReservationFn, deleteReservationFn,
   // checkin

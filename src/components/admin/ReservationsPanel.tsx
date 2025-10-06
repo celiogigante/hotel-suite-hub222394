@@ -532,48 +532,40 @@ export default function ReservationsPanel({ hotelId }: { hotelId: string }) {
 
   const handleRemoveCharge = async (chargeId: string) => {
     if (!chargeId) return;
-    if (!confirm('Excluir consumo?')) return;
+    if (!checkedReservation?.id) { toast({ title: 'Erro', description: 'Nenhuma reserva selecionada', variant: 'destructive' }); return; }
+    
+    const proceed = confirm('Confirma a exclusão deste consumo?');
+    if (!proceed) return;
+    
     setLoading(true);
-    // optimistic UI update: remove locally immediately
     const removed = charges.find((c:any) => c.id === chargeId);
-    const removedTotal = removed ? Number((removed.total ?? (removed.unit_price * removed.quantity)) || 0) : 0;
+    
     try {
-      // immediately update UI
-      setCharges((prev) => prev.filter((c:any) => c.id !== chargeId));
-      if (checkedReservation) {
-        setReservations((prev) => prev.map((r) => r.id === checkedReservation.id ? { ...r, total_amount: Math.max(0, (Number(r.total_amount || 0) - removedTotal)) } : r));
-        setCheckedReservation((prev) => prev ? { ...prev, total_amount: Math.max(0, (Number(prev.total_amount || 0) - removedTotal)) } : prev);
-      }
-
       const res = await functionsApi.deleteCharge(chargeId);
       if (!res || res.ok === false) {
-        // rollback: reload from server
         toast({ title: 'Falha ao excluir consumo', description: String((res && (res.error || res.message)) || 'Erro'), variant: 'destructive' });
-        await load();
         return;
       }
 
-      toast({ title: 'Consumo excluído' });
-
-      // reload full data to ensure UI is consistent
-      try {
-        await load();
-      } catch {}
-
-      // refresh charges explicitly
+      toast({ title: 'Consumo excluído com sucesso' });
+      
+      // Recarregar dados completos para garantir consistência
+      await load();
+      
+      // Atualizar charges da reserva atual
       if (checkedReservation?.id) {
         try {
           const res2 = await functionsApi.getCharges(checkedReservation.id);
           setCharges(Array.isArray(res2?.data) ? res2.data : []);
-        } catch {
-          // ignore
+        } catch (e) {
+          console.error('Erro ao recarregar charges:', e);
         }
       }
-
     } catch (e:any) {
       toast({ title: 'Erro ao excluir consumo', description: String(e?.message || e), variant: 'destructive' });
-      await load();
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCreatePayment = async () => {
