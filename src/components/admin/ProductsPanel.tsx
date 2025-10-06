@@ -47,7 +47,6 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           setSystemImages(list);
           // derive filters
           try {
-            const { getFiltersWithCounts } = await import('@/lib/galleryIndex');
             const f = getFiltersWithCounts(idx).map(ff => ff.name);
             setGalleryFilters(f);
           } catch (e) {
