@@ -63,7 +63,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
             <MapPin className="w-5 h-5 mr-2" />
             <span>Localização Premium</span>
           </div>
-          <div className="hidden sm:block w-px h-6 bg-white/30"></div>
+          <div className="hidden sm:block w-px h-6 bg-primary/40"></div>
           <div className="flex items-center text-white/80">
             <Calendar className="w-5 h-5 mr-2" />
             <span>Disponível Todo Ano</span>
