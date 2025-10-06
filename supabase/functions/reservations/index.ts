@@ -94,9 +94,14 @@ serve(async (req) => {
       const rawStatus = typeof body.status === 'string' ? body.status.toLowerCase() : '';
       const status = allowed.has(rawStatus) ? rawStatus : 'pending';
 
+      // Ensure reservation_code exists (some DB schemas add CHECKs requiring it)
+      const genCode = () => `R-${new Date().toISOString().slice(0,10)}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
+      const reservationCode = body.reservation_code || body.reservationCode || genCode();
+
       const payload: any = {
         hotel_id: hotelId,
         customer_id: customerId,
+        reservation_code: reservationCode,
         check_in: checkIn,
         check_out: checkOut,
         guests: guests,
