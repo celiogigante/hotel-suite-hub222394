@@ -185,7 +185,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
 
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2">
-                  <Button onClick={() => setImageModalOpen(true)}>Selecionar imagem</Button>
+                  <Button onClick={() => { setModalSelectedImage(form.image_url ?? null); setImageModalOpen(true); }}>Selecionar imagem</Button>
                   <Button variant="outline" onClick={() => setForm(f => ({ ...f, image_url: undefined }))}>Remover</Button>
                 </div>
 
