@@ -10,7 +10,7 @@ export default function FAQSection() {
   ];
 
   return (
-    <section id="faq" className="py-16 sm:py-24">
+    <section id="faq" className="py-16 sm:py-24 text-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold">Perguntas Frequentes</h2>
