@@ -300,6 +300,7 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
                   <div className="text-sm">R$ {Number(p.price ?? 0).toFixed(2)}</div>
                   <div className="flex items-center gap-2">
                     <Button variant="ghost" onClick={() => setForm(p)}>Editar</Button>
+                    <Button variant="ghost" onClick={() => { setModalSelectedProductId(p.id); setModalSelectedImage(p.image_url || null); setImageModalOpen(true); }}>Imagem</Button>
                     <Button variant="link" onClick={() => remove(p.id)}>Excluir</Button>
                   </div>
                 </div>
