@@ -40,7 +40,13 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
       try {
         const idx = await loadGalleryIndex();
         const urls = Object.values(idx.items || {}).map(i => i.url).filter(Boolean) as string[];
-        const list = Array.from(new Set([...(heroUrl ? [heroUrl] : []), ...urls]));
+        const combined = [ ...(heroUrl ? [heroUrl] : []), ...urls ];
+        const normalizeKey = (u: string) => {
+          try { const o = new URL(u); return (o.origin + o.pathname).replace(/\/+$/,''); } catch { return u.split('?')[0].replace(/\/+$/,''); }
+        };
+        const uniqMap = new Map<string, string>();
+        combined.forEach(u => { const k = normalizeKey(u); if (!uniqMap.has(k) && u) uniqMap.set(k, u); });
+        const list = Array.from(uniqMap.values());
         if (active) {
           setGalleryIdx(idx);
           setSystemImages(list);
