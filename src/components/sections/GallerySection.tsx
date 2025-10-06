@@ -46,14 +46,14 @@ export const GallerySection = () => {
       }
       if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
-        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`, { mode: 'no-cors' as RequestMode, cache: 'no-store' });
         if (!res || !res.ok) {
           // tentar fallback /functions/v1
           if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
             const [left, right] = listEndpoint.split('.functions.supabase.co/');
             const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
             try {
-              const r2 = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
+              const r2 = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`, { mode: 'no-cors' as RequestMode, cache: 'no-store' });
               if (r2 && r2.ok) {
                 const j2 = await r2.json();
                 return Array.isArray(j2?.items) ? j2.items : [];
