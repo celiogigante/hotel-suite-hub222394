@@ -46,7 +46,7 @@ export const GallerySection = () => {
       }
       if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
       try {
-        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`, { mode: 'no-cors' as RequestMode, cache: 'no-store' });
+        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`, { cache: 'no-store' });
         if (!res || !res.ok) {
           // tentar fallback /functions/v1
           if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
