@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
+import { useAuth } from '@/hooks/useAuth';
 import { Footer } from '@/components/layout/Footer';
 import RoomShop from '@/components/client/RoomShop';
 import { useHotel } from '@/hooks/useHotel';
