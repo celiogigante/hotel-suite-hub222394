@@ -144,8 +144,24 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
             <Input value={form.category || ''} onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))} />
           </div>
           <div>
-            <Label>Imagem (URL)</Label>
-            <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
+            <Label>Imagem</Label>
+            <div className="flex flex-col gap-2">
+              <select className="border rounded px-2 py-1 w-full" value={imageSource} onChange={(e) => setImageSource(e.target.value as any)}>
+                <option value="system">Escolher imagem do sistema</option>
+                <option value="custom">Usar URL personalizada</option>
+              </select>
+
+              {imageSource === 'system' ? (
+                <select className="border rounded px-2 py-1 w-full" value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))}>
+                  <option value="">- Selecionar -</option>
+                  {systemImages.map((u) => (
+                    <option key={u} value={u}>{u.split('/').slice(-1)[0]}</option>
+                  ))}
+                </select>
+              ) : (
+                <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
+              )}
+            </div>
           </div>
         </div>
 
