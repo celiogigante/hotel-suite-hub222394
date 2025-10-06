@@ -318,6 +318,10 @@ const Account = () => {
             <Button onClick={() => supabase.auth.signOut()}>Sair</Button>
           </CardContent>
         </Card>
+
+        {hotelId && (
+          <RoomShop hotelId={hotelId} />
+        )}
       </div>
 
       <Dialog open={reviewDialogOpen} onOpenChange={handleReviewDialogOpenChange}>
