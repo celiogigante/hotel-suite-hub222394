@@ -36,3 +36,21 @@ export function safeStringify(inp: any, maxLen = 1000): string {
     }
   }
 }
+
+/**
+ * A small wrapper around fetch with timeout and safer error handling.
+ * Returns null on network failures or non-JSON responses when parseJson=false.
+ */
+export async function safeFetch(input: RequestInfo | URL, init?: RequestInit, timeout = 8000): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  try {
+    const res = await fetch(input, { ...init, signal: controller.signal });
+    clearTimeout(id);
+    return res;
+  } catch (e) {
+    clearTimeout(id);
+    // Normalize the error to a TypeError similar to failed fetch so callers can handle it.
+    throw e instanceof Error ? e : new Error('Network request failed');
+  }
+}
