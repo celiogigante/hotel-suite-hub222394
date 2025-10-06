@@ -203,6 +203,57 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           <Button variant="outline" onClick={() => setForm({ hotel_id: hotelId, currency: 'BRL', category: 'general' })}>Limpar</Button>
         </div>
 
+        <div className="mb-3 flex items-center gap-3">
+          <div>
+            <Label>Filtrar imagens</Label>
+            <select className="border rounded px-2 py-1" value={selectedFilter} onChange={(e) => setSelectedFilter(e.target.value)}>
+              <option value="__all">Todas</option>
+              <option value="__hidden">Ocultas (não na galeria)</option>
+              {galleryFilters.map(f => (<option key={f} value={f}>{f}</option>))}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={includeHidden} onChange={(e) => setIncludeHidden(e.target.checked)} />
+              Incluir imagens ocultas
+            </label>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 mb-6">
+          {(() => {
+            const { findMetaByUrl } = require('@/lib/galleryIndex');
+            return systemImages
+              .filter(u => {
+                const meta = galleryIdx ? findMetaByUrl(galleryIdx, u) : null;
+                if (selectedFilter === '__all') {
+                  if (!meta) return includeHidden || true; // include hero/unguarded images
+                  return includeHidden ? true : (meta.in_gallery !== false);
+                }
+                if (selectedFilter === '__hidden') {
+                  return !!(meta && meta.in_gallery === false);
+                }
+                // specific filter
+                return !!(meta && Array.isArray(meta.filters) && meta.filters.includes(selectedFilter));
+              })
+              .map((u) => {
+                const filename = u.split('/').slice(-1)[0];
+                const selected = (form.image_url || '') === u;
+                return (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, image_url: u }))}
+                    className={`border rounded overflow-hidden bg-white p-0 ${selected ? 'ring-2 ring-primary' : ''}`}
+                    title={filename}
+                  >
+                    <img src={u} alt={filename} className="w-full h-20 object-cover" />
+                  </button>
+                );
+              });
+          })()}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map(p => (
             <div key={p.id} className="border rounded overflow-hidden bg-card flex flex-col">
