@@ -37,28 +37,28 @@ export const Navbar = () => {
   }, []);
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-primary/15 backdrop-blur-lg shadow-elegant transition-elegant border-b border-primary/20">
+    <nav className="fixed top-0 w-full z-50 bg-black/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="relative flex items-center space-x-2">
-            <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-white/95 shadow-md"></div>
+            <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
             <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]" />
             <span className="sr-only">Hotel Modelo</span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <Link to="/" className="text-white hover:text-primary transition-elegant">Início</Link>
-            <Link to="/funcionalidades" className="text-white hover:text-primary transition-elegant">Funcionalidades</Link>
-            <Link to="/precos" className="text-white hover:text-primary transition-elegant">Preços</Link>
-            <Link to="/quartos" className="text-white hover:text-primary transition-elegant">Quartos</Link>
-            <Link to="/galeria" className="text-white hover:text-primary transition-elegant">Galeria</Link>
-            <Link to="/faq" className="text-white hover:text-primary transition-elegant">FAQ</Link>
-            <Link to="/sobre" className="text-white hover:text-primary transition-elegant">Sobre</Link>
-            <Link to="/contato" className="text-white hover:text-primary transition-elegant">Contato</Link>
+          <div className="hidden md:flex items-center space-x-8 text-white">
+            <Link to="/" className="text-white hover:text-white transition-elegant">Início</Link>
+            <Link to="/funcionalidades" className="text-white hover:text-white transition-elegant">Funcionalidades</Link>
+            <Link to="/precos" className="text-white hover:text-white transition-elegant">Preços</Link>
+            <Link to="/quartos" className="text-white hover:text-white transition-elegant">Quartos</Link>
+            <Link to="/galeria" className="text-white hover:text-white transition-elegant">Galeria</Link>
+            <Link to="/faq" className="text-white hover:text-white transition-elegant">FAQ</Link>
+            <Link to="/sobre" className="text-white hover:text-white transition-elegant">Sobre</Link>
+            <Link to="/contato" className="text-white hover:text-white transition-elegant">Contato</Link>
             {isAdmin && (
-              <Link to="/admin" className="text-white hover:text-primary transition-elegant">Admin</Link>
+              <Link to="/admin" className="text-white hover:text-white transition-elegant">Admin</Link>
             )}
           </div>
 
@@ -120,15 +120,15 @@ export const Navbar = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 bg-primary/10 border-t border-primary/20 backdrop-blur">
-              <Link to="/" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
-              <Link to="/funcionalidades" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
-              <Link to="/precos" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
-              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
-              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
-              <Link to="/faq" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
-              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Sobre</Link>
-              <Link to="/contato" className="block px-3 py-2 text-white hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Contato</Link>
+            <div className="px-2 pt-2 pb-3 space-y-1 bg-black/70 border-t border-white/10 backdrop-blur">
+              <Link to="/" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
+              <Link to="/funcionalidades" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
+              <Link to="/precos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
+              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
+              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
+              <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
+              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Sobre</Link>
+              <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Contato</Link>
               <div className="pt-4 space-y-2">
                 {!isAuthenticated ? (
                   <>
