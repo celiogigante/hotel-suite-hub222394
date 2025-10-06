@@ -93,12 +93,29 @@ export const GallerySection = () => {
       setLoading(true);
       const idx = await loadGalleryIndex();
       setGIndex(idx);
-      const ik = await listFromImageKit();
-      if (ik && ik.length) {
-        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
-        setLoading(false);
-        return;
+
+      // Only attempt ImageKit listing if explicitly configured via VITE_IMAGEKIT_LIST_ENDPOINT
+      // or admin_settings.imagekitAuthEndpoint — otherwise prefer Supabase to avoid CORS/network errors.
+      let hasImageKitConfig = false;
+      try {
+        hasImageKitConfig = !!((import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT);
+        if (!hasImageKitConfig) {
+          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+          hasImageKitConfig = !!settings?.imagekitAuthEndpoint;
+        }
+      } catch {
+        hasImageKitConfig = false;
       }
+
+      if (hasImageKitConfig) {
+        const ik = await listFromImageKit();
+        if (ik && ik.length) {
+          setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
+          setLoading(false);
+          return;
+        }
+      }
+
       const sb = await listFromSupabase();
       setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
       setLoading(false);
