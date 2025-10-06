@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { defaultIntegrations } from '@/config/integrations';
 import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
 import { LightboxCarousel } from '@/components/ui/lightbox';
+import Reveal from '@/components/ui/Reveal';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
