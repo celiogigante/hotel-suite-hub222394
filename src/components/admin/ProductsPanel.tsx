@@ -36,6 +36,9 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const [selectedFilter, setSelectedFilter] = useState<string>('__all');
   const [includeHidden, setIncludeHidden] = useState<boolean>(true);
 
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [modalSelectedImage, setModalSelectedImage] = useState<string | null>(null);
+
   useEffect(() => { // load gallery index images and filters
     let active = true;
     (async () => {
