@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Star, Eye, EyeOff } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -247,6 +246,40 @@ const Account = () => {
     }
   };
 
+  // Shop visibility based on active reservation (check-in)
+  const [hasActiveReservation, setHasActiveReservation] = useState<boolean>(false);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        if (!hotelId || !email) { if (active) setHasActiveReservation(false); return; }
+        const { data: cust } = await (supabase as any)
+          .from('customers')
+          .select('id')
+          .eq('hotel_id', hotelId)
+          .eq('email', email)
+          .maybeSingle();
+        const cId = cust?.id || null;
+        if (!cId) { if (active) setHasActiveReservation(false); return; }
+        const { data: res } = await (supabase as any)
+          .from('reservations')
+          .select('id')
+          .eq('hotel_id', hotelId)
+          .eq('customer_id', cId)
+          .in('status', ['confirmed','paid'])
+          .lte('check_in', todayStr)
+          .gte('check_out', todayStr)
+          .limit(1);
+        const r = Array.isArray(res) && res.length > 0;
+        if (active) setHasActiveReservation(r);
+      } catch {
+        if (active) setHasActiveReservation(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [hotelId, email, todayStr]);
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-3xl mx-auto space-y-6">
@@ -377,7 +410,7 @@ const Account = () => {
           </CardContent>
         </Card>
 
-        {hotelId && (
+        {hotelId && hasActiveReservation && (
           <RoomShop hotelId={hotelId} />
         )}
       </div>
