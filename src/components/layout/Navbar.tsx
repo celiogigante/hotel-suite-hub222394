@@ -66,7 +66,7 @@ export const Navbar = () => {
             {!isAuthenticated ? (
               <>
                 <Link to="/login">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10">
                     <User className="w-4 h-4 mr-2" />
                     Entrar
                   </Button>
@@ -132,7 +132,7 @@ export const Navbar = () => {
                 {!isAuthenticated ? (
                   <>
                     <Link to="/login" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white hover:bg-white/10">
                         <User className="w-4 h-4 mr-2" />
                         Entrar
                       </Button>
