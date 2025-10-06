@@ -43,7 +43,7 @@ export const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="relative flex items-center space-x-2">
             <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
-            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]" />
+            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.95)]" />
             <span className="sr-only">Hotel Modelo</span>
           </Link>
 
