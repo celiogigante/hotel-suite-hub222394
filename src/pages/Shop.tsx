@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import RoomShop from '@/components/client/RoomShop';
@@ -28,6 +27,7 @@ export default function Shop() {
         if (active && s?.data?.logo_url) setLogoUrl(String(s.data.logo_url));
       } catch {}
     })();
+    return () => { active = false; };
   }, [hotelId]);
 
   const handleContinue = () => {
@@ -73,7 +73,7 @@ export default function Shop() {
 
         {ready && hotelId && (
           <div className="max-w-5xl mx-auto mt-8">
-            <RoomShop hotelId={hotelId} emailHint={email} />
+            <RoomShop hotelId={hotelId} emailHint={email} allowBrowseWithoutCheckin />
           </div>
         )}
       </main>
