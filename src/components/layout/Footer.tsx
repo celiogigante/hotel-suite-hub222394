@@ -1,6 +1,6 @@
 import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import logo from '@/assets/logo.svg';
+const logo = "https://ik.imagekit.io/57fvst8pg/gallery/logo%20hotel%20modelo?updatedAt=1759791788529";
 
 export const Footer = () => {
   return (
