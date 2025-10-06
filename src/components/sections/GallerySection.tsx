@@ -54,7 +54,7 @@ export const GallerySection = () => {
             const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
             try {
               const r2 = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`);
-              if (r2.ok) {
+              if (r2 && r2.ok) {
                 const j2 = await r2.json();
                 return Array.isArray(j2?.items) ? j2.items : [];
               }
