@@ -412,8 +412,8 @@ const Account = () => {
           </CardContent>
         </Card>
 
-        {hotelId && hasActiveReservation && (
-          <RoomShop hotelId={hotelId} />
+        {hotelId && (hasActiveReservation || isAdmin) && (
+          <RoomShop hotelId={hotelId} allowBrowseWithoutCheckin={isAdmin} />
         )}
       </div>
 
