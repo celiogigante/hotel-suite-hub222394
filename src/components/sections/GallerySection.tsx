@@ -105,7 +105,7 @@ export const GallerySection = () => {
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
             Nossa <span className="text-primary">Galeria</span>
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-white max-w-2xl mx-auto">
             Explore momentos registrados no hotel. Veja mais fotos na página completa da galeria.
           </p>
         </div>
