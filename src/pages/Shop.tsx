@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
+import { useAuth } from '@/hooks/useAuth';
 import { Footer } from '@/components/layout/Footer';
 import RoomShop from '@/components/client/RoomShop';
 import { useHotel } from '@/hooks/useHotel';
@@ -28,6 +29,7 @@ export default function Shop() {
         if (active && s?.data?.logo_url) setLogoUrl(String(s.data.logo_url));
       } catch {}
     })();
+    return () => { active = false; };
   }, [hotelId]);
 
   const handleContinue = () => {
@@ -37,12 +39,20 @@ export default function Shop() {
     setReady(true);
   };
 
+  const { user, isAdmin } = useAuth();
+
   useEffect(() => {
     try {
       const prev = localStorage.getItem('shop_email');
-      if (prev) { setEmail(prev); setReady(true); }
+      if (prev) { setEmail(prev); setReady(true); return; }
     } catch {}
-  }, []);
+
+    if (isAdmin && user?.email) {
+      // Admins open the shop directly and can browse without check-in
+      setEmail(user.email);
+      setReady(true);
+    }
+  }, [isAdmin, user]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -73,7 +83,7 @@ export default function Shop() {
 
         {ready && hotelId && (
           <div className="max-w-5xl mx-auto mt-8">
-            <RoomShop hotelId={hotelId} emailHint={email} />
+            <RoomShop hotelId={hotelId} emailHint={email} allowBrowseWithoutCheckin />
           </div>
         )}
       </main>

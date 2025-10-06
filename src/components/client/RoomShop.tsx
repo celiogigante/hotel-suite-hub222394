@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import functionsApi from '@/lib/functionsApi';
 
-export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emailHint?: string }) {
+export default function RoomShop({ hotelId, emailHint, allowBrowseWithoutCheckin = false }: { hotelId: string; emailHint?: string; allowBrowseWithoutCheckin?: boolean }) {
   const { toast } = useToast();
   const [userEmail, setUserEmail] = useState<string>('');
   const [customerId, setCustomerId] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emai
   const [charges, setCharges] = useState<any[]>([]);
 
   const todayStr = useMemo(() => new Date().toISOString().slice(0,10), []);
-  const hasAccess = !!activeReservation;
+  const hasActiveReservation = !!activeReservation;
 
   useEffect(() => {
     const apply = (val: string) => setUserEmail(val);
@@ -128,18 +128,27 @@ export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emai
 
   const totalCharges = useMemo(() => (charges || []).reduce((acc, c:any) => acc + Number(c.total || (c.unit_price * c.quantity) || 0), 0), [charges]);
 
+  const canBrowse = hasActiveReservation || allowBrowseWithoutCheckin;
+  const canOrder = hasActiveReservation;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Lojinha do Quarto</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {!hasAccess ? (
+        {!canBrowse ? (
           <div className="text-sm text-muted-foreground">
             A lojinha fica disponível após o check-in. Assim que sua estadia começar, você poderá pedir itens aqui e eles serão cobrados no seu quarto.
           </div>
         ) : (
           <>
+            {!canOrder && (
+              <div className="text-sm text-muted-foreground">
+                Você pode explorar os itens disponíveis. Assim que o check-in for realizado, os pedidos serão liberados pelo QR code do quarto.
+              </div>
+            )}
+
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <Label>Categoria</Label>
@@ -152,10 +161,12 @@ export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emai
                 </Select>
               </div>
               <Button variant="outline" onClick={() => loadProducts(category)} disabled={loading}>Atualizar</Button>
-              <div className="ml-auto flex items-center gap-2 text-sm">
-                <Badge variant="secondary">Consumos nesta estadia: R$ {totalCharges.toFixed(2)}</Badge>
-                <Badge variant="outline">Saída: {activeReservation?.check_out}</Badge>
-              </div>
+              {canOrder && (
+                <div className="ml-auto flex items-center gap-2 text-sm">
+                  <Badge variant="secondary">Consumos nesta estadia: R$ {totalCharges.toFixed(2)}</Badge>
+                  <Badge variant="outline">Saída: {activeReservation?.check_out}</Badge>
+                </div>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -172,7 +183,7 @@ export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emai
                         <Label>Qtd</Label>
                         <Input type="number" min={1} value={qtyById[p.id] || 1} onChange={(e) => setQtyById(prev => ({ ...prev, [p.id]: Math.max(1, parseInt(e.target.value || '1', 10) || 1) }))} />
                       </div>
-                      <Button className="ml-auto" onClick={() => addToCart(p)} disabled={loading}>Adicionar</Button>
+                      <Button className="ml-auto" onClick={() => addToCart(p)} disabled={!canOrder || loading}>{canOrder ? 'Adicionar' : 'Indisponível'}</Button>
                     </div>
                   </div>
                 </div>
@@ -182,20 +193,22 @@ export default function RoomShop({ hotelId, emailHint }: { hotelId: string; emai
               )}
             </div>
 
-            <div>
-              <div className="text-sm font-medium mb-2">Meus consumos</div>
-              <div className="space-y-1">
-                {(charges || []).map((c:any) => (
-                  <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
-                    <div>{c.description} × {c.quantity}</div>
-                    <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
-                  </div>
-                ))}
-                {(charges || []).length === 0 && (
-                  <div className="text-sm text-muted-foreground">Sem consumos ainda.</div>
-                )}
+            {canOrder && (
+              <div>
+                <div className="text-sm font-medium mb-2">Meus consumos</div>
+                <div className="space-y-1">
+                  {(charges || []).map((c:any) => (
+                    <div key={c.id} className="text-sm flex items-center justify-between border rounded px-2 py-1">
+                      <div>{c.description} × {c.quantity}</div>
+                      <div>R$ {Number(c.total || (c.unit_price * c.quantity)).toFixed(2)}</div>
+                    </div>
+                  ))}
+                  {(charges || []).length === 0 && (
+                    <div className="text-sm text-muted-foreground">Sem consumos ainda.</div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </CardContent>
