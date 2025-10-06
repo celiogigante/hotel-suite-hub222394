@@ -41,8 +41,9 @@ export const Navbar = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            <img src={logo} alt="Hotel Modelo" className="h-8 w-auto" />
+          <Link to="/" className="relative flex items-center space-x-2">
+            <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/35 backdrop-blur-sm"></div>
+            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]" />
             <span className="sr-only">Hotel Modelo</span>
           </Link>
 
