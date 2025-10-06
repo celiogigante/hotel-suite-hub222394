@@ -34,7 +34,7 @@ export default function Reveal({ className, as: Tag = 'div', children, threshold
       ref={ref as any}
       className={cn(
         'transform transition-all duration-700 ease-out will-change-[opacity,transform]',
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6',
+        show ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-[0.98]',
         className
       )}
     >
