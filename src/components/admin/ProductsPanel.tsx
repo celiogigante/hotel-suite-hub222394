@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import functionsApi from '@/lib/functionsApi';
 import { useHeroImage } from '@/hooks/useHeroImage';
-import { loadGalleryIndex } from '@/lib/galleryIndex';
+import { loadGalleryIndex, getFiltersWithCounts, findMetaByUrl } from '@/lib/galleryIndex';
 
 type Product = {
   id: string;
