@@ -99,7 +99,7 @@ export const GallerySection = () => {
   }, []);
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-background/70 backdrop-blur-sm">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
