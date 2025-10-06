@@ -29,16 +29,35 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const [systemImages, setSystemImages] = useState<string[]>([]);
   const [imageSource, setImageSource] = useState<'system' | 'custom'>('system');
 
-  useEffect(() => { // load gallery index images
+  const [galleryIdx, setGalleryIdx] = useState<any | null>(null);
+  const [galleryFilters, setGalleryFilters] = useState<string[]>([]);
+  const [selectedFilter, setSelectedFilter] = useState<string>('__all');
+  const [includeHidden, setIncludeHidden] = useState<boolean>(true);
+
+  useEffect(() => { // load gallery index images and filters
     let active = true;
     (async () => {
       try {
         const idx = await loadGalleryIndex();
         const urls = Object.values(idx.items || {}).map(i => i.url).filter(Boolean) as string[];
         const list = Array.from(new Set([...(heroUrl ? [heroUrl] : []), ...urls]));
-        if (active) setSystemImages(list);
+        if (active) {
+          setGalleryIdx(idx);
+          setSystemImages(list);
+          // derive filters
+          try {
+            const { getFiltersWithCounts } = await import('@/lib/galleryIndex');
+            const f = getFiltersWithCounts(idx).map(ff => ff.name);
+            setGalleryFilters(f);
+          } catch (e) {
+            setGalleryFilters([]);
+          }
+        }
       } catch (e) {
-        if (active) setSystemImages(heroUrl ? [heroUrl] : []);
+        if (active) {
+          setSystemImages(heroUrl ? [heroUrl] : []);
+          setGalleryFilters([]);
+        }
       }
     })();
     return () => { active = false; };
