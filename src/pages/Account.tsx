@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi, { type Review } from '@/lib/functionsApi';
+import RoomShop from '@/components/client/RoomShop';
 
 const Account = () => {
   const { toast } = useToast();
