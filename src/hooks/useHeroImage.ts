@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import functionsApi from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
-import { safeStringify } from '@/lib/utils';
+import { safeStringify, isSandboxedIframe, safeFetch } from '@/lib/utils';
+import { defaultIntegrations } from '@/config/integrations';
+import { supabase } from '@/integrations/supabase/client';
 
 // Removed invalid provider enum usage to avoid Supabase enum errors
 
@@ -151,19 +153,81 @@ export const useHeroImage = () => {
     if (!hotelId) return;
     let active = true;
 
+    const listFromImageKit = async (): Promise<string | null> => {
+      try {
+        if (isSandboxedIframe()) return null;
+        let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
+        if (!listEndpoint) {
+          try {
+            const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
+            if (settings?.imagekitAuthEndpoint) {
+              listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
+            }
+            if (settings?.imagekitListEndpoint) {
+              listEndpoint = settings.imagekitListEndpoint;
+            }
+          } catch {}
+        }
+        if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
+        const url = `${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=1`;
+        let res = await safeFetch(url, { cache: 'no-store' });
+        if (!res || !res.ok) {
+          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
+            const [left, right] = listEndpoint.split('.functions.supabase.co/');
+            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
+            res = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=1`, { cache: 'no-store' });
+          }
+        }
+        if (!res || !res.ok) return null;
+        const json = await res.json().catch(() => null);
+        const first = Array.isArray(json?.items) && json.items.length ? json.items[0] : null;
+        return first?.url || null;
+      } catch {
+        return null;
+      }
+    };
+
+    const listFromSupabase = async (): Promise<string | null> => {
+      try {
+        const { data, error } = await supabase.storage
+          .from('gallery')
+          .list('', { limit: 1, sortBy: { column: 'name', order: 'desc' } });
+        if (error) return null;
+        const file = (data || []).find((f: any) => f.name && !f.name.endsWith('/'));
+        if (!file) return null;
+        const { publicUrl } = supabase.storage.from('gallery').getPublicUrl(file.name).data;
+        return publicUrl || null;
+      } catch {
+        return null;
+      }
+    };
+
     const loadHero = async () => {
       setLoading(true);
       try {
         const row = await fetchHeroIntegration(hotelId);
-        if (!row) return;
-        const config = parseConfig(row.config);
-        const { hero, original } = extractHeroConfig(config);
-        const optimized = toWebp(hero);
+        let candidate: string | null = null;
+        let original: string | null = null;
+        if (row) {
+          const config = parseConfig(row.config);
+          const ext = extractHeroConfig(config);
+          candidate = ext.hero;
+          original = ext.original;
+        }
+        if (!candidate) {
+          const fromIk = await listFromImageKit();
+          if (fromIk) candidate = fromIk;
+        }
+        if (!candidate) {
+          const fromSb = await listFromSupabase();
+          if (fromSb) candidate = fromSb;
+        }
+        const optimized = toWebp(candidate);
         if (!active) return;
         if (optimized) setHeroUrl(optimized);
         if (original) setOriginalUrl(original);
         if (optimized || original) {
-          updateLocalHeroCache(optimized ?? hero ?? null, original ?? hero ?? null);
+          updateLocalHeroCache(optimized ?? candidate ?? null, original ?? candidate ?? null);
         }
       } catch (err) {
         console.error('useHeroImage: failed to load hero image', err instanceof Error ? err : safeStringify(err));
