@@ -39,12 +39,20 @@ export default function Shop() {
     setReady(true);
   };
 
+  const { user, isAdmin } = useAuth();
+
   useEffect(() => {
     try {
       const prev = localStorage.getItem('shop_email');
-      if (prev) { setEmail(prev); setReady(true); }
+      if (prev) { setEmail(prev); setReady(true); return; }
     } catch {}
-  }, []);
+
+    if (isAdmin && user?.email) {
+      // Admins open the shop directly and can browse without check-in
+      setEmail(user.email);
+      setReady(true);
+    }
+  }, [isAdmin, user]);
 
   return (
     <div className="min-h-screen bg-background">
