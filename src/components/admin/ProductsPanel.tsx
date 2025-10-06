@@ -171,37 +171,93 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
           </div>
           <div>
             <Label>Imagem</Label>
-            <div className="flex flex-col gap-2">
-              <select className="border rounded px-2 py-1 w-full" value={imageSource} onChange={(e) => setImageSource(e.target.value as any)}>
-                <option value="system">Escolher imagem do sistema</option>
-                <option value="custom">Usar URL personalizada</option>
-              </select>
+            <div className="flex items-center gap-3">
+              <div className="w-28 h-20 border rounded overflow-hidden bg-muted flex items-center justify-center">
+                {form.image_url ? (
+                  <img src={form.image_url} alt="preview" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-xs text-muted-foreground px-2 text-center">Sem imagem selecionada</div>
+                )}
+              </div>
 
-              {imageSource === 'system' ? (
-                <div className="grid grid-cols-4 gap-2">
-                  {systemImages.length === 0 && (
-                    <div className="text-sm text-muted-foreground">Nenhuma imagem do sistema disponível</div>
-                  )}
-                  {systemImages.map((u) => {
-                    const filename = u.split('/').slice(-1)[0];
-                    const selected = (form.image_url || '') === u;
-                    return (
-                      <button
-                        key={u}
-                        type="button"
-                        onClick={() => setForm(f => ({ ...f, image_url: u }))}
-                        className={`border rounded overflow-hidden bg-white p-0 ${selected ? 'ring-2 ring-primary' : ''}`}
-                        title={filename}
-                      >
-                        <img src={u} alt={filename} className="w-full h-20 object-cover" />
-                      </button>
-                    );
-                  })}
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <Button onClick={() => setImageModalOpen(true)}>Selecionar imagem</Button>
+                  <Button variant="outline" onClick={() => setForm(f => ({ ...f, image_url: undefined }))}>Remover</Button>
                 </div>
-              ) : (
-                <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
-              )}
+
+                <div className="flex items-center gap-2">
+                  <select className="border rounded px-2 py-1" value={imageSource} onChange={(e) => setImageSource(e.target.value as any)}>
+                    <option value="system">Sistema</option>
+                    <option value="custom">URL personalizada</option>
+                  </select>
+                  {imageSource === 'custom' && (
+                    <Input value={form.image_url || ''} onChange={(e) => setForm(f => ({ ...f, image_url: e.target.value }))} placeholder="https://.../image.jpg" />
+                  )}
+                </div>
+              </div>
             </div>
+
+            <Dialog open={imageModalOpen} onOpenChange={(open) => setImageModalOpen(open)}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Selecionar imagem do sistema</DialogTitle>
+                </DialogHeader>
+
+                <div className="mb-3 flex items-center gap-3">
+                  <div>
+                    <Label>Filtrar imagens</Label>
+                    <select className="border rounded px-2 py-1" value={selectedFilter} onChange={(e) => setSelectedFilter(e.target.value)}>
+                      <option value="__all">Todas</option>
+                      <option value="__hidden">Ocultas (não na galeria)</option>
+                      {galleryFilters.map(f => (<option key={f} value={f}>{f}</option>))}
+                    </select>
+                  </div>
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={includeHidden} onChange={(e) => setIncludeHidden(e.target.checked)} />
+                      Incluir imagens ocultas
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 max-h-[60vh] overflow-auto">
+                  {systemImages
+                    .filter(u => {
+                      const meta = galleryIdx ? findMetaByUrl(galleryIdx, u) : null;
+                      if (selectedFilter === '__all') {
+                        if (!meta) return !!includeHidden || true;
+                        return includeHidden ? true : (meta.in_gallery !== false);
+                      }
+                      if (selectedFilter === '__hidden') return !!(meta && meta.in_gallery === false);
+                      return !!(meta && Array.isArray(meta.filters) && meta.filters.includes(selectedFilter));
+                    })
+                    .map((u) => {
+                      const filename = u.split('/').slice(-1)[0];
+                      const selected = modalSelectedImage === u;
+                      return (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => setModalSelectedImage(u)}
+                          className={`border rounded overflow-hidden bg-white p-0 ${selected ? 'ring-2 ring-primary' : ''}`}
+                          title={filename}
+                        >
+                          <img src={u} alt={filename} className="w-full h-24 object-cover" />
+                        </button>
+                      );
+                    })}
+                </div>
+
+                <DialogFooter>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button variant="outline" onClick={() => { setModalSelectedImage(null); setImageModalOpen(false); }}>Cancelar</Button>
+                    <Button onClick={() => { setForm(f => ({ ...f, image_url: modalSelectedImage || undefined })); setImageModalOpen(false); }}>Selecionar</Button>
+                  </div>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
           </div>
         </div>
 
