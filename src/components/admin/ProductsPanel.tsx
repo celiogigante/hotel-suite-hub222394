@@ -13,6 +13,7 @@ type Product = {
   currency?: string;
   category?: string;
   active?: boolean;
+  image_url?: string | null;
 };
 
 export default function ProductsPanel({ hotelId }: { hotelId: string }) {
