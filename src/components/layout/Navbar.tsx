@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
-const logo = "https://ik.imagekit.io/57fvst8pg/gallery/hotelmodelo%20logo.png?updatedAt=1759790940570";
+const logo = "https://ik.imagekit.io/57fvst8pg/gallery/logo%20hotel%20modelo?updatedAt=1759791788529";
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -43,7 +43,7 @@ export const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="relative flex items-center space-x-2">
             <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
-            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.95)]" />
+            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto" />
             <span className="sr-only">Hotel Modelo</span>
           </Link>
 
