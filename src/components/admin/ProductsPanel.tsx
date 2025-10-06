@@ -25,6 +25,24 @@ export default function ProductsPanel({ hotelId }: { hotelId: string }) {
   const [categoryFilter, setCategoryFilter] = useState<string>('__all');
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [newCategory, setNewCategory] = useState('');
+  const { heroUrl } = useHeroImage();
+  const [systemImages, setSystemImages] = useState<string[]>([]);
+  const [imageSource, setImageSource] = useState<'system' | 'custom'>('system');
+
+  useEffect(() => { // load gallery index images
+    let active = true;
+    (async () => {
+      try {
+        const idx = await loadGalleryIndex();
+        const urls = Object.values(idx.items || {}).map(i => i.url).filter(Boolean) as string[];
+        const list = Array.from(new Set([...(heroUrl ? [heroUrl] : []), ...urls]));
+        if (active) setSystemImages(list);
+      } catch (e) {
+        if (active) setSystemImages(heroUrl ? [heroUrl] : []);
+      }
+    })();
+    return () => { active = false; };
+  }, [heroUrl]);
 
   const load = async () => {
     setLoading(true);
