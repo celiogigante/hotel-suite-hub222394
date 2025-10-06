@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Star } from 'lucide-react';
+import { Star, Eye, EyeOff } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi, { type Review } from '@/lib/functionsApi';
+import RoomShop from '@/components/client/RoomShop';
 
 const Account = () => {
   const { toast } = useToast();
@@ -19,11 +20,26 @@ const Account = () => {
 
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [userId, setUserId] = useState('');
 
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [loadingPwd, setLoadingPwd] = useState(false);
+
+  const passwordStrength = (pwd: string) => {
+    let score = 0;
+    if (pwd.length >= 8) score++;
+    if (/[A-Z]/.test(pwd)) score++;
+    if (/[a-z]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    return Math.min(score, 5);
+  };
 
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
@@ -140,14 +156,33 @@ const Account = () => {
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
+      toast({ title: 'Preencha todos os campos', variant: 'destructive' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: 'Confirmação não confere', description: 'A nova senha e a confirmação precisam ser iguais.', variant: 'destructive' });
+      return;
+    }
+    const strength = passwordStrength(newPassword);
+    if (strength < 3 || newPassword.length < 8) {
+      toast({ title: 'Senha fraca', description: 'Use no mínimo 8 caracteres com maiúsculas, minúsculas e números.', variant: 'destructive' });
+      return;
+    }
     setLoadingPwd(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) throw error;
+      if (!email) throw new Error('Usuário sem e-mail.');
+      const login = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (login.error) throw new Error('Senha atual incorreta.');
+      const upd = await supabase.auth.updateUser({ password: newPassword });
+      if (upd.error) throw upd.error;
+      await supabase.auth.signInWithPassword({ email, password: newPassword }).catch(() => {});
+      setCurrentPassword('');
       setNewPassword('');
-      toast({ title: 'Senha atualizada', description: 'Sua senha foi alterada.' });
+      setConfirmPassword('');
+      toast({ title: 'Senha atualizada', description: 'Sua senha foi alterada com sucesso.' });
     } catch (err: any) {
-      toast({ title: 'Erro', description: err.message, variant: 'destructive' });
+      toast({ title: 'Erro', description: err.message || String(err), variant: 'destructive' });
     } finally {
       setLoadingPwd(false);
     }
@@ -245,10 +280,34 @@ const Account = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <div>
-                  <Label>Nova senha</Label>
-                  <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <Label>Senha atual</Label>
+                    <div className="flex gap-2">
+                      <Input type={showCurrent ? 'text' : 'password'} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                      <Button type="button" variant="outline" onClick={() => setShowCurrent((v) => !v)}>{showCurrent ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}</Button>
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Nova senha</Label>
+                    <div className="flex gap-2">
+                      <Input type={showNew ? 'text' : 'password'} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                      <Button type="button" variant="outline" onClick={() => setShowNew((v) => !v)}>{showNew ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}</Button>
+                    </div>
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>Confirmar nova senha</Label>
+                    <div className="flex gap-2">
+                      <Input type={showConfirm ? 'text' : 'password'} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                      <Button type="button" variant="outline" onClick={() => setShowConfirm((v) => !v)}>{showConfirm ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}</Button>
+                    </div>
+                  </div>
                 </div>
+
+                <div className="text-xs text-muted-foreground">
+                  Requisitos: mínimo 8 caracteres, incluir maiúsculas, minúsculas e números.
+                </div>
+
                 <div className="flex gap-2">
                   <Button type="submit" disabled={loadingPwd}>
                     {loadingPwd ? 'Alterando…' : 'Alterar senha'}
@@ -317,6 +376,10 @@ const Account = () => {
             <Button onClick={() => supabase.auth.signOut()}>Sair</Button>
           </CardContent>
         </Card>
+
+        {hotelId && (
+          <RoomShop hotelId={hotelId} />
+        )}
       </div>
 
       <Dialog open={reviewDialogOpen} onOpenChange={handleReviewDialogOpenChange}>

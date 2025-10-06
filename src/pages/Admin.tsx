@@ -18,6 +18,7 @@ import ProductsPanel from '@/components/admin/ProductsPanel';
 import ReservationsPanel from '@/components/admin/ReservationsPanel';
 import PaymentsPanel from '@/components/admin/PaymentsPanel';
 import ReviewsPanel from '@/components/admin/ReviewsPanel';
+import QrCodesPanel from '@/components/admin/QrCodesPanel';
 import NotificationsManager from '@/components/admin/NotificationsManager';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
@@ -1336,6 +1337,7 @@ const clearRealtime = () => {
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
+            <TabsTrigger value="qr">QR Code</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
@@ -1755,6 +1757,10 @@ const clearRealtime = () => {
 
           <TabsContent value="reviews" className="mt-6">
             <ReviewsPanel hotelId={hotelId} />
+          </TabsContent>
+
+          <TabsContent value="qr" className="mt-6">
+            <QrCodesPanel />
           </TabsContent>
 
           <TabsContent value="integrations" className="mt-6">

@@ -48,37 +48,35 @@ export const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
-            <Link to="/" className="text-foreground hover:text-primary transition-elegant">
-              Início
-            </Link>
-            <Link to="/quartos" className="text-foreground hover:text-primary transition-elegant">
-              Quartos
-            </Link>
-            <Link to="/sobre" className="text-foreground hover:text-primary transition-elegant">
-              Sobre
-            </Link>
-            <Link to="/contato" className="text-foreground hover:text-primary transition-elegant">
-              Contato
-            </Link>
-            <Link to="/galeria" className="text-foreground hover:text-primary transition-elegant">
-              Galeria
-            </Link>
+            <Link to="/" className="text-foreground hover:text-primary transition-elegant">Início</Link>
+            <Link to="/funcionalidades" className="text-foreground hover:text-primary transition-elegant">Funcionalidades</Link>
+            <Link to="/precos" className="text-foreground hover:text-primary transition-elegant">Preços</Link>
+            <Link to="/quartos" className="text-foreground hover:text-primary transition-elegant">Quartos</Link>
+            <Link to="/galeria" className="text-foreground hover:text-primary transition-elegant">Galeria</Link>
+            <Link to="/faq" className="text-foreground hover:text-primary transition-elegant">FAQ</Link>
+            <Link to="/sobre" className="text-foreground hover:text-primary transition-elegant">Sobre</Link>
+            <Link to="/contato" className="text-foreground hover:text-primary transition-elegant">Contato</Link>
             {isAdmin && (
-              <Link to="/admin" className="text-foreground hover:text-primary transition-elegant">
-                Admin
-              </Link>
+              <Link to="/admin" className="text-foreground hover:text-primary transition-elegant">Admin</Link>
             )}
           </div>
 
           {/* Action Buttons */}
           <div className="hidden md:flex items-center space-x-4">
             {!isAuthenticated ? (
-              <Link to="/login">
-                <Button variant="ghost" size="sm">
-                  <User className="w-4 h-4 mr-2" />
-                  Entrar
-                </Button>
-              </Link>
+              <>
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    <User className="w-4 h-4 mr-2" />
+                    Entrar
+                  </Button>
+                </Link>
+                <Link to="/registro">
+                  <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale">
+                    Teste grátis
+                  </Button>
+                </Link>
+              </>
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/conta">
@@ -99,7 +97,7 @@ export const Navbar = () => {
             <Button
               size="sm"
               onClick={() => scrollToSection('reservation')}
-              className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+              className="bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
             >
               <Calendar className="w-4 h-4 mr-2" />
               Reservar
@@ -122,42 +120,29 @@ export const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 bg-card border-t border-border">
-              <Link
-                to="/"
-                className="block px-3 py-2 text-foreground hover:text-primary transition-elegant"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Início
-              </Link>
-              <Link
-                to="/quartos"
-                className="block px-3 py-2 text-foreground hover:text-primary transition-elegant"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Quartos
-              </Link>
-              <Link
-                to="/sobre"
-                className="block px-3 py-2 text-foreground hover:text-primary transition-elegant"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Sobre
-              </Link>
-              <Link
-                to="/contato"
-                className="block px-3 py-2 text-foreground hover:text-primary transition-elegant"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Contato
-              </Link>
+              <Link to="/" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
+              <Link to="/funcionalidades" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
+              <Link to="/precos" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
+              <Link to="/quartos" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
+              <Link to="/galeria" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
+              <Link to="/faq" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
+              <Link to="/sobre" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Sobre</Link>
+              <Link to="/contato" className="block px-3 py-2 text-foreground hover:text-primary transition-elegant" onClick={() => setIsMenuOpen(false)}>Contato</Link>
               <div className="pt-4 space-y-2">
                 {!isAuthenticated ? (
-                  <Link to="/login" onClick={() => setIsMenuOpen(false)}>
-                    <Button variant="ghost" size="sm" className="w-full justify-start">
-                      <User className="w-4 h-4 mr-2" />
-                      Entrar
-                    </Button>
-                  </Link>
+                  <>
+                    <Link to="/login" onClick={() => setIsMenuOpen(false)}>
+                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                        <User className="w-4 h-4 mr-2" />
+                        Entrar
+                      </Button>
+                    </Link>
+                    <Link to="/registro" onClick={() => setIsMenuOpen(false)}>
+                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground">
+                        Teste grátis
+                      </Button>
+                    </Link>
+                  </>
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
@@ -186,13 +171,13 @@ export const Navbar = () => {
                     </Button>
                   </div>
                 )}
-                <Button 
-                  size="sm" 
+                <Button
+                  size="sm"
                   onClick={() => {
                     scrollToSection('reservation');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                  className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
                 >
                   <Calendar className="w-4 h-4 mr-2" />
                   Reservar

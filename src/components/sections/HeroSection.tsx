@@ -82,6 +82,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
           <Button
             size="lg"
             variant="outline"
+            onClick={() => { window.location.href = '/quartos'; }}
             className="bg-transparent border-white/30 text-white hover:text-white hover:bg-white/10 transition-bounce"
           >
             Ver Quartos
