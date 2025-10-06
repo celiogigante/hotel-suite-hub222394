@@ -18,6 +18,7 @@ import RoomShop from '@/components/client/RoomShop';
 const Account = () => {
   const { toast } = useToast();
   const { hotelId } = useHotel();
+  const { isAdmin } = useAuth();
 
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
