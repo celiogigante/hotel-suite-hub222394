@@ -31,6 +31,19 @@ export const Navbar = () => {
     }
   };
 
+  const handleClientQuickLogin = async () => {
+    try {
+      const email = (import.meta as any).env?.VITE_CLIENT_DEMO_EMAIL as string | undefined;
+      const password = (import.meta as any).env?.VITE_CLIENT_DEMO_PASSWORD as string | undefined;
+      if (!email || !password) throw new Error('Credenciais de demonstração não configuradas.');
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      navigate('/conta', { replace: true });
+    } catch (e: any) {
+      toast({ title: 'Falha no login automático', description: e?.message || 'Tente entrar manualmente.', variant: 'destructive' });
+    }
+  };
+
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -114,6 +127,13 @@ export const Navbar = () => {
                 >
                   Ver painel admin
                 </Button>
+                <Button
+                  size="sm"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                  onClick={handleClientQuickLogin}
+                >
+                  Ver painel cliente
+                </Button>
               </>
             ) : (
               <div className="flex items-center gap-2">
@@ -184,6 +204,16 @@ export const Navbar = () => {
                       }}
                     >
                       Ver painel admin
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground"
+                      onClick={async () => {
+                        await handleClientQuickLogin();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Ver painel cliente
                     </Button>
                   </>
                 ) : (
