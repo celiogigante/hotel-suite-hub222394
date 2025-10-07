@@ -133,6 +133,13 @@ const Admin = () => {
   // Hero image settings (local)
   const [heroPreview, setHeroPreview] = useState<string>('');
   const [showHeroPicker, setShowHeroPicker] = useState(false);
+  // Logo settings
+  const [logoPreview, setLogoPreview] = useState<string>('');
+  const [showLogoPicker, setShowLogoPicker] = useState(false);
+
+  useEffect(() => {
+    setLogoPreview(branding.logo_url || '');
+  }, [branding.logo_url]);
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -925,6 +932,38 @@ const clearRealtime = () => {
     }
   };
 
+  const applyLogoFromUrl = async (url: string) => {
+    try {
+      if (hotelId) {
+        const payload: any = { hotel_id: hotelId, logo_url: url };
+        const { error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
+        if (error) throw error;
+      }
+      setBranding((prev) => ({ ...prev, logo_url: url }));
+      setLogoPreview(url);
+      toast({ title: 'Logo atualizada', description: 'Logo aplicada.' });
+      setShowLogoPicker(false);
+    } catch (err: any) {
+      toast({ title: 'Erro ao atualizar logo', description: err.message, variant: 'destructive' });
+    }
+  };
+
+  const handleLogoUploadInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fl = e.target.files;
+    if (!fl || fl.length === 0) return;
+    try {
+      await uploadToImageKit(fl);
+      const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
+      if (Array.isArray(recent) && recent[0]?.url) {
+        applyLogoFromUrl(recent[0].url);
+      }
+    } catch (err: any) {
+      toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const deleteImage = async (item: GalleryItem) => {
     try {
       if (item.provider === 'imagekit') {
@@ -1511,6 +1550,43 @@ const clearRealtime = () => {
                 </CardContent>
               </Card>
             </div>
+
+            <div className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Logo do Site</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-col md:flex-row items-start gap-4">
+                    <div className="w-full md:w-64 h-20 bg-muted rounded overflow-hidden flex items-center justify-center">
+                      {logoPreview ? (
+                        <img src={logoPreview} alt="Logo atual" className="h-full object-contain" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">Sem logo</div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Button variant="outline" onClick={() => setShowLogoPicker((v) => !v)}>
+                        {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
+                      </Button>
+                      <div>
+                        <Input type="file" accept="image/*" onChange={handleLogoUploadInput} />
+                      </div>
+                    </div>
+                  </div>
+                  {showLogoPicker && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {gallery.map((g) => (
+                        <button key={g.url} type="button" onClick={() => applyLogoFromUrl(g.url)} className="relative group border rounded overflow-hidden">
+                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="gallery" className="mt-6">
@@ -1678,7 +1754,7 @@ const clearRealtime = () => {
                   </DialogHeader>
                   <div className="space-y-3">
                     <div>
-                      <Label>Descrição</Label>
+                      <Label>Descriç��o</Label>
                       <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} placeholder="Texto descritivo da foto" />
                     </div>
                     <div className="flex items-center gap-2">

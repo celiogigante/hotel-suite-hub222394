@@ -1,8 +1,28 @@
+import { useEffect, useState } from 'react';
 import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-const logo = "https://ik.imagekit.io/57fvst8pg/gallery/logo%20hotel%20modelo?updatedAt=1759791788529";
+import { useHotel } from '@/hooks/useHotel';
+import functionsApi from '@/lib/functionsApi';
+const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Footer = () => {
+  const { hotelId } = useHotel();
+  const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!hotelId) { if (active) setLogoUrl(defaultLogo); return; }
+      try {
+        const res = await functionsApi.getHotelSettings(hotelId);
+        const u = (res as any)?.data?.logo_url;
+        if (active) setLogoUrl(typeof u === 'string' && u.trim() ? u.trim() : defaultLogo);
+      } catch {
+        if (active) setLogoUrl(defaultLogo);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, [hotelId]);
   return (
     <footer className="bg-secondary text-secondary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -10,7 +30,7 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <img src={logo} alt="Hotel Modelo" className="h-8 w-auto" />
+              <img src={logoUrl} alt="Hotel Modelo" className="h-8 w-auto" />
               <span className="sr-only">Hotel Modelo</span>
             </div>
             <p className="text-secondary-foreground/80 mb-6">
