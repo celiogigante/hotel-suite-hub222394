@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
@@ -17,6 +17,7 @@ export const Navbar = () => {
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const handleAdminQuickLogin = async () => {
     try {
@@ -95,14 +96,16 @@ export const Navbar = () => {
               <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
               <span className="sr-only">Hotel Modelo</span>
             </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-2 text-white hover:text-white hover:bg-white/10"
-              onClick={() => navigate('/')}
-            >
-              Voltar
-            </Button>
+            {location.pathname !== '/' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2 text-white hover:text-white hover:bg-white/10"
+                onClick={() => navigate('/')}
+              >
+                Voltar
+              </Button>
+            )}
           </div>
 
           {/* Desktop Navigation */}
