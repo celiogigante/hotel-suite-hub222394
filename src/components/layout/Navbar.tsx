@@ -33,10 +33,10 @@ export const Navbar = () => {
 
   const handleClientQuickLogin = async () => {
     try {
-      const email = (import.meta as any).env?.VITE_CLIENT_DEMO_EMAIL as string | undefined;
-      const password = (import.meta as any).env?.VITE_CLIENT_DEMO_PASSWORD as string | undefined;
-      if (!email || !password) throw new Error('Credenciais de demonstração não configuradas.');
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: 'celiommn3@gmail.com',
+        password: 'machado10',
+      });
       if (error) throw error;
       navigate('/conta', { replace: true });
     } catch (e: any) {
