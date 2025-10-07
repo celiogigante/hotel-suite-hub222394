@@ -4,13 +4,33 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
-const logo = "https://ik.imagekit.io/57fvst8pg/gallery/logo%20hotel%20modelo?updatedAt=1759791788529";
+import { useHotel } from '@/hooks/useHotel';
+import functionsApi from '@/lib/functionsApi';
+const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const { scrollToSection } = useScrollTo();
+  const { hotelId } = useHotel();
+  const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!hotelId) { if (active) setLogoUrl(defaultLogo); return; }
+      try {
+        const res = await functionsApi.getHotelSettings(hotelId);
+        const u = (res as any)?.data?.logo_url;
+        if (active) setLogoUrl(typeof u === 'string' && u.trim() ? u.trim() : defaultLogo);
+      } catch {
+        if (active) setLogoUrl(defaultLogo);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, [hotelId]);
 
   useEffect(() => {
     let mounted = true;
@@ -43,7 +63,7 @@ export const Navbar = () => {
           {/* Logo */}
           <Link to="/" className="relative flex items-center space-x-2">
             <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
-            <img src={logo} alt="Hotel Modelo" className="relative h-8 w-auto" />
+            <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
             <span className="sr-only">Hotel Modelo</span>
           </Link>
 
