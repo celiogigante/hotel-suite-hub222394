@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
+import { useToast } from '@/hooks/use-toast';
 import functionsApi from '@/lib/functionsApi';
 const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
@@ -15,6 +16,20 @@ export const Navbar = () => {
   const { scrollToSection } = useScrollTo();
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const handleAdminQuickLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: 'admin@hotelmodelo.com',
+        password: 'admin5',
+      });
+      if (error) throw error;
+      navigate('/admin', { replace: true });
+    } catch (e: any) {
+      toast({ title: 'Falha no login automático', description: e?.message || 'Tente entrar manualmente.', variant: 'destructive' });
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -95,27 +110,7 @@ export const Navbar = () => {
                 <Button
                   size="sm"
                   className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
-                  onClick={async () => {
-                    try {
-                      const { error } = await supabase.auth.signInWithPassword({
-                        email: 'admin@hotelmodelo.com',
-                        password: 'admin5',
-                      });
-                      if (error) throw error;
-                      window.location.href = '/admin';
-                    } catch (e) {
-                      console.error('Auto-login admin falhou', e);
-                      try {
-                        const { toast } = await import('@/hooks/use-toast');
-                        // dynamic import returns module; however use-toast exports hook, not toast function. We'll fallback to alert.
-                        // eslint-disable-next-line no-alert
-                        alert('Falha ao entrar automaticamente. Tente entrar manualmente.');
-                      } catch {
-                        // eslint-disable-next-line no-alert
-                        alert('Falha ao entrar automaticamente. Tente entrar manualmente.');
-                      }
-                    }
-                  }}
+                  onClick={handleAdminQuickLogin}
                 >
                   Ver painel admin
                 </Button>
@@ -180,11 +175,16 @@ export const Navbar = () => {
                         Entrar
                       </Button>
                     </Link>
-                    <Link to="/registro" onClick={() => setIsMenuOpen(false)}>
-                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground">
-                        Teste grátis
-                      </Button>
-                    </Link>
+                    <Button
+                      size="sm"
+                      className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground"
+                      onClick={async () => {
+                        await handleAdminQuickLogin();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Ver painel admin
+                    </Button>
                   </>
                 ) : (
                   <div className="flex flex-col gap-2">
