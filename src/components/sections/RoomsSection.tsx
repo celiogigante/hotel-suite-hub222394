@@ -77,30 +77,7 @@ const mapHomeCardRow = (row: HomeRoomCardRow): RoomCard => {
   };
 };
 
-const fallbackRooms: RoomCard[] = [
-  {
-    id: 1,
-    name: 'Suíte Presidencial',
-    price: 450,
-    image_url: roomLuxury,
-    description: 'Máximo em luxo e conforto com vista panorâmica',
-    size: '85m²',
-    guests: 4,
-    amenities: ['Wi-Fi Gratuito', 'Estacionamento', 'Room Service', 'Spa', 'Vista Oceano'],
-    features: ['Até 4 pessoas', 'Banheira de hidro', 'Wi-Fi Premium', 'Minibar incluído'],
-  },
-  {
-    id: 2,
-    name: 'Quarto Standard',
-    price: 180,
-    image_url: roomStandard,
-    description: 'Conforto e elegância para uma estadia perfeita',
-    size: '45m²',
-    guests: 2,
-    amenities: ['Wi-Fi Gratuito', 'Estacionamento', 'Room Service'],
-    features: ['Até 2 pessoas', 'Banheiro privativo', 'Wi-Fi gratuito', 'Estacionamento'],
-  },
-];
+const fallbackRooms: RoomCard[] = [];
 
 export const RoomsSection = () => {
   const { scrollToSection } = useScrollTo();
@@ -136,6 +113,7 @@ export const RoomsSection = () => {
 
   const rooms = useMemo(() => rows || fallbackRooms, [rows]);
 
+  if (!rooms.length) return null;
 
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
