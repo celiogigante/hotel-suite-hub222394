@@ -29,7 +29,6 @@ const queryClient = new QueryClient();
 import ErrorBoundary from '@/components/ErrorBoundary';
 import WhatsAppButton from '@/components/layout/WhatsAppButton';
 import BackToTopButton from '@/components/layout/BackToTopButton';
-import BackOrHomeButton from '@/components/layout/BackOrHomeButton';
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -40,7 +39,6 @@ const App = () => (
         <BrowserRouter>
           <WhatsAppButton />
           <BackToTopButton />
-          <BackOrHomeButton />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/sobre" element={<About />} />

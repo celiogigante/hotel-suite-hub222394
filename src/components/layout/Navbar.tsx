@@ -88,12 +88,22 @@ export const Navbar = () => {
     <nav className="fixed top-0 w-full z-50 bg-black/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="relative flex items-center space-x-2">
-            <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
-            <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
-            <span className="sr-only">Hotel Modelo</span>
-          </Link>
+          {/* Logo + Voltar */}
+          <div className="relative flex items-center space-x-2">
+            <Link to="/" className="relative flex items-center space-x-2">
+              <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
+              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
+              <span className="sr-only">Hotel Modelo</span>
+            </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-2 text-white hover:text-white hover:bg-white/10"
+              onClick={() => navigate('/')}
+            >
+              Voltar
+            </Button>
+          </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8 text-white">
