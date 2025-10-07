@@ -92,11 +92,33 @@ export const Navbar = () => {
                     Entrar
                   </Button>
                 </Link>
-                <Link to="/registro">
-                  <Button size="sm" className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale">
-                    Teste grátis
-                  </Button>
-                </Link>
+                <Button
+                  size="sm"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                  onClick={async () => {
+                    try {
+                      const { error } = await supabase.auth.signInWithPassword({
+                        email: 'admin@hotelmodelo.com',
+                        password: 'admin5',
+                      });
+                      if (error) throw error;
+                      window.location.href = '/admin';
+                    } catch (e) {
+                      console.error('Auto-login admin falhou', e);
+                      try {
+                        const { toast } = await import('@/hooks/use-toast');
+                        // dynamic import returns module; however use-toast exports hook, not toast function. We'll fallback to alert.
+                        // eslint-disable-next-line no-alert
+                        alert('Falha ao entrar automaticamente. Tente entrar manualmente.');
+                      } catch {
+                        // eslint-disable-next-line no-alert
+                        alert('Falha ao entrar automaticamente. Tente entrar manualmente.');
+                      }
+                    }
+                  }}
+                >
+                  Ver painel admin
+                </Button>
               </>
             ) : (
               <div className="flex items-center gap-2">
