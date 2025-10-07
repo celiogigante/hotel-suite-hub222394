@@ -40,6 +40,7 @@ const App = () => (
         <BrowserRouter>
           <WhatsAppButton />
           <BackToTopButton />
+          <BackOrHomeButton />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/sobre" element={<About />} />
