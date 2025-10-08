@@ -1393,16 +1393,19 @@ const clearRealtime = () => {
   const notifRangeFrom = notifs.length === 0 ? 0 : notifStartIndex + 1;
   const notifRangeTo = notifs.length === 0 ? 0 : Math.min(notifStartIndex + NOTIFICATIONS_PAGE_SIZE, notifs.length);
 
+  const tabTriggerClass = 'min-w-[6rem] text-xs sm:text-sm';
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>Sair</Button>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList>
+          <div className="overflow-x-auto pb-2">
+            <TabsList className="flex w-full min-w-max justify-start gap-1 rounded-lg bg-muted/70 p-1 sm:p-2">
             <TabsTrigger value="overview">Visão Geral</TabsTrigger>
             <TabsTrigger value="hotel">Hotel</TabsTrigger>
             <TabsTrigger value="gallery">Galeria</TabsTrigger>
@@ -1416,12 +1419,13 @@ const clearRealtime = () => {
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
             <TabsTrigger value="qr">QR Code</TabsTrigger>
-          </TabsList>
+            </TabsList>
+          </div>
 
           <TabsContent value="overview" className="mt-6">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
               <h2 className="text-2xl font-bold">Painel Administrativo</h2>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <NotificationPanel />
                 <Button
                   onClick={() => setShowReservationModal(true)}
