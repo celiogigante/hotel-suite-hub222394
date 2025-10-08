@@ -1857,10 +1857,10 @@ const clearRealtime = () => {
                   <CardTitle>Filtros da Galeria</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex gap-2">
-                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" />
-                    <Button onClick={addFilter} disabled={!newFilter.trim()}>Adicionar</Button>
-                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" className="w-full sm:w-auto" />
+                    <Button onClick={addFilter} disabled={!newFilter.trim()} className="w-full sm:w-auto">Adicionar</Button>
+                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex} className="w-full sm:w-auto">{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
                   </div>
                   {gIndex.filters.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Nenhum filtro cadastrado.</p>
@@ -1925,9 +1925,9 @@ const clearRealtime = () => {
                 <div className="space-y-6">
                   {integrations.map((row, idx) => (
                     <div key={row.provider} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h3 className="font-semibold capitalize">{row.provider.replace('_', ' ')}</h3>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Switch
                             checked={row.is_enabled}
                             onCheckedChange={(v) => {
@@ -1969,8 +1969,8 @@ const clearRealtime = () => {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
-                  <Button onClick={saveAllIntegrations} disabled={!hotelId || savingIntegrations}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button onClick={saveAllIntegrations} disabled={!hotelId || savingIntegrations} className="w-full sm:w-auto">
                     {savingIntegrations ? 'Salvando...' : 'Salvar todas'}
                   </Button>
                 </div>
@@ -2093,16 +2093,16 @@ const clearRealtime = () => {
                     <Input value={imagekitDeleteEndpoint} onChange={(e) => setImagekitDeleteEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-delete" />
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button onClick={saveSettings}>Salvar</Button>
-                  <Button variant="outline" onClick={clearSettings}>Limpar</Button>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button onClick={saveSettings} className="w-full sm:w-auto">Salvar</Button>
+                  <Button variant="outline" onClick={clearSettings} className="w-full sm:w-auto">Limpar</Button>
                 </div>
 
                 <div className="mt-4 border rounded p-4 bg-muted/50">
                   <h4 className="font-semibold mb-2">Habilitar RLS em public.home_room_cards</h4>
                   <p className="text-sm text-muted-foreground mb-3">Clique para aplicar políticas de Row Level Security na tabela <code>public.home_room_cards</code>. Requer que a Edge Function <code>enable-room-rls</code> esteja implantada no seu projeto Supabase.</p>
-                  <div className="flex items-center gap-2">
-                    <Button onClick={handleEnableRls} disabled={rlsApplying}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Button onClick={handleEnableRls} disabled={rlsApplying} className="w-full sm:w-auto">
                       {rlsApplying ? 'Aplicando RLS...' : 'Aplicar RLS'}
                     </Button>
                     <a className="text-sm text-muted-foreground" href="https://supabase.com/docs/guides/functions" target="_blank" rel="noreferrer">Como implantar funções</a>
