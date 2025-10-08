@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
 import { useToast } from '@/hooks/use-toast';
 import functionsApi from '@/lib/functionsApi';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Navbar = () => {
@@ -164,6 +165,7 @@ export const Navbar = () => {
                 </Button>
               </div>
             )}
+            <LanguageSwitcher />
             <Button
               size="sm"
               onClick={() => scrollToSection('reservation')}
@@ -258,6 +260,7 @@ export const Navbar = () => {
                     </Button>
                   </div>
                 )}
+                <LanguageSwitcher />
                 <Button
                   size="sm"
                   onClick={() => {
