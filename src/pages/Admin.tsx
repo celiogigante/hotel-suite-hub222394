@@ -1393,35 +1393,39 @@ const clearRealtime = () => {
   const notifRangeFrom = notifs.length === 0 ? 0 : notifStartIndex + 1;
   const notifRangeTo = notifs.length === 0 ? 0 : Math.min(notifStartIndex + NOTIFICATIONS_PAGE_SIZE, notifs.length);
 
+  const tabTriggerClass = 'min-w-[6rem] text-xs sm:text-sm';
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>Sair</Button>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList>
-            <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-            <TabsTrigger value="hotel">Hotel</TabsTrigger>
-            <TabsTrigger value="gallery">Galeria</TabsTrigger>
-            <TabsTrigger value="rooms">Quartos (Cards)</TabsTrigger>
-            <TabsTrigger value="rooms-list">Quartos (Lista)</TabsTrigger>
-            <TabsTrigger value="room-types">Tipos de Quarto</TabsTrigger>
-            <TabsTrigger value="products">Produtos</TabsTrigger>
-            <TabsTrigger value="reservations">Reservas</TabsTrigger>
-            <TabsTrigger value="payments">Caixa</TabsTrigger>
-            <TabsTrigger value="integrations" disabled className="hidden">Integrações</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
-            <TabsTrigger value="notifications">Notificações</TabsTrigger>
-            <TabsTrigger value="qr">QR Code</TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto pb-2">
+            <TabsList className="flex w-full min-w-max justify-start gap-1 rounded-lg bg-muted/70 p-1 sm:p-2">
+              <TabsTrigger value="overview" className={tabTriggerClass}>Visão Geral</TabsTrigger>
+              <TabsTrigger value="hotel" className={tabTriggerClass}>Hotel</TabsTrigger>
+              <TabsTrigger value="gallery" className={tabTriggerClass}>Galeria</TabsTrigger>
+              <TabsTrigger value="rooms" className={tabTriggerClass}>Quartos (Cards)</TabsTrigger>
+              <TabsTrigger value="rooms-list" className={tabTriggerClass}>Quartos (Lista)</TabsTrigger>
+              <TabsTrigger value="room-types" className={tabTriggerClass}>Tipos de Quarto</TabsTrigger>
+              <TabsTrigger value="products" className={tabTriggerClass}>Produtos</TabsTrigger>
+              <TabsTrigger value="reservations" className={tabTriggerClass}>Reservas</TabsTrigger>
+              <TabsTrigger value="payments" className={tabTriggerClass}>Caixa</TabsTrigger>
+              <TabsTrigger value="integrations" disabled className={`${tabTriggerClass} hidden`}>Integrações</TabsTrigger>
+              <TabsTrigger value="reviews" className={tabTriggerClass}>Avaliações</TabsTrigger>
+              <TabsTrigger value="notifications" className={tabTriggerClass}>Notificações</TabsTrigger>
+              <TabsTrigger value="qr" className={tabTriggerClass}>QR Code</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="overview" className="mt-6">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
               <h2 className="text-2xl font-bold">Painel Administrativo</h2>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <NotificationPanel />
                 <Button
                   onClick={() => setShowReservationModal(true)}
@@ -1453,12 +1457,12 @@ const clearRealtime = () => {
                   <div className="mt-4 space-y-2">
                     {loadingReservationsDash && <div className="text-sm text-muted-foreground">Carregando…</div>}
                     {!loadingReservationsDash && dayReservations.slice(0, 6).map((r: any) => (
-                      <div key={r.id} className="flex items-center justify-between rounded-md border p-2">
+                      <div key={r.id} className="flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm">
                           <div className="font-medium">{r.customer_name || r.customers?.full_name || r.customer?.name || 'Cliente'}</div>
                           <div className="text-xs text-muted-foreground">{String(r.check_in).slice(0,10)} → {String(r.check_out).slice(0,10)}</div>
                         </div>
-                        <Badge variant="outline" className="capitalize">{String(r.status || 'pending')}</Badge>
+                        <Badge variant="outline" className="capitalize self-start sm:self-auto">{String(r.status || 'pending')}</Badge>
                       </div>
                     ))}
                     {!loadingReservationsDash && dayReservations.length === 0 && (
@@ -1473,28 +1477,28 @@ const clearRealtime = () => {
                   <CardTitle>Notificações (últimas 24h)</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
                     <span className="text-sm text-muted-foreground">Total</span>
-                    <Badge variant="secondary">{notifs.length}</Badge>
+                    <Badge variant="secondary" className="w-fit sm:w-auto">{notifs.length}</Badge>
                   </div>
                   <div className="space-y-2">
                     {notifs.slice(0, 8).map((n) => (
-                      <div key={n.id} className="flex items-center justify-between rounded-md border p-2">
-                        <div className="flex items-center gap-2">
+                      <div key={n.id} className="flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className={`h-2 w-2 rounded-full ${n.status === 'sent' ? 'bg-green-500' : n.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`} />
                           <div className="text-sm">
                             <div className="font-medium">{n.provider} • {n.template}</div>
-                            {n.to_email ? <div className="text-xs text-muted-foreground truncate max-w-[180px]">{n.to_email}</div> : null}
+                            {n.to_email ? <div className="text-xs text-muted-foreground truncate max-w-[220px] sm:max-w-[180px]">{n.to_email}</div> : null}
                           </div>
                         </div>
-                        <div className="text-xs text-muted-foreground ml-2 whitespace-nowrap">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
+                        <div className="text-xs text-muted-foreground whitespace-normal sm:ml-2 sm:text-right sm:whitespace-nowrap">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
                       </div>
                     ))}
                     {notifs.length === 0 && <div className="text-sm text-muted-foreground">Sem notificações recentes.</div>}
                   </div>
-                  <div className="flex gap-2 mt-3">
-                    <Button variant="outline" size="sm" onClick={() => setActiveTab('notifications')}>Ver todas</Button>
-                    <Button variant="ghost" size="sm" onClick={clearRealtime}>Limpar recentes</Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center mt-3">
+                    <Button variant="outline" size="sm" onClick={() => setActiveTab('notifications')} className="w-full sm:w-auto">Ver todas</Button>
+                    <Button variant="ghost" size="sm" onClick={clearRealtime} className="w-full sm:w-auto">Limpar recentes</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -1853,10 +1857,10 @@ const clearRealtime = () => {
                   <CardTitle>Filtros da Galeria</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex gap-2">
-                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" />
-                    <Button onClick={addFilter} disabled={!newFilter.trim()}>Adicionar</Button>
-                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex}>{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input value={newFilter} onChange={(e) => setNewFilter(e.target.value)} placeholder="Adicionar filtro (ex.: quartos)" className="w-full sm:w-auto" />
+                    <Button onClick={addFilter} disabled={!newFilter.trim()} className="w-full sm:w-auto">Adicionar</Button>
+                    <Button variant="outline" onClick={saveIndex} disabled={savingIndex} className="w-full sm:w-auto">{savingIndex ? 'Salvando...' : 'Salvar alterações'}</Button>
                   </div>
                   {gIndex.filters.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Nenhum filtro cadastrado.</p>
@@ -1921,9 +1925,9 @@ const clearRealtime = () => {
                 <div className="space-y-6">
                   {integrations.map((row, idx) => (
                     <div key={row.provider} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h3 className="font-semibold capitalize">{row.provider.replace('_', ' ')}</h3>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Switch
                             checked={row.is_enabled}
                             onCheckedChange={(v) => {
@@ -1965,8 +1969,8 @@ const clearRealtime = () => {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
-                  <Button onClick={saveAllIntegrations} disabled={!hotelId || savingIntegrations}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button onClick={saveAllIntegrations} disabled={!hotelId || savingIntegrations} className="w-full sm:w-auto">
                     {savingIntegrations ? 'Salvando...' : 'Salvar todas'}
                   </Button>
                 </div>
@@ -1980,9 +1984,9 @@ const clearRealtime = () => {
           <TabsContent value="notifications" className="mt-6">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle>Notificações em tempo real</CardTitle>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                     <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
                   </div>
@@ -1997,13 +2001,13 @@ const clearRealtime = () => {
                   <>
                     <div className="space-y-2">
                       {paginatedNotifs.map((n) => (
-                        <div key={n.id} className="flex items-start justify-between gap-3 border rounded-md p-3">
-                          <div className="min-w-0">
+                        <div key={n.id} className="flex flex-col gap-3 border rounded-md p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0 space-y-1">
                             <div className="text-sm font-medium truncate">{n.provider} • {n.template}</div>
-                            <div className="text-xs text-muted-foreground truncate">{n.to_email || '—'}{n.reservation_id ? ` • reserva ${n.reservation_id}` : ''}</div>
+                            <div className="text-xs text-muted-foreground break-words leading-relaxed sm:truncate">{n.to_email || '—'}{n.reservation_id ? ` • reserva ${n.reservation_id}` : ''}</div>
                             <div className="text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleString()}</div>
                           </div>
-                          <Badge variant={n.status === 'failed' ? 'destructive' : n.status === 'sent' ? 'default' : 'secondary'} className="shrink-0 capitalize">
+                          <Badge variant={n.status === 'failed' ? 'destructive' : n.status === 'sent' ? 'default' : 'secondary'} className="shrink-0 self-start capitalize sm:self-auto">
                             {n.status}
                           </Badge>
                         </div>
@@ -2013,7 +2017,7 @@ const clearRealtime = () => {
                       <div className="text-sm text-muted-foreground">
                         Mostrando {notifRangeFrom}-{notifRangeTo} de {notifs.length} notificações
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button variant="outline" size="sm" onClick={() => setNotifPage(1)} disabled={currentNotifPage === 1}>
                           Primeira
                         </Button>
@@ -2089,16 +2093,16 @@ const clearRealtime = () => {
                     <Input value={imagekitDeleteEndpoint} onChange={(e) => setImagekitDeleteEndpoint(e.target.value)} placeholder="https://...functions.supabase.co/functions/v1/imagekit-delete" />
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button onClick={saveSettings}>Salvar</Button>
-                  <Button variant="outline" onClick={clearSettings}>Limpar</Button>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button onClick={saveSettings} className="w-full sm:w-auto">Salvar</Button>
+                  <Button variant="outline" onClick={clearSettings} className="w-full sm:w-auto">Limpar</Button>
                 </div>
 
                 <div className="mt-4 border rounded p-4 bg-muted/50">
                   <h4 className="font-semibold mb-2">Habilitar RLS em public.home_room_cards</h4>
                   <p className="text-sm text-muted-foreground mb-3">Clique para aplicar políticas de Row Level Security na tabela <code>public.home_room_cards</code>. Requer que a Edge Function <code>enable-room-rls</code> esteja implantada no seu projeto Supabase.</p>
-                  <div className="flex items-center gap-2">
-                    <Button onClick={handleEnableRls} disabled={rlsApplying}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Button onClick={handleEnableRls} disabled={rlsApplying} className="w-full sm:w-auto">
                       {rlsApplying ? 'Aplicando RLS...' : 'Aplicar RLS'}
                     </Button>
                     <a className="text-sm text-muted-foreground" href="https://supabase.com/docs/guides/functions" target="_blank" rel="noreferrer">Como implantar funções</a>
