@@ -141,7 +141,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
       const params = Object.fromEntries(u.searchParams.entries());
       const tableMap = new Set([
-        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
       ]);
       const resourceToTable: Record<string,string> = {
         'room-types': 'room_types',
@@ -149,6 +149,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'hotel-settings': 'hotel_settings',
         'integration-settings': 'integration_settings',
         'charges': 'room_charges',
+        'cash': 'cash_movements',
       };
       const table = resourceToTable[resource] || resource;
       if (table && tableMap.has(resource)) {
@@ -351,7 +352,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const params = Object.fromEntries(u.searchParams.entries());
 
       const tableMap = new Set([
-        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
       ]);
 
       const resourceToTable: Record<string,string> = {
@@ -360,6 +361,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'hotel-settings': 'hotel_settings',
         'integration-settings': 'integration_settings',
         'charges': 'room_charges',
+        'cash': 'cash_movements',
       };
 
       const table = resourceToTable[resource] || resource;
@@ -494,7 +496,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
         const params = Object.fromEntries(u.searchParams.entries());
         const tableMap = new Set([
-          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews'
+          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
         ]);
         const resourceToTable: Record<string,string> = {
           'room-types': 'room_types',
@@ -502,6 +504,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           'hotel-settings': 'hotel_settings',
           'integration-settings': 'integration_settings',
         'charges': 'room_charges',
+        'cash': 'cash_movements',
         };
         const table = resourceToTable[resource] || resource;
         if (table && tableMap.has(resource)) {
@@ -683,6 +686,23 @@ export const updateReservationFn = async (payload: any) => {
 };
 export const deleteReservationFn = async (id: string) => {
   return (await fetchJson(`/reservations?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
+// Cash (Caixa)
+export const getCashMovements = async (opts: { hotel_id: string; from?: string; to?: string; type?: 'in'|'out' } ) => {
+  const params = new URLSearchParams();
+  params.set('hotel_id', opts.hotel_id);
+  if (opts.from) params.set('from', opts.from);
+  if (opts.to) params.set('to', opts.to);
+  if (opts.type) params.set('type', opts.type);
+  const qs = `?${params.toString()}`;
+  return (await fetchJson(`/cash${qs}`, { method: 'GET' })) as any;
+};
+export const createCashMovement = async (payload: { hotel_id: string; type: 'in'|'out'; amount: number; description?: string | null; reservation_id?: string | null; payment_id?: string | null }) => {
+  return (await fetchJson('/cash', { method: 'POST', body: JSON.stringify(payload) })) as any;
+};
+export const deleteCashMovement = async (id: string) => {
+  return (await fetchJson(`/cash?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
 };
 
 // Checkin / Checkout
