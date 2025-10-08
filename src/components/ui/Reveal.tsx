@@ -8,7 +8,7 @@ export type RevealProps = PropsWithChildren<{
 }>;
 
 export default function Reveal({ className, as: Tag = 'div', children, threshold = 0.15 }: RevealProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
+  const ref = useRef<HTMLElement | null>(null);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -29,9 +29,11 @@ export default function Reveal({ className, as: Tag = 'div', children, threshold
     return () => io.disconnect();
   }, [threshold]);
 
+  const Component = Tag as any;
+  
   return (
-    <Tag
-      ref={ref as any}
+    <Component
+      ref={ref}
       className={cn(
         'transform transition-all duration-700 ease-out will-change-[opacity,transform]',
         show ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-[0.98]',
@@ -39,6 +41,6 @@ export default function Reveal({ className, as: Tag = 'div', children, threshold
       )}
     >
       {children}
-    </Tag>
+    </Component>
   );
 }

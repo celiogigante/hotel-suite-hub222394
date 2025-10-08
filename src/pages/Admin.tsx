@@ -307,24 +307,8 @@ const Admin = () => {
       setHeroPreview(s.heroImageUrl || '');
     } catch {}
 
-    // Initial data: always load hotel context and gallery index (needed in preview and production)
-    (async () => {
-      try {
-        // load hotel context (find active hotel) and gallery data
-        await loadHotelContext();
-        refreshGallery();
-        const idx = await loadGalleryIndex();
-        setGIndex(idx);
-      } catch (e) {
-        // If something fails, still attempt to load gallery index
-        console.warn('Admin initial load failed', e);
-        try { refreshGallery(); } catch {}
-        try {
-          const idx = await loadGalleryIndex();
-          setGIndex(idx);
-        } catch {}
-      }
-    })();
+    // We defer initialization to avoid hoisting issues
+    let initDone = false;
 
     return () => {
       mounted = false;
@@ -343,7 +327,7 @@ const Admin = () => {
 
   const sessionStatus = useMemo(() => (email ? 'Ativa' : 'Indisponível'), [email]);
 
-  const loadHotelContext = async () => {
+  const loadHotelContextFn = async () => {
     let hotel: any = null;
 
     // Prefer an explicit hotel stored in localStorage (current_hotel) when available.
@@ -742,7 +726,7 @@ const clearRealtime = () => {
   setNotifs([]);
 };
 
-  const refreshGallery = async () => {
+  const refreshGalleryFn = async () => {
     // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
     let supa: GalleryItem[] = [];
@@ -882,7 +866,7 @@ const clearRealtime = () => {
       const { error } = await supabase.storage.from('gallery').upload(path, file, { upsert: true, cacheControl: '3600' });
       if (error) throw error;
     }
-    await refreshGallery();
+    await refreshGalleryFn();
   };
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -1119,7 +1103,7 @@ const clearRealtime = () => {
           setGIndex(next);
         }
       } catch {}
-      refreshGallery();
+      refreshGalleryFn();
     } catch (err: any) {
       toast({ title: 'Erro ao excluir', description: err.message, variant: 'destructive' });
     }

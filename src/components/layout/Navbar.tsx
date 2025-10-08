@@ -8,6 +8,7 @@ import { useHotel } from '@/hooks/useHotel';
 import { useToast } from '@/hooks/use-toast';
 import functionsApi from '@/lib/functionsApi';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import { useI18n } from '@/i18n';
 const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Navbar = () => {
@@ -20,6 +21,7 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const { t } = useI18n();
   const handleAdminQuickLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -103,20 +105,20 @@ export const Navbar = () => {
                 className="ml-2 text-white hover:text-white hover:bg-white/10"
                 onClick={() => navigate('/')}
               >
-                Voltar
+                {t('navbar.back')}
               </Button>
             )}
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8 text-white">
-            <Link to="/quartos" className="text-white hover:text-white transition-elegant">Quartos</Link>
-            <Link to="/galeria" className="text-white hover:text-white transition-elegant">Galeria</Link>
-            <Link to="/faq" className="text-white hover:text-white transition-elegant">FAQ</Link>
-            <Link to="/sobre" className="text-white hover:text-white transition-elegant">Sobre</Link>
-            <Link to="/contato" className="text-white hover:text-white transition-elegant">Contato</Link>
+            <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
+            <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
+            <Link to="/faq" className="text-white hover:text-white transition-elegant">{t('navbar.faq')}</Link>
+            <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
+            <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
             {isAdmin && (
-              <Link to="/admin" className="text-white hover:text-white transition-elegant">Admin</Link>
+              <Link to="/admin" className="text-white hover:text-white transition-elegant">{t('navbar.admin')}</Link>
             )}
           </div>
 
@@ -127,7 +129,7 @@ export const Navbar = () => {
                 <Link to="/login">
                   <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10">
                     <User className="w-4 h-4 mr-2" />
-                    Entrar
+                    {t('navbar.login')}
                   </Button>
                 </Link>
                 <Button
@@ -135,14 +137,14 @@ export const Navbar = () => {
                   className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
                   onClick={handleAdminQuickLogin}
                 >
-                  Ver painel admin
+                  {t('navbar.viewAdmin')}
                 </Button>
                 <Button
                   size="sm"
                   className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
                   onClick={handleClientQuickLogin}
                 >
-                  Ver painel cliente
+                  {t('navbar.viewClient')}
                 </Button>
               </>
             ) : (
@@ -150,7 +152,7 @@ export const Navbar = () => {
                 <Link to="/conta">
                   <Button variant="ghost" size="sm">
                     <Settings className="w-4 h-4 mr-2" />
-                    Conta
+                    {t('navbar.account')}
                   </Button>
                 </Link>
                 <Button
@@ -158,7 +160,7 @@ export const Navbar = () => {
                   size="sm"
                   onClick={async () => { await supabase.auth.signOut(); }}
                 >
-                  Sair
+                  {t('navbar.logout')}
                 </Button>
               </div>
             )}
@@ -169,7 +171,7 @@ export const Navbar = () => {
               className="bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
             >
               <Calendar className="w-4 h-4 mr-2" />
-              Reservar
+              {t('navbar.reserve')}
             </Button>
           </div>
 
@@ -178,7 +180,7 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
-              aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-label={isMenuOpen ? t('navbar.ariaCloseMenu') : t('navbar.ariaOpenMenu')}
               className="text-white hover:bg-white/10 focus-visible:ring-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
@@ -191,18 +193,18 @@ export const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
-              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
-              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
-              <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
-              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Sobre</Link>
-              <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Contato</Link>
+              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
+              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
+              <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.faq')}</Link>
+              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
+              <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
               <div className="pt-4 space-y-2">
                 {!isAuthenticated ? (
                   <>
                     <Link to="/login" onClick={() => setIsMenuOpen(false)}>
                       <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white hover:bg-white/10">
                         <User className="w-4 h-4 mr-2" />
-                        Entrar
+                        {t('navbar.login')}
                       </Button>
                     </Link>
                     <Button
@@ -213,7 +215,7 @@ export const Navbar = () => {
                         setIsMenuOpen(false);
                       }}
                     >
-                      Ver painel admin
+                      {t('navbar.viewAdmin')}
                     </Button>
                     <Button
                       size="sm"
@@ -223,7 +225,7 @@ export const Navbar = () => {
                         setIsMenuOpen(false);
                       }}
                     >
-                      Ver painel cliente
+                      {t('navbar.viewClient')}
                     </Button>
                   </>
                 ) : (
@@ -231,13 +233,13 @@ export const Navbar = () => {
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
                       <Button variant="ghost" size="sm" className="w-full justify-start">
                         <Settings className="w-4 h-4 mr-2" />
-                        Conta
+                        {t('navbar.account')}
                       </Button>
                     </Link>
                     {isAdmin && (
                       <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
                         <Button variant="ghost" size="sm" className="w-full justify-start">
-                          Admin
+                          {t('navbar.admin')}
                         </Button>
                       </Link>
                     )}
@@ -250,7 +252,7 @@ export const Navbar = () => {
                         setIsMenuOpen(false);
                       }}
                     >
-                      Sair
+                      {t('navbar.logout')}
                     </Button>
                   </div>
                 )}
@@ -264,7 +266,7 @@ export const Navbar = () => {
                   className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
                 >
                   <Calendar className="w-4 h-4 mr-2" />
-                  Reservar
+                  {t('navbar.reserve')}
                 </Button>
               </div>
             </div>

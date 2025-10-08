@@ -70,15 +70,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     async function load() {
       try {
-        const { data, error } = await supabase
-          .from('translations')
+        const result = await supabase
+          .from('translations' as any)
           .select('key, value')
           .eq('locale', locale)
-          .limit(10000);
+          .limit(10000) as any;
+        
+        const data = result?.data;
+        const error = result?.error;
+        
         if (!error && data && mounted) {
           const map: Record<string, string> = {};
-          // data may come as array of { key, value }
-          for (const row of data as any[]) {
+          for (const row of data) {
             if (row && row.key) map[row.key] = row.value ?? '';
           }
           setRemoteMap(map);
