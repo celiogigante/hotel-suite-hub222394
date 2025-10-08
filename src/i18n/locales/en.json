@@ -1,0 +1,38 @@
+{
+  "navbar": {
+    "home": "Home",
+    "features": "Features",
+    "pricing": "Pricing",
+    "rooms": "Rooms",
+    "gallery": "Gallery",
+    "faq": "FAQ",
+    "about": "About",
+    "contact": "Contact",
+    "admin": "Admin",
+    "login": "Sign in",
+    "account": "Account",
+    "logout": "Sign out",
+    "reserve": "Book",
+    "back": "Back",
+    "viewAdmin": "Open admin panel",
+    "viewClient": "Open client panel",
+    "ariaOpenMenu": "Open menu",
+    "ariaCloseMenu": "Close menu",
+    "language": "Language"
+  },
+  "hero": {
+    "fiveStars": "5-Star Hotel",
+    "title1": "Unforgettable",
+    "title2": "Experience",
+    "subtitle": "Enjoy ultimate luxury and comfort. Elegant rooms, exceptional service, and a prime location for your perfect holiday.",
+    "premiumLocation": "Premium Location",
+    "allYear": "Open All Year",
+    "reserveNow": "Book Now",
+    "viewRooms": "View Rooms",
+    "scrollDown": "Scroll down"
+  },
+  "seo": {
+    "title": "Model Hotel - Unforgettable Experience",
+    "description": "5-star hotel with luxury rooms, prime location, and exceptional service. Book online and enjoy an unforgettable stay."
+  }
+}
