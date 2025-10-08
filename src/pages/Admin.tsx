@@ -29,6 +29,7 @@ import { isSandboxedIframe } from '@/lib/utils';
 import { NotificationPanel } from '@/components/admin/NotificationPanel';
 import { ReservationModal } from '@/components/modals/ReservationModal';
 import { Plus } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 type GalleryItem = { name: string; url: string; provider: 'supabase' | 'imagekit' };
 
@@ -1376,7 +1377,7 @@ const clearRealtime = () => {
             <TabsTrigger value="products">Produtos</TabsTrigger>
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
             <TabsTrigger value="payments">Caixa</TabsTrigger>
-            <TabsTrigger value="integrations">Integrações</TabsTrigger>
+            <TabsTrigger value="integrations" disabled className="hidden">Integrações</TabsTrigger>
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
             <TabsTrigger value="qr">QR Code</TabsTrigger>
@@ -1403,7 +1404,7 @@ const clearRealtime = () => {
               <StatCard title="Sessão" value={sessionStatus} description="Status da sessão" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Redefinir senha por e-mail</CardTitle>
@@ -1429,6 +1430,37 @@ const clearRealtime = () => {
                   <a className="text-primary hover:underline" href="https://app.supabase.com/" target="_blank" rel="noreferrer">Abrir Supabase Dashboard</a>
                   <a className="text-primary hover:underline" href="/galeria">Ver Galeria pública</a>
                   <a className="text-primary hover:underline" href="/admin/quartos">Editor: Nossos Quartos</a>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Notificações (últimas 24h)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm text-muted-foreground">Total</span>
+                    <Badge variant="secondary">{notifs.length}</Badge>
+                  </div>
+                  <div className="space-y-2">
+                    {notifs.slice(0, 8).map((n) => (
+                      <div key={n.id} className="flex items-center justify-between rounded-md border p-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`h-2 w-2 rounded-full ${n.status === 'sent' ? 'bg-green-500' : n.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`} />
+                          <div className="text-sm">
+                            <div className="font-medium">{n.provider} • {n.template}</div>
+                            {n.to_email ? <div className="text-xs text-muted-foreground truncate max-w-[180px]">{n.to_email}</div> : null}
+                          </div>
+                        </div>
+                        <div className="text-xs text-muted-foreground ml-2 whitespace-nowrap">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
+                      </div>
+                    ))}
+                    {notifs.length === 0 && <div className="text-sm text-muted-foreground">Sem notificações recentes.</div>}
+                  </div>
+                  <div className="flex gap-2 mt-3">
+                    <Button variant="outline" size="sm" onClick={() => setActiveTab('notifications')}>Ver todas</Button>
+                    <Button variant="ghost" size="sm" onClick={clearRealtime}>Limpar recentes</Button>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -1842,7 +1874,7 @@ const clearRealtime = () => {
             <QrCodesPanel />
           </TabsContent>
 
-          <TabsContent value="integrations" className="mt-6">
+          <TabsContent value="integrations" className="mt-6 hidden">
             <Card>
               <CardHeader>
                 <CardTitle>Integrações por hotel</CardTitle>
