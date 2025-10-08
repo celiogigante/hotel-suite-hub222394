@@ -1375,7 +1375,7 @@ const clearRealtime = () => {
             <TabsTrigger value="room-types">Tipos de Quarto</TabsTrigger>
             <TabsTrigger value="products">Produtos</TabsTrigger>
             <TabsTrigger value="reservations">Reservas</TabsTrigger>
-            <TabsTrigger value="payments">Pagamentos</TabsTrigger>
+            <TabsTrigger value="payments">Caixa</TabsTrigger>
             <TabsTrigger value="integrations">Integrações</TabsTrigger>
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="notifications">Notificações</TabsTrigger>
