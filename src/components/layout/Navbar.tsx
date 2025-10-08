@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
 import { useToast } from '@/hooks/use-toast';
 import functionsApi from '@/lib/functionsApi';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Navbar = () => {
@@ -92,7 +93,7 @@ export const Navbar = () => {
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
+              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 max-h-8 w-auto object-contain" />
               <span className="sr-only">Hotel Modelo</span>
             </Link>
             {location.pathname !== '/' && (
@@ -109,9 +110,6 @@ export const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8 text-white">
-            <Link to="/" className="text-white hover:text-white transition-elegant">Início</Link>
-            <Link to="/funcionalidades" className="text-white hover:text-white transition-elegant">Funcionalidades</Link>
-            <Link to="/precos" className="text-white hover:text-white transition-elegant">Preços</Link>
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">Quartos</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">Galeria</Link>
             <Link to="/faq" className="text-white hover:text-white transition-elegant">FAQ</Link>
@@ -164,6 +162,7 @@ export const Navbar = () => {
                 </Button>
               </div>
             )}
+            <LanguageSwitcher />
             <Button
               size="sm"
               onClick={() => scrollToSection('reservation')}
@@ -192,9 +191,6 @@ export const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
-              <Link to="/" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
-              <Link to="/funcionalidades" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
-              <Link to="/precos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
               <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
               <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
               <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
@@ -258,6 +254,7 @@ export const Navbar = () => {
                     </Button>
                   </div>
                 )}
+                <LanguageSwitcher />
                 <Button
                   size="sm"
                   onClick={() => {

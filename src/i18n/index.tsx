@@ -2,10 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 
 export type Locale = 'pt' | 'en' | 'es';
 
-// Import locale dictionaries
+// Import locale dictionaries (fallback/local copy)
 import pt from './locales/pt.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
+
+import { supabase } from '@/integrations/supabase/client';
 
 const DICTS: Record<Locale, Record<string, any>> = { pt, en, es };
 
@@ -53,6 +55,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     return 'pt';
   });
 
+  const [remoteMap, setRemoteMap] = useState<Record<string, string>>({});
+
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     try { localStorage.setItem(STORAGE_KEY, l); } catch {}
@@ -62,12 +66,42 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     try { document.documentElement.lang = locale; } catch {}
   }, [locale]);
 
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const { data, error } = await supabase
+          .from('translations')
+          .select('key, value')
+          .eq('locale', locale)
+          .limit(10000);
+        if (!error && data && mounted) {
+          const map: Record<string, string> = {};
+          // data may come as array of { key, value }
+          for (const row of data as any[]) {
+            if (row && row.key) map[row.key] = row.value ?? '';
+          }
+          setRemoteMap(map);
+        } else {
+          setRemoteMap({});
+        }
+      } catch (e) {
+        setRemoteMap({});
+      }
+    }
+    load();
+    return () => { mounted = false; };
+  }, [locale]);
+
   const dict = useMemo(() => DICTS[locale] || DICTS.pt, [locale]);
 
   const t = useCallback((key: string, params?: Record<string, any>) => {
+    // prioritize remote translations (flat keys)
+    const remote = remoteMap[key];
+    if (typeof remote === 'string' && remote.length > 0) return interpolate(remote, params);
     const s = get(dict, key, key);
     return interpolate(s, params);
-  }, [dict]);
+  }, [dict, remoteMap]);
 
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 
