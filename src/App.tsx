@@ -50,7 +50,6 @@ const App = () => (
             <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
             <Route path="/galeria" element={<Gallery />} />
             <Route path="/funcionalidades" element={<Features />} />
-            <Route path="/precos" element={<Pricing />} />
             <Route path="/faq" element={<FAQ />} />
             <Route path="/demo" element={<Demo />} />
             <Route path="/lojinha" element={<Shop />} />
