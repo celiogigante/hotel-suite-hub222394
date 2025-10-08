@@ -1,0 +1,38 @@
+{
+  "navbar": {
+    "home": "Início",
+    "features": "Funcionalidades",
+    "pricing": "Preços",
+    "rooms": "Quartos",
+    "gallery": "Galeria",
+    "faq": "FAQ",
+    "about": "Sobre",
+    "contact": "Contato",
+    "admin": "Admin",
+    "login": "Entrar",
+    "account": "Conta",
+    "logout": "Sair",
+    "reserve": "Reservar",
+    "back": "Voltar",
+    "viewAdmin": "Ver painel admin",
+    "viewClient": "Ver painel cliente",
+    "ariaOpenMenu": "Abrir menu",
+    "ariaCloseMenu": "Fechar menu",
+    "language": "Idioma"
+  },
+  "hero": {
+    "fiveStars": "Hotel 5 Estrelas",
+    "title1": "Experiência",
+    "title2": "Inesquecível",
+    "subtitle": "Desfrute do máximo em luxo e conforto. Quartos elegantes, serviço excepcional e localização privilegiada para suas férias perfeitas.",
+    "premiumLocation": "Localização Premium",
+    "allYear": "Disponível Todo Ano",
+    "reserveNow": "Reservar Agora",
+    "viewRooms": "Ver Quartos",
+    "scrollDown": "Role para baixo"
+  },
+  "seo": {
+    "title": "Hotel Modelo - Experiência Inesquecível",
+    "description": "Hotel 5 estrelas com quartos de luxo, localização privilegiada e serviço excepcional. Reserve online e viva uma experiência inesquecível."
+  }
+}
