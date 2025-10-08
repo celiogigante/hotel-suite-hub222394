@@ -1457,12 +1457,12 @@ const clearRealtime = () => {
                   <div className="mt-4 space-y-2">
                     {loadingReservationsDash && <div className="text-sm text-muted-foreground">Carregando…</div>}
                     {!loadingReservationsDash && dayReservations.slice(0, 6).map((r: any) => (
-                      <div key={r.id} className="flex items-center justify-between rounded-md border p-2">
+                      <div key={r.id} className="flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm">
                           <div className="font-medium">{r.customer_name || r.customers?.full_name || r.customer?.name || 'Cliente'}</div>
                           <div className="text-xs text-muted-foreground">{String(r.check_in).slice(0,10)} → {String(r.check_out).slice(0,10)}</div>
                         </div>
-                        <Badge variant="outline" className="capitalize">{String(r.status || 'pending')}</Badge>
+                        <Badge variant="outline" className="capitalize self-start sm:self-auto">{String(r.status || 'pending')}</Badge>
                       </div>
                     ))}
                     {!loadingReservationsDash && dayReservations.length === 0 && (
@@ -1477,28 +1477,28 @@ const clearRealtime = () => {
                   <CardTitle>Notificações (últimas 24h)</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
                     <span className="text-sm text-muted-foreground">Total</span>
-                    <Badge variant="secondary">{notifs.length}</Badge>
+                    <Badge variant="secondary" className="w-fit sm:w-auto">{notifs.length}</Badge>
                   </div>
                   <div className="space-y-2">
                     {notifs.slice(0, 8).map((n) => (
-                      <div key={n.id} className="flex items-center justify-between rounded-md border p-2">
-                        <div className="flex items-center gap-2">
+                      <div key={n.id} className="flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className={`h-2 w-2 rounded-full ${n.status === 'sent' ? 'bg-green-500' : n.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`} />
                           <div className="text-sm">
                             <div className="font-medium">{n.provider} • {n.template}</div>
-                            {n.to_email ? <div className="text-xs text-muted-foreground truncate max-w-[180px]">{n.to_email}</div> : null}
+                            {n.to_email ? <div className="text-xs text-muted-foreground truncate max-w-[220px] sm:max-w-[180px]">{n.to_email}</div> : null}
                           </div>
                         </div>
-                        <div className="text-xs text-muted-foreground ml-2 whitespace-nowrap">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
+                        <div className="text-xs text-muted-foreground whitespace-normal sm:ml-2 sm:text-right sm:whitespace-nowrap">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</div>
                       </div>
                     ))}
                     {notifs.length === 0 && <div className="text-sm text-muted-foreground">Sem notificações recentes.</div>}
                   </div>
-                  <div className="flex gap-2 mt-3">
-                    <Button variant="outline" size="sm" onClick={() => setActiveTab('notifications')}>Ver todas</Button>
-                    <Button variant="ghost" size="sm" onClick={clearRealtime}>Limpar recentes</Button>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center mt-3">
+                    <Button variant="outline" size="sm" onClick={() => setActiveTab('notifications')} className="w-full sm:w-auto">Ver todas</Button>
+                    <Button variant="ghost" size="sm" onClick={clearRealtime} className="w-full sm:w-auto">Limpar recentes</Button>
                   </div>
                 </CardContent>
               </Card>
