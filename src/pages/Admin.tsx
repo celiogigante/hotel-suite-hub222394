@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { StatCard } from '@/components/dashboard/StatCard';
+import { Calendar as UiCalendar } from '@/components/ui/calendar';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import functionsApi from '@/lib/functionsApi';
 import RoomsAdmin from '@/pages/RoomsAdmin';
@@ -172,6 +172,41 @@ const Admin = () => {
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [notifPage, setNotifPage] = useState(1);
+
+  // Dashboard reservations/calendar
+  const [reservationsDash, setReservationsDash] = useState<any[]>([]);
+  const [loadingReservationsDash, setLoadingReservationsDash] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const load = async () => {
+      if (!hotelId) return;
+      setLoadingReservationsDash(true);
+      try {
+        const res = await functionsApi.getReservations(hotelId);
+        const rows = Array.isArray((res as any)?.data) ? (res as any).data : Array.isArray(res) ? (res as any) : [];
+        setReservationsDash(rows as any[]);
+      } catch {
+        setReservationsDash([]);
+      } finally {
+        setLoadingReservationsDash(false);
+      }
+    };
+    load();
+  }, [hotelId]);
+
+  const selectedIso = useMemo(() => selectedDate.toISOString().slice(0, 10), [selectedDate]);
+  const dayReservations = useMemo(() => {
+    const d = new Date(selectedIso);
+    const next = new Date(d); next.setDate(d.getDate() + 1);
+    return reservationsDash.filter((r: any) => {
+      const ci = new Date(String(r.check_in).slice(0, 10));
+      const co = new Date(String(r.check_out).slice(0, 10));
+      return ci < next && co > d; // hospedado no dia
+    });
+  }, [reservationsDash, selectedIso]);
+  const dayCheckins = useMemo(() => reservationsDash.filter((r: any) => String(r.check_in).slice(0, 10) === selectedIso).length, [reservationsDash, selectedIso]);
+  const dayCheckouts = useMemo(() => reservationsDash.filter((r: any) => String(r.check_out).slice(0, 10) === selectedIso).length, [reservationsDash, selectedIso]);
 
   const DAY_MS = 24 * 60 * 60 * 1000;
   const [clearedAt, setClearedAt] = useState<number>(() => {
@@ -1398,38 +1433,38 @@ const clearRealtime = () => {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <StatCard title="Usuário atual" value={email || '—'} description="E-mail autenticado" />
-              <StatCard title="Papel" value={role} description="app_metadata.role" />
-              <StatCard title="Sessão" value={sessionStatus} description="Status da sessão" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Redefinir senha por e-mail</CardTitle>
+                  <CardTitle>Calendário e Reservas</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleSendReset} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="resetEmail">E-mail do usuário</Label>
-                      <Input id="resetEmail" type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} required />
-                    </div>
-                    <Button type="submit" disabled={sendingReset}>
-                      {sendingReset ? 'Enviando...' : 'Enviar e-mail de redefinição'}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Links úteis</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <a className="text-primary hover:underline" href="https://app.supabase.com/" target="_blank" rel="noreferrer">Abrir Supabase Dashboard</a>
-                  <a className="text-primary hover:underline" href="/galeria">Ver Galeria pública</a>
-                  <a className="text-primary hover:underline" href="/admin/quartos">Editor: Nossos Quartos</a>
+                  <UiCalendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(d) => d && setSelectedDate(d)}
+                    className="rounded-md border"
+                  />
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">Entradas: {dayCheckins}</Badge>
+                    <Badge variant="outline">Saídas: {dayCheckouts}</Badge>
+                    <Badge variant="secondary">Hospedados: {dayReservations.length}</Badge>
+                  </div>
+                  <div className="mt-4 space-y-2">
+                    {loadingReservationsDash && <div className="text-sm text-muted-foreground">Carregando…</div>}
+                    {!loadingReservationsDash && dayReservations.slice(0, 6).map((r: any) => (
+                      <div key={r.id} className="flex items-center justify-between rounded-md border p-2">
+                        <div className="text-sm">
+                          <div className="font-medium">{r.customer_name || r.customers?.full_name || r.customer?.name || 'Cliente'}</div>
+                          <div className="text-xs text-muted-foreground">{String(r.check_in).slice(0,10)} → {String(r.check_out).slice(0,10)}</div>
+                        </div>
+                        <Badge variant="outline" className="capitalize">{String(r.status || 'pending')}</Badge>
+                      </div>
+                    ))}
+                    {!loadingReservationsDash && dayReservations.length === 0 && (
+                      <div className="text-sm text-muted-foreground">Sem reservas neste dia.</div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
