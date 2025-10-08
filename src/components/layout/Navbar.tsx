@@ -110,9 +110,6 @@ export const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8 text-white">
-            <Link to="/" className="text-white hover:text-white transition-elegant">Início</Link>
-            <Link to="/funcionalidades" className="text-white hover:text-white transition-elegant">Funcionalidades</Link>
-            <Link to="/precos" className="text-white hover:text-white transition-elegant">Preços</Link>
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">Quartos</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">Galeria</Link>
             <Link to="/faq" className="text-white hover:text-white transition-elegant">FAQ</Link>
@@ -194,9 +191,6 @@ export const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
-              <Link to="/" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
-              <Link to="/funcionalidades" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
-              <Link to="/precos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
               <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Quartos</Link>
               <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
               <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>FAQ</Link>
