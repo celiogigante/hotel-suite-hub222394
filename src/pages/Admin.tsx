@@ -1360,7 +1360,10 @@ const clearRealtime = () => {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <h1 className="text-3xl font-bold">Painel Administrativo</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold">Painel Administrativo</h1>
+          <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>Sair</Button>
+        </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList>

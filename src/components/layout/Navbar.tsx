@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useScrollTo } from '@/hooks/useScrollTo';
 import { supabase } from '@/integrations/supabase/client';
 import { useHotel } from '@/hooks/useHotel';
@@ -17,6 +17,7 @@ export const Navbar = () => {
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const handleAdminQuickLogin = async () => {
     try {
@@ -26,6 +27,19 @@ export const Navbar = () => {
       });
       if (error) throw error;
       navigate('/admin', { replace: true });
+    } catch (e: any) {
+      toast({ title: 'Falha no login automático', description: e?.message || 'Tente entrar manualmente.', variant: 'destructive' });
+    }
+  };
+
+  const handleClientQuickLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: 'celiommn3@gmail.com',
+        password: 'machado10',
+      });
+      if (error) throw error;
+      navigate('/conta', { replace: true });
     } catch (e: any) {
       toast({ title: 'Falha no login automático', description: e?.message || 'Tente entrar manualmente.', variant: 'destructive' });
     }
@@ -75,12 +89,24 @@ export const Navbar = () => {
     <nav className="fixed top-0 w-full z-50 bg-black/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="relative flex items-center space-x-2">
-            <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
-            <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
-            <span className="sr-only">Hotel Modelo</span>
-          </Link>
+          {/* Logo + Voltar */}
+          <div className="relative flex items-center space-x-2">
+            <Link to="/" className="relative flex items-center space-x-2">
+              <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
+              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
+              <span className="sr-only">Hotel Modelo</span>
+            </Link>
+            {location.pathname !== '/' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2 text-white hover:text-white hover:bg-white/10"
+                onClick={() => navigate('/')}
+              >
+                Voltar
+              </Button>
+            )}
+          </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8 text-white">
@@ -113,6 +139,13 @@ export const Navbar = () => {
                   onClick={handleAdminQuickLogin}
                 >
                   Ver painel admin
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
+                  onClick={handleClientQuickLogin}
+                >
+                  Ver painel cliente
                 </Button>
               </>
             ) : (
@@ -184,6 +217,16 @@ export const Navbar = () => {
                       }}
                     >
                       Ver painel admin
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground"
+                      onClick={async () => {
+                        await handleClientQuickLogin();
+                        setIsMenuOpen(false);
+                      }}
+                    >
+                      Ver painel cliente
                     </Button>
                   </>
                 ) : (
