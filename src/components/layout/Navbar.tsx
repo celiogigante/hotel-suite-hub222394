@@ -179,6 +179,8 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              className="text-white hover:bg-white/10 focus-visible:ring-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
