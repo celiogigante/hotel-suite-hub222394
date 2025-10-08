@@ -93,7 +93,7 @@ export const Navbar = () => {
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
+              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 max-h-8 w-auto object-contain" />
               <span className="sr-only">Hotel Modelo</span>
             </Link>
             {location.pathname !== '/' && (
