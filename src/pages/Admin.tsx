@@ -1406,19 +1406,19 @@ const clearRealtime = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="overflow-x-auto pb-2">
             <TabsList className="flex w-full min-w-max justify-start gap-1 rounded-lg bg-muted/70 p-1 sm:p-2">
-            <TabsTrigger value="overview">Visão Geral</TabsTrigger>
-            <TabsTrigger value="hotel">Hotel</TabsTrigger>
-            <TabsTrigger value="gallery">Galeria</TabsTrigger>
-            <TabsTrigger value="rooms">Quartos (Cards)</TabsTrigger>
-            <TabsTrigger value="rooms-list">Quartos (Lista)</TabsTrigger>
-            <TabsTrigger value="room-types">Tipos de Quarto</TabsTrigger>
-            <TabsTrigger value="products">Produtos</TabsTrigger>
-            <TabsTrigger value="reservations">Reservas</TabsTrigger>
-            <TabsTrigger value="payments">Caixa</TabsTrigger>
-            <TabsTrigger value="integrations" disabled className="hidden">Integrações</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
-            <TabsTrigger value="notifications">Notificações</TabsTrigger>
-            <TabsTrigger value="qr">QR Code</TabsTrigger>
+              <TabsTrigger value="overview" className={tabTriggerClass}>Visão Geral</TabsTrigger>
+              <TabsTrigger value="hotel" className={tabTriggerClass}>Hotel</TabsTrigger>
+              <TabsTrigger value="gallery" className={tabTriggerClass}>Galeria</TabsTrigger>
+              <TabsTrigger value="rooms" className={tabTriggerClass}>Quartos (Cards)</TabsTrigger>
+              <TabsTrigger value="rooms-list" className={tabTriggerClass}>Quartos (Lista)</TabsTrigger>
+              <TabsTrigger value="room-types" className={tabTriggerClass}>Tipos de Quarto</TabsTrigger>
+              <TabsTrigger value="products" className={tabTriggerClass}>Produtos</TabsTrigger>
+              <TabsTrigger value="reservations" className={tabTriggerClass}>Reservas</TabsTrigger>
+              <TabsTrigger value="payments" className={tabTriggerClass}>Caixa</TabsTrigger>
+              <TabsTrigger value="integrations" disabled className={`${tabTriggerClass} hidden`}>Integrações</TabsTrigger>
+              <TabsTrigger value="reviews" className={tabTriggerClass}>Avaliações</TabsTrigger>
+              <TabsTrigger value="notifications" className={tabTriggerClass}>Notificações</TabsTrigger>
+              <TabsTrigger value="qr" className={tabTriggerClass}>QR Code</TabsTrigger>
             </TabsList>
           </div>
 
