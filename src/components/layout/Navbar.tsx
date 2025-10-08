@@ -86,13 +86,12 @@ export const Navbar = () => {
   }, []);
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-black/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
+    <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
               <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
               <span className="sr-only">Hotel Modelo</span>
             </Link>
@@ -180,6 +179,8 @@ export const Navbar = () => {
             <Button
               variant="ghost"
               size="sm"
+              aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              className="text-white hover:bg-white/10 focus-visible:ring-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -190,7 +191,7 @@ export const Navbar = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 bg-black/70 border-t border-white/10 backdrop-blur">
+            <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
               <Link to="/" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Início</Link>
               <Link to="/funcionalidades" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Funcionalidades</Link>
               <Link to="/precos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>Preços</Link>
