@@ -19,33 +19,33 @@ export default function LanguageSwitcher() {
       const { data } = await supabase.auth.getUser();
       const user = data.user;
       if (user) {
-        // store preference in user metadata so it persists across devices
-        // supabase.auth.updateUser will use the current session
-        // ignore errors silently (fallback to localStorage handled by I18nProvider)
-        // @ts-ignore - supabase client typings
+        // persist preference in user metadata
+        // @ts-ignore
         await supabase.auth.updateUser({ data: { locale: l } });
       }
     } catch (e) {
-      // noop
+      // ignore
     }
   }
 
   return (
     <div className="flex items-center space-x-1">
-      {LANGS.map((L) => (
-        <Button
-          key={L.code}
-          variant={locale === L.code ? 'default' : 'ghost'}
-          size="sm"
-          className="px-2 py-1 text-sm"
-          onClick={() => changeLocale(L.code)}
-          aria-pressed={locale === L.code}
-          title={L.label}
-        >
-          <span className="text-base">{L.flag}</span>
-          <span className="sr-only">{L.label}</span>
-        </Button>
-      ))}
+      {LANGS.map((L) => {
+        const selected = locale === L.code;
+        return (
+          <button
+            key={L.code}
+            onClick={() => changeLocale(L.code)}
+            aria-pressed={selected}
+            title={L.label}
+            className={`inline-flex items-center gap-2 px-2 py-1 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-white transition-colors ${selected ? 'bg-white/10 text-white ring-1 ring-white' : 'text-white hover:bg-white/5'}`}
+          >
+            <span className="text-base leading-none">{L.flag}</span>
+            <span className="ml-1 hidden md:inline">{L.code.toUpperCase()}</span>
+            <span className="sr-only">{L.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
