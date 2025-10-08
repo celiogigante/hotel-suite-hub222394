@@ -862,6 +862,8 @@ export default {
   doCheckin, doCheckout,
   // charges
   getCharges, addCharge, deleteCharge,
+  // cash
+  getCashMovements, createCashMovement, deleteCashMovement,
   // home room cards
   getHomeRoomCards, getHomeRoomCard, createHomeRoomCard, updateHomeRoomCard, deleteHomeRoomCard,
   // payments
