@@ -10,6 +10,7 @@ try {
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { I18nProvider } from "./i18n";
 
 // Global defensive handlers for sandboxed/frame/3rd-party scripts (FullStory/Builder)
 try {
@@ -44,4 +45,8 @@ try {
   }, { capture: true });
 } catch (e) {}
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <I18nProvider>
+    <App />
+  </I18nProvider>
+);
