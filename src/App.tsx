@@ -17,7 +17,6 @@ import Gallery from "./pages/Gallery";
 import RoomsAdmin from "./pages/RoomsAdmin";
 import ReviewsTest from "./pages/ReviewsTest";
 import Features from "./pages/Features";
-import Pricing from "./pages/Pricing";
 import FAQ from "./pages/FAQ";
 import Demo from "./pages/Demo";
 import Shop from "./pages/Shop";
