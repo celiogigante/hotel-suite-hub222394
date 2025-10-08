@@ -92,7 +92,6 @@ export const Navbar = () => {
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              <div aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-md bg-black/60 shadow-md"></div>
               <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 w-auto" />
               <span className="sr-only">Hotel Modelo</span>
             </Link>
