@@ -647,6 +647,7 @@ const Admin = () => {
         setImagekitUrlEndpoint(config.url_endpoint || defaultIntegrations.imagekit.urlEndpoint || '');
         setImagekitAuthEndpoint(authEndpoint);
         setImagekitDeleteEndpoint(deleteEndpoint);
+        try { setLogoScalePercent(Number(config.logoScalePercent) || 100); } catch {}
       } catch (err) {
         console.error('Admin: failed to sync ImageKit fields', err);
       }
