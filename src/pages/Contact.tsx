@@ -18,6 +18,7 @@ const Contact = () => {
   const { hotelId } = useHotel();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [settings, setSettings] = useState<any>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     (async () => {
