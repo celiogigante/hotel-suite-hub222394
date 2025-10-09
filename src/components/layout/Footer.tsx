@@ -25,6 +25,8 @@ export const Footer = () => {
     load();
     return () => { active = false; };
   }, [hotelId]);
+
+  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); return () => window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); }, []);
   return (
     <footer className="bg-black text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">

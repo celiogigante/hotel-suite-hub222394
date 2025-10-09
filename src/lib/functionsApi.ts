@@ -76,7 +76,8 @@ const shouldPreferDirectSupabase = () => {
 
   const host = window.location?.hostname || '';
   if (!host) return false;
-  const bypassSuffixes = ['.fly.dev', '.builder.codes', '.builder.dev'];
+  // Only bypass edge on Builder preview hosts; allow edge on fly.dev
+  const bypassSuffixes = ['.builder.codes', '.builder.dev'];
   if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
   return false;
 };
@@ -226,6 +227,31 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
         if (method === 'PUT') {
           const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          // Special-case upserts for hotel_settings and integration_settings
+          if (table === 'hotel_settings') {
+            const hotel_id = body.hotel_id || params.hotel_id;
+            if (!hotel_id) throw new Error('hotel_id is required');
+            const payload: any = { hotel_id };
+            Object.keys(body || {}).forEach((k) => { if (k !== 'id' && k !== 'hotel_id') payload[k] = body[k]; });
+            const { data, error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' }).select();
+            if (error) throw error;
+            return { ok: true, data: Array.isArray(data) ? data[0] : data };
+          }
+          if (table === 'integration_settings') {
+            const hotel_id = body.hotel_id || params.hotel_id;
+            const provider = body.provider || params.provider;
+            if (!hotel_id || !provider) throw new Error('hotel_id and provider are required');
+            const cfg = typeof body.config === 'string' ? (()=>{ try { return JSON.parse(body.config); } catch { return {}; } })() : (body.config || {});
+            const payload: any = {
+              hotel_id, provider,
+              is_enabled: body.is_enabled === undefined ? false : !!body.is_enabled,
+              secret_ref: typeof body.secret_ref === 'string' && body.secret_ref.trim() ? body.secret_ref.trim() : null,
+              config: cfg,
+            };
+            const { data, error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' }).select();
+            if (error) throw error;
+            return { ok: true, data: Array.isArray(data) ? data[0] : data };
+          }
           const id = body.id || params.id;
           if (!id) throw new Error('missing id for update');
           const update: any = { ...body };
@@ -442,6 +468,31 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         }
         if (method === 'PUT') {
           const body = opts.body ? JSON.parse(String(opts.body)) : {};
+          // Special-case upserts for hotel_settings and integration_settings
+          if (table === 'hotel_settings') {
+            const hotel_id = body.hotel_id || params.hotel_id;
+            if (!hotel_id) throw new Error('hotel_id is required');
+            const payload: any = { hotel_id };
+            Object.keys(body || {}).forEach((k) => { if (k !== 'id' && k !== 'hotel_id') payload[k] = body[k]; });
+            const { data, error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' }).select();
+            if (error) throw error;
+            return { ok: true, data: Array.isArray(data) ? data[0] : data };
+          }
+          if (table === 'integration_settings') {
+            const hotel_id = body.hotel_id || params.hotel_id;
+            const provider = body.provider || params.provider;
+            if (!hotel_id || !provider) throw new Error('hotel_id and provider are required');
+            const cfg = typeof body.config === 'string' ? (()=>{ try { return JSON.parse(body.config); } catch { return {}; } })() : (body.config || {});
+            const payload: any = {
+              hotel_id, provider,
+              is_enabled: body.is_enabled === undefined ? false : !!body.is_enabled,
+              secret_ref: typeof body.secret_ref === 'string' && body.secret_ref.trim() ? body.secret_ref.trim() : null,
+              config: cfg,
+            };
+            const { data, error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' }).select();
+            if (error) throw error;
+            return { ok: true, data: Array.isArray(data) ? data[0] : data };
+          }
           const id = body.id || params.id;
           if (!id) throw new Error('missing id for update');
           const update: any = { ...body };
