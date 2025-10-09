@@ -186,7 +186,7 @@ export const Navbar = () => {
             {!isAuthenticated ? (
               <>
                 <div className="relative" ref={loginRef}>
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
+                  <Button variant="ghost" size="sm" className="hover:text-inherit hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
                     <User className="w-4 h-4 mr-2" />
                     {t('navbar.login')}
                   </Button>
