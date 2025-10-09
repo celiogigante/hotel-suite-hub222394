@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -18,6 +19,8 @@ export const Navbar = () => {
   const { scrollToSection } = useScrollTo();
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const [showLoginOptions, setShowLoginOptions] = useState(false);
+  const loginRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -88,9 +91,21 @@ export const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (!loginRef.current) return;
+      if (!(e.target instanceof Node)) return;
+      if (!loginRef.current.contains(e.target)) {
+        setShowLoginOptions(false);
+      }
+    }
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
+
   return (
     <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
@@ -126,26 +141,22 @@ export const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {!isAuthenticated ? (
               <>
-                <Link to="/login">
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10">
+                <div className="relative" ref={loginRef}>
+                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
                     <User className="w-4 h-4 mr-2" />
                     {t('navbar.login')}
                   </Button>
-                </Link>
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
-                  onClick={handleAdminQuickLogin}
-                >
-                  {t('navbar.viewAdmin')}
-                </Button>
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
-                  onClick={handleClientQuickLogin}
-                >
-                  {t('navbar.viewClient')}
-                </Button>
+
+                  {showLoginOptions && (
+                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
+                      <Link to="/login" onClick={() => setShowLoginOptions(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-white/5">{t('navbar.login')}</Button>
+                      </Link>
+                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleAdminQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewAdmin')}</Button>
+                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleClientQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewClient')}</Button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <div className="flex items-center gap-2">
@@ -164,15 +175,16 @@ export const Navbar = () => {
                 </Button>
               </div>
             )}
-            <LanguageSwitcher />
-            <Button
-              size="sm"
-              onClick={() => scrollToSection('reservation')}
-              className="bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
-            >
+
+            <Button size="sm" onClick={() => scrollToSection('reservation')} className="bg-secondary hover:bg-secondary-hover text-secondary-foreground text-yellow-400 hover-scale">
               <Calendar className="w-4 h-4 mr-2" />
               {t('navbar.reserve')}
             </Button>
+          </div>
+
+          {/* Language flags in corner */}
+          <div className="absolute right-4 top-3 hidden md:flex">
+            <LanguageSwitcher />
           </div>
 
           {/* Mobile menu button */}
