@@ -41,7 +41,7 @@ export default function LanguageSwitcher() {
   }
 
   return (
-    <div className="flex items-center space-x-2">
+    <div className="flex items-center space-x-3">
       {LANGS.map((L) => {
         const selected = locale === L.code;
         return (
