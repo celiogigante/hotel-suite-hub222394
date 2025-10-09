@@ -147,7 +147,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
 
   const applyTokens = (tokens: Record<string,string>, shouldPersist = false) => {
     try {
-      window.dispatchEvent(new CustomEvent('palette:apply', { detail: tokens }));
+      window.dispatchEvent(new CustomEvent('palette:apply', { detail: { tokens, persist: shouldPersist } }));
       if (shouldPersist && hotelId) persistPaletteTokens(hotelId, tokens);
     } catch {}
   };
