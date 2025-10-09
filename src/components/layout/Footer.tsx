@@ -36,7 +36,7 @@ export const Footer = () => {
 
   useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; const onScale = (e:any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener); return () => { window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener); }; }, []);
   return (
-    <footer className="bg-black text-white">
+    <footer style={{ background: "hsl(var(--footer-background))", color: "hsl(var(--footer-foreground))" }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
