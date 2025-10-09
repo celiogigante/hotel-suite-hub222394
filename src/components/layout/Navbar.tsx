@@ -162,7 +162,7 @@ export const Navbar = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                className="ml-2 text-white hover:text-white hover:bg-white/10"
+                className="ml-2 hover:bg-white/10"
                 onClick={() => navigate('/')}
               >
                 {t('navbar.back')}
