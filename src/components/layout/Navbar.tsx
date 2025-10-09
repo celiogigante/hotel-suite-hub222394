@@ -287,8 +287,8 @@ export const Navbar = () => {
         )}
       </div>
 
-      {/* Language flags fixed corner */}
-      <div className="absolute right-3 top-3 hidden md:flex items-center bg-neutral-900/30 px-2 py-1 rounded-md gap-3 z-50 pointer-events-auto">
+      {/* Language flags fixed outside the nav (viewport) */}
+      <div className="fixed right-4 top-3 hidden md:flex items-center bg-neutral-900/30 px-2 py-1 rounded-md gap-3 z-[9999] pointer-events-auto">
         <LanguageSwitcher />
       </div>
 
