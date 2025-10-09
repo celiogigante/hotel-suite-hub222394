@@ -149,6 +149,8 @@ export const Footer = () => {
       <div className="border-t border-white/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
+            {/* I18n debug (visible during development) */}
+            <div className="text-xs text-white/60 mr-4">{typeof (window as any).__I18N_DEBUG !== 'undefined' ? `locale=${(window as any).__I18N_DEBUG.locale} translations=${(window as any).__I18N_DEBUG.count}` : null}</div>
             <p className="text-white/60 text-sm">
               {t('footer.copyright')}
             </p>

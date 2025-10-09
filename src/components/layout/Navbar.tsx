@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Menu, X, User, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -18,6 +18,8 @@ export const Navbar = () => {
   const { scrollToSection } = useScrollTo();
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const [showLoginOptions, setShowLoginOptions] = useState(false);
+  const loginRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -88,9 +90,21 @@ export const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (!loginRef.current) return;
+      if (!(e.target instanceof Node)) return;
+      if (!loginRef.current.contains(e.target)) {
+        setShowLoginOptions(false);
+      }
+    }
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, []);
+
   return (
     <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8 pr-80">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
@@ -114,9 +128,15 @@ export const Navbar = () => {
           <div className="hidden md:flex items-center space-x-8 text-white">
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
-            <Link to="/faq" className="text-white hover:text-white transition-elegant">{t('navbar.faq')}</Link>
             <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
-            <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
+            <div className="flex items-center space-x-2">
+              <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
+              <Link to="/faq">
+                <Button variant="ghost" size="sm" className="ml-2 bg-white/10 px-3 py-1 rounded-full text-sm text-white hover:bg-white/20">
+                  {t('navbar.faq')}
+                </Button>
+              </Link>
+            </div>
             {isAdmin && (
               <Link to="/admin" className="text-white hover:text-white transition-elegant">{t('navbar.admin')}</Link>
             )}
@@ -126,31 +146,27 @@ export const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {!isAuthenticated ? (
               <>
-                <Link to="/login">
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10">
+                <div className="relative" ref={loginRef}>
+                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
                     <User className="w-4 h-4 mr-2" />
                     {t('navbar.login')}
                   </Button>
-                </Link>
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
-                  onClick={handleAdminQuickLogin}
-                >
-                  {t('navbar.viewAdmin')}
-                </Button>
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
-                  onClick={handleClientQuickLogin}
-                >
-                  {t('navbar.viewClient')}
-                </Button>
+
+                  {showLoginOptions && (
+                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
+                      <Link to="/login" onClick={() => setShowLoginOptions(false)}>
+                        <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-white/5">{t('navbar.login')}</Button>
+                      </Link>
+                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleAdminQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewAdmin')}</Button>
+                      <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleClientQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewClient')}</Button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/conta">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="text-white hover:text-white">
                     <Settings className="w-4 h-4 mr-2" />
                     {t('navbar.account')}
                   </Button>
@@ -164,12 +180,8 @@ export const Navbar = () => {
                 </Button>
               </div>
             )}
-            <LanguageSwitcher />
-            <Button
-              size="sm"
-              onClick={() => scrollToSection('reservation')}
-              className="bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
-            >
+
+            <Button variant="secondary" size="sm" onClick={() => scrollToSection('reservation')} className="text-yellow-400 hover-scale">
               <Calendar className="w-4 h-4 mr-2" />
               {t('navbar.reserve')}
             </Button>
@@ -195,7 +207,6 @@ export const Navbar = () => {
             <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
               <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
               <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
-              <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.faq')}</Link>
               <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
               <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
               <div className="pt-4 space-y-2">
@@ -231,7 +242,7 @@ export const Navbar = () => {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white">
                         <Settings className="w-4 h-4 mr-2" />
                         {t('navbar.account')}
                       </Button>
@@ -258,12 +269,13 @@ export const Navbar = () => {
                 )}
                 <LanguageSwitcher />
                 <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     scrollToSection('reservation');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
+                  className="w-full text-yellow-400 hover-scale"
                 >
                   <Calendar className="w-4 h-4 mr-2" />
                   {t('navbar.reserve')}
@@ -273,6 +285,12 @@ export const Navbar = () => {
           </div>
         )}
       </div>
+
+      {/* Language flags fixed outside the nav (viewport) */}
+      <div className="fixed right-4 top-3 hidden md:flex items-center bg-neutral-900/30 px-2 py-1 rounded-md gap-3 z-[9999] pointer-events-auto">
+        <LanguageSwitcher />
+      </div>
+
     </nav>
   );
 };

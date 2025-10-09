@@ -259,5 +259,15 @@
     "copyright": "© 2024 Model Hotel. All rights reserved.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Use"
+  },
+  "gallery": {
+    "filters": {
+      "quartos": "Rooms",
+      "area externa": "Outdoor area",
+      "area interna": "Indoor area",
+      "cafe da manha": "Breakfast",
+      "restaurante": "Restaurant",
+      "comodidades": "Amenities"
+    }
   }
 }

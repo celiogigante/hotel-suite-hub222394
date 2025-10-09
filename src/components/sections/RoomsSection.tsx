@@ -25,6 +25,14 @@ type RoomCard = {
   features: string[];
 };
 
+const slugify = (s: string): string =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
 type HomeRoomCardRow = Database['public']['Tables']['home_room_cards']['Row'];
 
 const optimizeImageUrl = (url: unknown): string => {
@@ -115,6 +123,19 @@ export const RoomsSection = () => {
 
   const rooms = useMemo(() => rows || fallbackRooms, [rows]);
 
+  const translateField = (room: RoomCard, field: 'name' | 'description'): string => {
+    const candidates = [
+      `home_room_cards.${room.id}.${field}`,
+      `home_room_cards.${room.name}.${field}`,
+      `home_room_cards.${slugify(room.name)}.${field}`,
+    ];
+    for (const k of candidates) {
+      const v = t(k);
+      if (v !== k) return v;
+    }
+    return (room as any)[field] || '';
+  };
+
   if (!rooms.length) return null;
 
   return (
@@ -149,7 +170,7 @@ export const RoomsSection = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-overlay opacity-0 group-hover:opacity-30 transition-opacity duration-300" />
                       <div className="absolute bottom-4 left-4 right-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <p className="text-sm">{(() => { const v = t(`home_room_cards.${room.id}.description`); return v === `home_room_cards.${room.id}.description` ? room.description : v; })()}</p>
+                        <p className="text-sm">{translateField(room, 'description')}</p>
                       </div>
                       {room.size && (
                         <div className="absolute top-4 right-4">
@@ -163,8 +184,8 @@ export const RoomsSection = () => {
                     <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex justify-between items-start mb-4">
                         <div>
-                          <h3 className="text-2xl font-bold mb-2">{(() => { const v = t(`home_room_cards.${room.id}.name`); return v === `home_room_cards.${room.id}.name` ? room.name : v; })()}</h3>
-                          <p className="text-muted-foreground">{(() => { const v = t(`home_room_cards.${room.id}.description`); return v === `home_room_cards.${room.id}.description` ? room.description : v; })()}</p>
+                          <h3 className="text-2xl font-bold mb-2">{translateField(room, 'name')}</h3>
+                          <p className="text-muted-foreground">{translateField(room, 'description')}</p>
                         </div>
                         <div className="text-right">
                           <div className="text-3xl font-bold text-primary">

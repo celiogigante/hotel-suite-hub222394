@@ -259,5 +259,15 @@
     "copyright": "© 2024 Hotel Modelo. Todos los derechos reservados.",
     "privacy": "Política de Privacidad",
     "terms": "Términos de Uso"
+  },
+  "gallery": {
+    "filters": {
+      "quartos": "Habitaciones",
+      "area externa": "Área exterior",
+      "area interna": "Área interior",
+      "cafe da manha": "Desayuno",
+      "restaurante": "Restaurante",
+      "comodidades": "Comodidades"
+    }
   }
 }

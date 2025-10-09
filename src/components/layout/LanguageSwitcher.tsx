@@ -13,22 +13,35 @@ export default function LanguageSwitcher() {
 
   async function changeLocale(l: 'pt' | 'en' | 'es') {
     if (l === locale) return;
+    // update in-memory and localStorage via provider
     setLocale(l);
+
+    // persist preference in Supabase user metadata (best-effort)
     try {
       const { data } = await supabase.auth.getUser();
       const user = data.user;
       if (user) {
-        // persist preference in user metadata (best-effort)
         // @ts-ignore
         await supabase.auth.updateUser({ data: { locale: l } });
       }
     } catch (e) {
       // ignore - fallback to localStorage in I18nProvider
     }
+
+    // ensure a full reload with ?lang= to force I18nProvider to pick the new locale
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('lang', l);
+      window.history.replaceState({}, '', url.toString());
+      // small delay to allow setLocale to propagate then reload
+      setTimeout(() => window.location.reload(), 150);
+    } catch (e) {
+      // if window is not available, ignore
+    }
   }
 
   return (
-    <div className="flex items-center space-x-2">
+    <div className="flex items-center space-x-3">
       {LANGS.map((L) => {
         const selected = locale === L.code;
         return (
