@@ -105,6 +105,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     async function load() {
       try {
+        console.debug('[I18n] loading translations for', locale);
         const result = await supabase
           .from('translations' as any)
           .select('key, value')
@@ -120,11 +121,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           for (const row of data) {
             if (row && row.key) map[row.key] = row.value ?? '';
           }
+          console.debug('[I18n] loaded translations count=', Object.keys(map).length);
+          // expose for debug in preview
+          try { (window as any).__I18N_DEBUG = { locale, count: Object.keys(map).length }; } catch {}
           setRemoteMap(map);
         } else if (mounted) {
+          console.warn('[I18n] no translations loaded or error', error);
           setRemoteMap({});
         }
       } catch (e) {
+        console.error('[I18n] error loading translations', e);
         if (mounted) setRemoteMap({});
       }
     }
