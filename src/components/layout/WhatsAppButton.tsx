@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
+import { useI18n } from '@/i18n';
 
 export default function WhatsAppButton() {
   const { hotelId } = useHotel();
@@ -36,19 +37,20 @@ export default function WhatsAppButton() {
     return () => { active = false; };
   }, [hotelId]);
 
+  const { t } = useI18n();
   const href = useMemo(() => {
     const raw = (phone || '').replace(/\D+/g, '');
     const target = raw || '5599999999999';
-    const msg = encodeURIComponent('Olá! Gostaria de mais informações.');
+    const msg = encodeURIComponent(t('whatsapp.defaultMessage'));
     return `https://wa.me/${target}?text=${msg}`;
-  }, [phone]);
+  }, [phone, t]);
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Fale conosco no WhatsApp"
+      aria-label={t('whatsapp.aria')}
       className="fixed bottom-6 right-6 z-[60] inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 hover:bg-[#1ebe57] transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#25D366]"
     >
       <svg

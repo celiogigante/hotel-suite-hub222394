@@ -10,11 +10,14 @@ import { getAmenityIcon, getAmenityLabel, normalizeAmenityKeys } from '@/lib/ame
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 
+import { useI18n } from '@/i18n';
+
 const Rooms = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const { hotelId } = useHotel();
   const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useI18n();
 
   useEffect(() => {
     let mounted = true;
@@ -60,11 +63,11 @@ const Rooms = () => {
   }, [hotelId]);
 
   const categories = [
-    { id: 'all', label: 'Todos os Quartos' },
-    { id: 'luxury', label: 'Luxo' },
-    { id: 'executive', label: 'Executivo' },
-    { id: 'family', label: 'Família' },
-    { id: 'standard', label: 'Standard' },
+    { id: 'all', label: t('rooms.categories.all') },
+    { id: 'luxury', label: t('rooms.categories.luxury') },
+    { id: 'executive', label: t('rooms.categories.executive') },
+    { id: 'family', label: t('rooms.categories.family') },
+    { id: 'standard', label: t('rooms.categories.standard') },
   ];
 
   const filteredRooms = selectedCategory === 'all'
@@ -78,9 +81,9 @@ const Rooms = () => {
       <main className="pt-16">
         <section className="py-20 bg-gradient-hero text-white">
           <div className="container mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">Nossos Quartos</h1>
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">{t('rooms.title')}</h1>
             <p className="text-xl max-w-3xl mx-auto animate-fade-in" style={{animationDelay: '0.2s'}}>
-              Descubra opções de acomodação que atendem a todos os gostos e necessidades, do conforto essencial ao luxo mais refinado.
+              {t('rooms.subtitle')}
             </p>
           </div>
         </section>
@@ -90,7 +93,7 @@ const Rooms = () => {
             <div className="flex items-center gap-4 justify-between flex-wrap">
               <div className="flex items-center gap-2">
                 <Filter className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Filtrar por categoria:</span>
+                <span className="text-sm text-muted-foreground">{t('rooms.filterByCategory')}</span>
               </div>
 
               <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
@@ -114,7 +117,7 @@ const Rooms = () => {
                   <div className="relative">
                     <img src={room.image} alt={room.name} className="w-full h-64 object-cover" />
                     <div className="absolute top-4 right-4">
-                      <Badge className="bg-primary text-primary-foreground">{room.capacity === 1 ? '1 pessoa' : `${room.capacity} pessoas`}</Badge>
+                      <Badge className="bg-primary text-primary-foreground">{room.capacity === 1 ? `1 ${t('common.person')}` : `${room.capacity} ${t('common.people')}`}</Badge>
                     </div>
                   </div>
                   <CardContent className="p-6 space-y-4 flex flex-col h-full">
@@ -124,14 +127,14 @@ const Rooms = () => {
                       </div>
                       <div className="text-right">
                         <div className="text-2xl font-bold text-primary">R$ {room.price.toFixed(2)}</div>
-                        <div className="text-xs text-muted-foreground">por noite</div>
+                        <div className="text-xs text-muted-foreground">{t('sections.rooms.perNight')}</div>
                       </div>
                     </div>
 
                     <p className="text-muted-foreground text-sm min-h-[40px] max-h-[40px] overflow-hidden">{room.description}</p>
 
                     <div>
-                      <h4 className="font-medium text-foreground mb-2">Comodidades:</h4>
+                      <h4 className="font-medium text-foreground mb-2">{t('rooms.amenities')}</h4>
                       <div className="grid grid-cols-2 gap-2 min-h-[96px] max-h-[96px] overflow-hidden">
                         {room.amenities.map((amenity: string, i: number) => {
                           const Icon = getAmenityIcon(amenity);
@@ -147,8 +150,8 @@ const Rooms = () => {
                     </div>
 
                     <div className="flex gap-3 pt-4 mt-auto">
-                      <Button variant="outline" className="flex-1" size="sm">Ver Detalhes</Button>
-                      <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm"><Calendar className="w-4 h-4 mr-2" />Reservar</Button>
+                      <Button variant="outline" className="flex-1" size="sm">{t('rooms.viewDetails')}</Button>
+                      <Button className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm"><Calendar className="w-4 h-4 mr-2" />{t('rooms.reserve')}</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -156,7 +159,7 @@ const Rooms = () => {
             </div>
 
             {filteredRooms.length === 0 && (
-              <div className="text-center py-20"><div className="text-muted-foreground">Nenhum quarto encontrado nesta categoria.</div></div>
+              <div className="text-center py-20"><div className="text-muted-foreground">{t('rooms.empty')}</div></div>
             )}
           </div>
         </section>

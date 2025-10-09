@@ -10,9 +10,11 @@ import { useToast } from '@/hooks/use-toast';
 import { useHotel } from '@/hooks/useHotel';
 import { supabase } from '@/integrations/supabase/client';
 import { createReservation, computePricing, enumerateNights } from '@/lib/reservations';
+import { useI18n } from '@/i18n';
 
 export const ReservationForm = () => {
   const { toast } = useToast();
+  const { t } = useI18n();
   const { hotelId } = useHotel();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,7 +45,7 @@ export const ReservationForm = () => {
         .order('base_price', { ascending: true });
       if (!active) return;
       if (error) {
-        toast({ title: 'Erro ao carregar tipos de quarto', description: error.message, variant: 'destructive' });
+        toast({ title: t('reservation.errors.loadTypes'), description: error.message, variant: 'destructive' });
       } else {
         setRoomTypes((data || []).map((r: any) => ({ id: r.id, name: r.name, base_price: r.base_price, max_guests: r.max_guests })));
       }
@@ -77,15 +79,15 @@ export const ReservationForm = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hotelId) {
-      toast({ title: 'Hotel não encontrado', description: 'Nenhum hotel ativo configurado.', variant: 'destructive' });
+      toast({ title: t('reservation.errors.noHotelTitle'), description: t('reservation.errors.noHotelDesc'), variant: 'destructive' });
       return;
     }
     if (!formData.roomType) {
-      toast({ title: 'Selecione um tipo de quarto', variant: 'destructive' });
+      toast({ title: t('reservation.errors.selectRoomType'), variant: 'destructive' });
       return;
     }
     if (!formData.checkIn || !formData.checkOut || enumerateNights(formData.checkIn, formData.checkOut).length <= 0) {
-      toast({ title: 'Período inválido', description: 'Verifique as datas de entrada e saída.', variant: 'destructive' });
+      toast({ title: t('reservation.errors.invalidPeriodTitle'), description: t('reservation.errors.invalidPeriodDesc'), variant: 'destructive' });
       return;
     }
     setIsSubmitting(true);
@@ -103,8 +105,8 @@ export const ReservationForm = () => {
       });
 
       toast({
-        title: 'Reserva criada!',
-        description: `Número de noites: ${res.nights} • Total: R$ ${res.total.toFixed(2)}\nCódigo: ${res.reservation_id}`,
+        title: t('reservation.successTitle'),
+        description: `${t('reservation.nights')}: ${res.nights} • ${t('reservation.total')}: R$ ${res.total.toFixed(2)}\n${t('reservation.code')}: ${res.reservation_id}`,
       });
 
       setFormData({
@@ -120,8 +122,8 @@ export const ReservationForm = () => {
       setPricePreview(null);
     } catch (error: any) {
       toast({
-        title: 'Erro ao criar reserva',
-        description: error?.message || 'Tente novamente em alguns instantes.',
+        title: t('reservation.errors.createTitle'),
+        description: error?.message || t('reservation.errors.tryAgain'),
         variant: 'destructive',
       });
     } finally {
@@ -134,10 +136,10 @@ export const ReservationForm = () => {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-12 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Faça Sua <span className="text-primary">Reserva</span>
+            {t('reservation.titlePrefix')} <span className="text-primary">{t('reservation.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-white">
-            Preencha os dados abaixo e garanta sua estadia conosco
+            {t('reservation.subtitle')}
           </p>
         </div>
 
@@ -145,14 +147,14 @@ export const ReservationForm = () => {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Calendar className="w-6 h-6 text-primary" />
-              <span>Dados da Reserva</span>
+              <span>{t('reservation.formTitle')}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="checkIn">Data de Entrada</Label>
+                  <Label htmlFor="checkIn">{t('reservation.checkIn')}</Label>
                   <Input
                     id="checkIn"
                     type="date"
@@ -162,7 +164,7 @@ export const ReservationForm = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="checkOut">Data de Saída</Label>
+                  <Label htmlFor="checkOut">{t('reservation.checkOut')}</Label>
                   <Input
                     id="checkOut"
                     type="date"
@@ -172,14 +174,14 @@ export const ReservationForm = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="guests">Número de Hóspedes</Label>
+                  <Label htmlFor="guests">{t('reservation.guests')}</Label>
                   <Select value={formData.guests} onValueChange={(value) => setFormData({ ...formData, guests: value })}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione" />
+                      <SelectValue placeholder={t('reservation.select')} />
                     </SelectTrigger>
                     <SelectContent>
                       {Array.from({ length: Math.max(1, Math.min(8, maxGuests)) }).map((_, i) => (
-                        <SelectItem key={i + 1} value={String(i + 1)}>{i + 1} {i + 1 === 1 ? 'Pessoa' : 'Pessoas'}</SelectItem>
+                        <SelectItem key={i + 1} value={String(i + 1)}>{i + 1} {i + 1 === 1 ? t('reservation.person') : t('reservation.people')}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -187,14 +189,14 @@ export const ReservationForm = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="roomType">Tipo de Quarto</Label>
+                <Label htmlFor="roomType">{t('reservation.roomType')}</Label>
                 <Select value={formData.roomType} onValueChange={(value) => setFormData({ ...formData, roomType: value })}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Escolha o tipo de quarto" />
+                    <SelectValue placeholder={t('reservation.chooseRoomType')} />
                   </SelectTrigger>
                   <SelectContent>
                     {roomTypes.length === 0 ? (
-                      <div className="px-3 py-2 text-sm text-muted-foreground">Nenhum tipo de quarto disponível</div>
+                      <div className="px-3 py-2 text-sm text-muted-foreground">{t('reservation.noRoomTypes')}</div>
                     ) : (
                       roomTypes.map(rt => (
                         <SelectItem key={rt.id} value={rt.id}>{rt.name} - R$ {rt.base_price.toFixed(2)}/noite</SelectItem>
@@ -207,26 +209,26 @@ export const ReservationForm = () => {
               <div className="border-t border-border pt-6">
                 <h3 className="text-lg font-semibold mb-4 flex items-center">
                   <Users className="w-5 h-5 mr-2 text-primary" />
-                  Dados Pessoais
+                  {t('reservation.personalData')}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="name">Nome Completo</Label>
+                    <Label htmlFor="name">{t('reservation.fullName')}</Label>
                     <Input
                       id="name"
                       type="text"
-                      placeholder="Seu nome completo"
+                      placeholder={t('reservation.fullNamePlaceholder')}
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">E-mail</Label>
+                    <Label htmlFor="email">{t('reservation.email')}</Label>
                     <Input
                       id="email"
                       type="email"
-                      placeholder="seu@email.com"
+                      placeholder={t('reservation.emailPlaceholder')}
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       required
@@ -234,11 +236,11 @@ export const ReservationForm = () => {
                   </div>
                 </div>
                 <div className="mt-4 space-y-2">
-                  <Label htmlFor="phone">Telefone</Label>
+                  <Label htmlFor="phone">{t('reservation.phone')}</Label>
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="(00) 00000-0000"
+                    placeholder={t('reservation.phonePlaceholder')}
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     required
@@ -247,10 +249,10 @@ export const ReservationForm = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="requests">Solicitações Especiais (Opcional)</Label>
+                <Label htmlFor="requests">{t('reservation.specialRequests')}</Label>
                 <Textarea
                   id="requests"
-                  placeholder="Alguma solicitação especial para sua estadia?"
+                  placeholder={t('reservation.specialRequestsPlaceholder')}
                   value={formData.requests}
                   onChange={(e) => setFormData({ ...formData, requests: e.target.value })}
                   rows={3}
@@ -260,23 +262,23 @@ export const ReservationForm = () => {
               <div className="bg-muted/50 p-6 rounded-lg">
                 <h3 className="font-semibold mb-4 flex items-center">
                   <CreditCard className="w-5 h-5 mr-2 text-primary" />
-                  Resumo da Reserva
+                  {t('reservation.summary')}
                 </h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span>Tipo de quarto:</span>
-                    <span>{selectedType ? selectedType.name : 'Não selecionado'}</span>
+                    <span>{t('reservation.summaryRoomType')}</span>
+                    <span>{selectedType ? selectedType.name : t('reservation.notSelected')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Noites:</span>
+                    <span>{t('reservation.nights')}</span>
                     <span>{nights > 0 ? nights : '-'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Hóspedes:</span>
+                    <span>{t('reservation.guests')}</span>
                     <span>{formData.guests || 'Não selecionado'}</span>
                   </div>
                   <div className="flex justify-between font-semibold text-lg pt-2 border-t">
-                    <span>Total estimado:</span>
+                    <span>{t('reservation.estimatedTotal')}</span>
                     <span className="text-primary">
                       {pricePreview ? `R$ ${pricePreview.total.toFixed(2)}` : selectedType ? `R$ ${(selectedType.base_price * Math.max(0, nights)).toFixed(2)}` : 'R$ 0,00'}
                     </span>
@@ -293,12 +295,12 @@ export const ReservationForm = () => {
                 {isSubmitting ? (
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                    Processando...
+                    {t('reservation.processing')}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
-                    Confirmar Reserva
+                    {t('reservation.confirm')}
                   </div>
                 )}
               </Button>

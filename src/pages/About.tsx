@@ -5,10 +5,12 @@ import { CheckCircle, Award, Users, Star, MapPin, Phone, Mail } from 'lucide-rea
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '@/i18n';
 
 const About = () => {
   const { hotelId } = useHotel();
   const [settings, setSettings] = useState<any>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     (async () => {
@@ -21,10 +23,10 @@ const About = () => {
   }, [hotelId]);
 
   const features = [
-    { icon: Award, title: 'Excelência em Serviços', description: 'Atendimento personalizado 24 horas por dia' },
-    { icon: Star, title: 'Avaliação 5 Estrelas', description: 'Reconhecido pelos melhores sites de viagem' },
-    { icon: Users, title: 'Equipe Experiente', description: 'Profissionais qualificados e dedicados' },
-    { icon: CheckCircle, title: 'Qualidade Garantida', description: 'Certificações internacionais de hospitalidade' }
+    { icon: Award, title: t('about.features.excellence.title'), description: t('about.features.excellence.desc') },
+    { icon: Star, title: t('about.features.rating.title'), description: t('about.features.rating.desc') },
+    { icon: Users, title: t('about.features.team.title'), description: t('about.features.team.desc') },
+    { icon: CheckCircle, title: t('about.features.quality.title'), description: t('about.features.quality.desc') }
   ];
 
   return (
@@ -36,7 +38,7 @@ const About = () => {
         <section className="py-20 bg-gradient-hero text-white">
           <div className="container mx-auto px-4 text-center">
             <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-fade-in">
-              Sobre Nosso Hotel
+              {t('about.title')}
             </h1>
             <p className="text-xl max-w-3xl mx-auto animate-fade-in" style={{animationDelay: '0.2s'}}>
               {settings?.address ? (
@@ -45,7 +47,7 @@ const About = () => {
                   {settings.address} {settings.city ? `• ${settings.city}` : ''} {settings.state ? `- ${settings.state}` : ''}
                 </span>
               ) : (
-                'Uma experiência única de hospitalidade, combinando tradição e modernidade para proporcionar momentos inesquecíveis.'
+                t('about.heroSubtitle')
               )}
             </p>
           </div>
@@ -57,7 +59,7 @@ const About = () => {
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <div className="animate-fade-in">
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-6">
-                  Nossa História
+                  {t('about.ourHistory')}
                 </h2>
                 <div className="space-y-4 text-muted-foreground leading-relaxed">
                   <p>
@@ -70,16 +72,16 @@ const About = () => {
                   </p>
                   <p>
                     {settings?.address ? (
-                      <>Endereço: {settings.address}{settings.city ? `, ${settings.city}` : ''}{settings.state ? ` - ${settings.state}` : ''}{settings.country ? `, ${settings.country}` : ''}.</>
+                      <>{t('about.addressLabel')}: {settings.address}{settings.city ? `, ${settings.city}` : ''}{settings.state ? ` - ${settings.state}` : ''}{settings.country ? `, ${settings.country}` : ''}.</>
                     ) : (
-                      'Nossa equipe está pronta para te receber com conforto e atenção aos detalhes.'
+                      t('about.readyToWelcome')
                     )}
                   </p>
                 </div>
               </div>
               
               <div className="animate-scale-in">
-                <Card className="overflow-hidden shadow-elegant hover-scale">
+                <Card className="overflow-hidden shadow-elegant hover-scale" aria-label={t('about.imageAlt')}>
                   <div className="aspect-video bg-gradient-subtle flex items-center justify-center">
                     <div className="text-center text-muted-foreground">
                       <Award className="w-16 h-16 mx-auto mb-4 text-primary" />
@@ -97,10 +99,10 @@ const About = () => {
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4 animate-fade-in">
-                Por Que Escolher Nosso Hotel?
+                {t('about.whyChooseTitle')}
               </h2>
               <p className="text-muted-foreground max-w-2xl mx-auto animate-fade-in" style={{animationDelay: '0.2s'}}>
-                Descubra os diferenciais que tornam nossa hospedagem uma experiência única
+                {t('about.whyChooseSubtitle')}
               </p>
             </div>
             
@@ -129,10 +131,10 @@ const About = () => {
           <div className="container mx-auto px-4">
             <div className="grid md:grid-cols-4 gap-8 text-center">
               {[
-                { number: '38+', label: 'Anos de Experiência' },
-                { number: '50k+', label: 'Hóspedes Satisfeitos' },
-                { number: '150+', label: 'Quartos Disponíveis' },
-                { number: '4.9/5', label: 'Avaliação Média' }
+                { number: '38+', label: t('about.stats.years') },
+                { number: '50k+', label: t('about.stats.guests') },
+                { number: '150+', label: t('about.stats.rooms') },
+                { number: '4.9/5', label: t('about.stats.rating') }
               ].map((stat, index) => (
                 <div 
                   key={index} 

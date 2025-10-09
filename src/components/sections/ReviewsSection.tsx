@@ -7,10 +7,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
+import { useI18n } from '@/i18n';
+
 export default function ReviewsSection() {
   const { hotelId } = useHotel();
   const [rows, setRows] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t, locale } = useI18n();
 
   useEffect(() => {
     let active = true;
@@ -46,7 +49,10 @@ export default function ReviewsSection() {
     };
   }, [hotelId]);
 
-  const dateFormatter = useMemo(() => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }), []);
+  const dateFormatter = useMemo(() => {
+    const map: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
+    return new Intl.DateTimeFormat(map[locale] || 'pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  }, [locale]);
 
   const summary = useMemo(() => {
     if (!rows.length) return { average: 0, count: 0 };
@@ -77,14 +83,14 @@ export default function ReviewsSection() {
   const canShowMore = useMemo(() => displaySorted.length > visibleCount, [displaySorted.length, visibleCount]);
 
   return (
-    <section id="avaliacoes" className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
+    <section id="reviews" className="py-20 px-4 sm:px-6 lg:px-8 bg-primary/10 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 space-y-4">
           <h2 className="text-4xl md:text-5xl font-bold text-white">
-            Avaliações dos <span className="text-primary">Clientes</span>
+            {t('sections.reviews.titlePrefix')} <span className="text-primary">{t('sections.reviews.titleHighlight')}</span>
           </h2>
           <p className="max-w-2xl mx-auto text-white/90">
-            Opiniões reais de quem já se hospedou conosco e viveu experiências memoráveis.
+            {t('sections.reviews.subtitle')}
           </p>
           {!loading && summary.count > 0 && (
             <div className="flex justify-center">
@@ -94,7 +100,7 @@ export default function ReviewsSection() {
                   {summary.average.toFixed(1)}
                 </div>
                 <span className="text-sm text-muted-foreground">
-                  {summary.count} {summary.count === 1 ? 'avaliação' : 'avaliações'}
+                  {summary.count} {summary.count === 1 ? t('sections.reviews.singular') : t('sections.reviews.plural')}
                 </span>
               </div>
             </div>
@@ -102,9 +108,9 @@ export default function ReviewsSection() {
         </div>
 
         {loading ? (
-          <p className="text-center text-muted-foreground">Carregando avaliações…</p>
+          <p className="text-center text-muted-foreground">{t('sections.reviews.loading')}</p>
         ) : display.length === 0 ? (
-          <p className="text-center text-muted-foreground">Ainda não há avaliações publicadas.</p>
+          <p className="text-center text-muted-foreground">{t('sections.reviews.empty')}</p>
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -127,13 +133,13 @@ export default function ReviewsSection() {
                           />
                         ))}
                       </div>
-                      {review.is_featured && <Badge variant="outline" className="text-xs uppercase tracking-wide text-primary">Destaque</Badge>}
+                      {review.is_featured && <Badge variant="outline" className="text-xs uppercase tracking-wide text-primary">{t('sections.reviews.featured')}</Badge>}
                     </div>
                     <p className="text-sm leading-relaxed text-foreground">
-                      {review.comment && review.comment.length > 0 ? review.comment : 'Sem comentário adicional.'}
+                      {review.comment && review.comment.length > 0 ? review.comment : t('sections.reviews.noComment')}
                     </p>
                     <div className="text-xs text-muted-foreground">
-                      {review.created_at ? dateFormatter.format(new Date(review.created_at)) : 'Recente'}
+                      {review.created_at ? dateFormatter.format(new Date(review.created_at)) : t('sections.reviews.recent')}
                     </div>
                   </CardContent>
                 </Card>
@@ -142,7 +148,7 @@ export default function ReviewsSection() {
             {canShowMore && (
               <div className="mt-10 flex justify-center">
                 <Button size="lg" onClick={() => setVisibleCount(displaySorted.length)}>
-                  Ver mais
+                  {t('sections.reviews.viewMore')}
                 </Button>
               </div>
             )}
