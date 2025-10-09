@@ -1,4 +1,5 @@
 import { HeroSection } from '@/components/sections/HeroSection';
+import { HeroSection } from '@/components/sections/HeroSection';
 import { RoomsSection } from '@/components/sections/RoomsSection';
 import { ReservationForm } from '@/components/forms/ReservationForm';
 import { Footer } from '@/components/layout/Footer';
@@ -11,6 +12,7 @@ import FAQSection from '@/components/sections/FAQSection';
 import Seo from '@/components/Seo';
 import Reveal from '@/components/ui/Reveal';
 import { useI18n } from '@/i18n';
+import { Navbar } from '@/components/layout/Navbar';
 
 const Index = () => {
   const { heroUrl } = useHeroImage();
