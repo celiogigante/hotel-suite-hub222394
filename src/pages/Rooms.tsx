@@ -127,7 +127,7 @@ const Rooms = () => {
                       </div>
                       <div className="text-right">
                         <div className="text-2xl font-bold text-primary">R$ {room.price.toFixed(2)}</div>
-                        <div className="text-xs text-muted-foreground">{t('common.perNight')}</div>
+                        <div className="text-xs text-muted-foreground">{t('sections.rooms.perNight')}</div>
                       </div>
                     </div>
 
