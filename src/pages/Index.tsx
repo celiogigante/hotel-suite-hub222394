@@ -1,5 +1,4 @@
 import { HeroSection } from '@/components/sections/HeroSection';
-import { HeroSection } from '@/components/sections/HeroSection';
 import { RoomsSection } from '@/components/sections/RoomsSection';
 import { ReservationForm } from '@/components/forms/ReservationForm';
 import { Footer } from '@/components/layout/Footer';
