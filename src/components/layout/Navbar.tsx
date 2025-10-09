@@ -251,10 +251,10 @@ export const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 backdrop-blur" style={{ background: "hsl(var(--navbar-background) / 0.85)", borderTopColor: "hsl(var(--navbar-border) / 0.12)" }}>
-              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
-              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
-              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
-              <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
+              <Link to="/quartos" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
+              <Link to="/galeria" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
+              <Link to="/sobre" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
+              <Link to="/contato" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
               <div className="pt-4 space-y-2">
                 {!isAuthenticated ? (
                   <>
