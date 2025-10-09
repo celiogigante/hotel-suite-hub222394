@@ -33,8 +33,6 @@ export default function LanguageSwitcher() {
       const url = new URL(window.location.href);
       url.searchParams.set('lang', l);
       window.history.replaceState({}, '', url.toString());
-      // small delay to allow setLocale to propagate then reload
-      setTimeout(() => window.location.reload(), 150);
     } catch (e) {
       // if window is not available, ignore
     }
