@@ -56,8 +56,7 @@ export const Navbar = () => {
     const load = async () => {
       if (!hotelId) {
         if (active) {
-          setLogoUrl(defaultLogo);
-          setLogoScalePercent(100);
+          setLogoUrl(null);
         }
         return;
       }
