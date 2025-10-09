@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
 
+const storageKeyForHotel = (hotelId: string) => `palette_tokens::${hotelId}`;
+
 export const applyPaletteTokens = (tokens: Record<string, string> | null | undefined) => {
   if (typeof document === 'undefined' || !tokens) return;
   const root = document.documentElement;
@@ -9,6 +11,24 @@ export const applyPaletteTokens = (tokens: Record<string, string> | null | undef
     const cssVar = `--${k}`;
     try { root.style.setProperty(cssVar, v); } catch {}
   });
+};
+
+export const readPersistedPaletteTokens = (hotelId: string): Record<string, string> | null => {
+  if (!hotelId || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(storageKeyForHotel(hotelId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') return parsed as Record<string, string>;
+  } catch {}
+  return null;
+};
+
+export const persistPaletteTokens = (hotelId: string, tokens: Record<string, string> | null | undefined) => {
+  if (!hotelId || typeof window === 'undefined' || !tokens) return;
+  try {
+    window.localStorage.setItem(storageKeyForHotel(hotelId), JSON.stringify(tokens));
+  } catch {}
 };
 
 export const useThemePalette = () => {
