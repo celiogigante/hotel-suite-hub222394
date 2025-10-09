@@ -1,4 +1,3 @@
-import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
