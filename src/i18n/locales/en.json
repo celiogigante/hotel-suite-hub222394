@@ -52,7 +52,165 @@
       "all": "All",
       "emptyMessage": "No public images found. Create a \"gallery\" bucket in Supabase Storage and make it public.",
       "viewMore": "View more photos"
+    },
+    "features": {
+      "title": "Features",
+      "subtitle": "Everything you need to run your hotel efficiently and delight guests.",
+      "items": {
+        "booking": { "title": "Smart Bookings", "desc": "Reservation management with real-time availability, blocks, and controlled overbooking." },
+        "frontdesk": { "title": "Front Desk", "desc": "Fast check-in/checkout, guest organization, preferences, and history." },
+        "payments": { "title": "Integrated Payments", "desc": "Card and PIX charges, automated invoices and receipts." },
+        "security": { "title": "Data Security", "desc": "Authentication, access control, and LGPD/GDPR compliance." },
+        "reports": { "title": "Reports & KPIs", "desc": "Occupancy, revenue, channels, and real-time performance KPIs." },
+        "i18n": { "title": "Multilingual & Currencies", "desc": "Content in multiple languages and support for different currencies." },
+        "responsive": { "title": "Responsive & Mobile", "desc": "Perfect mobile usability for your staff and guests." },
+        "integrations": { "title": "Integrations", "desc": "Connects to payments, invoicing, and other systems." }
+      }
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Find answers about implementation, support, and plans.",
+      "q1": "How does the trial period work?",
+      "a1": "You can sign up and test for free for 14 days. No credit card required.",
+      "q2": "Is there support and training?",
+      "a2": "Yes. We offer support via email and WhatsApp, plus onboarding materials.",
+      "q3": "Can I cancel anytime?",
+      "a3": "Yes, the plan can be canceled at any time without fees.",
+      "q4": "How are the prices?",
+      "a4": "Plans vary according to the number of rooms and features. Check the Pricing page.",
+      "q5": "Is the data secure?",
+      "a5": "Yes. We use authentication and security standards aligned with LGPD/GDPR."
+    },
+    "location": {
+      "titlePrefix": "Our",
+      "titleHighlight": "Location",
+      "subtitle": "We are in a prime area with easy access to main attractions.",
+      "mapTitle": "Map"
+    },
+    "reviews": {
+      "titlePrefix": "Guest",
+      "titleHighlight": "Reviews",
+      "subtitle": "Real opinions from guests who stayed with us and had memorable experiences.",
+      "singular": "review",
+      "plural": "reviews",
+      "loading": "Loading reviews…",
+      "empty": "No reviews published yet.",
+      "featured": "Featured",
+      "noComment": "No additional comment.",
+      "recent": "Recent",
+      "viewMore": "View more"
     }
+  },
+  "reservation": {
+    "titlePrefix": "Make Your",
+    "titleHighlight": "Reservation",
+    "subtitle": "Fill in the details below and secure your stay with us",
+    "formTitle": "Reservation Details",
+    "checkIn": "Check-in Date",
+    "checkOut": "Check-out Date",
+    "guests": "Number of Guests",
+    "select": "Select",
+    "person": "Person",
+    "people": "People",
+    "roomType": "Room Type",
+    "chooseRoomType": "Choose the room type",
+    "noRoomTypes": "No room types available",
+    "personalData": "Personal Data",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Your full name",
+    "email": "Email",
+    "emailPlaceholder": "your@email.com",
+    "phone": "Phone",
+    "phonePlaceholder": "(00) 00000-0000",
+    "specialRequests": "Special Requests (Optional)",
+    "specialRequestsPlaceholder": "Any special request for your stay?",
+    "summary": "Reservation Summary",
+    "summaryRoomType": "Room type:",
+    "notSelected": "Not selected",
+    "nights": "Nights",
+    "estimatedTotal": "Estimated total:",
+    "processing": "Processing...",
+    "confirm": "Confirm Reservation",
+    "successTitle": "Reservation created!",
+    "total": "Total",
+    "code": "Code",
+    "errors": {
+      "loadTypes": "Error loading room types",
+      "noHotelTitle": "Hotel not found",
+      "noHotelDesc": "No active hotel configured.",
+      "selectRoomType": "Select a room type",
+      "invalidPeriodTitle": "Invalid period",
+      "invalidPeriodDesc": "Check the check-in and check-out dates.",
+      "createTitle": "Error creating reservation",
+      "tryAgain": "Please try again in a moment."
+    }
+  },
+  "rooms": {
+    "title": "Our Rooms",
+    "subtitle": "Discover accommodation options for every taste and need, from essential comfort to refined luxury.",
+    "filterByCategory": "Filter by category:",
+    "amenities": "Amenities:",
+    "viewDetails": "View Details",
+    "reserve": "Reserve",
+    "empty": "No rooms found in this category.",
+    "categories": {
+      "all": "All Rooms",
+      "luxury": "Luxury",
+      "executive": "Executive",
+      "family": "Family",
+      "standard": "Standard"
+    }
+  },
+  "contact": {
+    "title": "Contact Us",
+    "subtitle": "We’re here to help! Get in touch and we’ll be happy to answer your questions and meet your needs.",
+    "formTitle": "Send your Message",
+    "fullName": "Full Name",
+    "email": "Email",
+    "phone": "Phone",
+    "subject": "Subject",
+    "message": "Message",
+    "messagePlaceholder": "Describe how we can help you...",
+    "sending": "Sending...",
+    "send": "Send Message",
+    "infoTitle": "Contact Information",
+    "infoSubtitle": "Our team is always available to assist you. Choose the best way to contact us.",
+    "mapLabel": "Location Map",
+    "sentTitle": "Message sent!",
+    "sentDesc": "We will contact you soon.",
+    "address": "Address",
+    "hours": "Hours",
+    "hoursValue": "Front desk: 24 hours\nReservations: 8am to 10pm"
+  },
+  "about": {
+    "title": "About Our Hotel",
+    "heroSubtitle": "A unique hospitality experience, combining tradition and modernity to provide unforgettable moments.",
+    "ourHistory": "Our History",
+    "addressLabel": "Address",
+    "readyToWelcome": "Our team is ready to welcome you with comfort and attention to detail.",
+    "imageAlt": "Hotel Image",
+    "whyChooseTitle": "Why Choose Our Hotel?",
+    "whyChooseSubtitle": "Discover the differences that make our stay unique",
+    "features": {
+      "excellence": { "title": "Service Excellence", "desc": "Personalized service 24 hours a day" },
+      "rating": { "title": "5-Star Rating", "desc": "Recognized by top travel sites" },
+      "team": { "title": "Experienced Team", "desc": "Qualified and dedicated professionals" },
+      "quality": { "title": "Guaranteed Quality", "desc": "International hospitality certifications" }
+    },
+    "stats": {
+      "years": "Years of Experience",
+      "guests": "Satisfied Guests",
+      "rooms": "Available Rooms",
+      "rating": "Average Rating"
+    }
+  },
+  "whatsapp": {
+    "defaultMessage": "Hello! I'd like more information.",
+    "aria": "Contact us on WhatsApp"
+  },
+  "common": {
+    "person": "person",
+    "people": "people"
   },
   "footer": {
     "brandAlt": "Model Hotel",
