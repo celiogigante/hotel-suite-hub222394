@@ -104,7 +104,7 @@ export const Navbar = () => {
 
   return (
     <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
-      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8 pr-28">
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8 pr-44">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
