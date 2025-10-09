@@ -84,7 +84,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nenhuma paleta retornada');
       setPalettes(rows);
       const def = rows.find((r:any) => r.is_default) || rows[0];
-      if (def?.tokens) applyTokens(def.tokens);
+      if (def?.tokens) applyTokens(def.tokens, true);
       toast({ title: 'Paletas criadas', description: `${rows.length} paleta(s)` });
     } catch (e:any) {
       toast({ title: 'Erro ao gerar paletas', description: e?.message || String(e), variant: 'destructive' });
@@ -99,7 +99,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
       const rows = (res && (res as any).data) || [];
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao criar');
       setPalettes((prev) => [rows[0], ...prev]);
-      if (isDefault && rows[0]?.tokens) applyTokens(rows[0].tokens);
+      if (isDefault && rows[0]?.tokens) applyTokens(rows[0].tokens, true);
       resetForm();
       toast({ title: 'Paleta criada' });
     } catch (e:any) {
@@ -117,7 +117,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
       setPalettes((prev) => prev.map((p) => (p.id === id ? row : (row.is_default ? { ...p, is_default: false } : p))));
       setEditing(null);
       toast({ title: 'Paleta atualizada' });
-      if (row.is_default && row.tokens) applyTokens(row.tokens);
+      if (row.is_default && row.tokens) applyTokens(row.tokens, true);
     } catch (e:any) {
       toast({ title: 'Erro ao atualizar', description: e?.message || String(e), variant: 'destructive' });
     }
@@ -138,17 +138,17 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
     try {
       await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, is_default: true });
       setPalettes((prev) => prev.map((x) => ({ ...x, is_default: x.id === p.id })));
-      applyTokens(p.tokens);
+      applyTokens(p.tokens, true);
       toast({ title: 'Definida como padrão', description: p.name });
     } catch (e:any) {
       toast({ title: 'Erro ao definir padrão', description: e?.message || String(e), variant: 'destructive' });
     }
   };
 
-  const applyTokens = (tokens: Record<string,string>) => {
+  const applyTokens = (tokens: Record<string,string>, shouldPersist = false) => {
     try {
       window.dispatchEvent(new CustomEvent('palette:apply', { detail: tokens }));
-      if (hotelId) persistPaletteTokens(hotelId, tokens);
+      if (shouldPersist && hotelId) persistPaletteTokens(hotelId, tokens);
     } catch {}
   };
 
