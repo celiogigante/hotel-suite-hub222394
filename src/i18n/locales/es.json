@@ -34,5 +34,43 @@
   "seo": {
     "title": "Hotel Modelo - Experiencia Inolvidable",
     "description": "Hotel de 5 estrellas con habitaciones de lujo, ubicación privilegiada y servicio excepcional. Reserva en línea y vive una experiencia inolvidable."
+  },
+  "sections": {
+    "rooms": {
+      "titlePrefix": "Nuestros",
+      "titleHighlight": "Habitaciones",
+      "subtitle": "Elige entre nuestras opciones de alojamiento, cada una diseñada para brindar la máxima comodidad y una experiencia inolvidable.",
+      "perNight": "por noche",
+      "reserveNow": "Reservar Ahora",
+      "viewDetails": "Ver Detalles",
+      "viewAll": "Ver Todas las Habitaciones"
+    },
+    "gallery": {
+      "titlePrefix": "Nuestra",
+      "titleHighlight": "Galería",
+      "subtitle": "Explora momentos capturados en el hotel. Ve más fotos en la página completa de la galería.",
+      "all": "Todos",
+      "emptyMessage": "No se encontraron imágenes públicas. Crea un bucket \"gallery\" en Supabase Storage y hazlo público.",
+      "viewMore": "Ver más fotos"
+    }
+  },
+  "footer": {
+    "brandAlt": "Hotel Modelo",
+    "brandDescription": "Tu experiencia de lujo y comodidad comienza aquí. Hotel 5 estrellas con ubicación privilegiada.",
+    "quickLinksTitle": "Enlaces Rápidos",
+    "servicesTitle": "Servicios",
+    "serviceSpa": "Spa & Wellness",
+    "serviceRestaurant": "Restaurante",
+    "servicePool": "Piscina",
+    "serviceGym": "Gimnasio",
+    "serviceEvents": "Eventos",
+    "contactTitle": "Contacto",
+    "addressLine1": "Av. Beira Mar, 1234",
+    "addressLine2": "Copacabana - Rio de Janeiro",
+    "phone": "(11) 99999-9999",
+    "email": "contato@hotelmodelo.com",
+    "copyright": "© 2024 Hotel Modelo. Todos los derechos reservados.",
+    "privacy": "Política de Privacidad",
+    "terms": "Términos de Uso"
   }
 }

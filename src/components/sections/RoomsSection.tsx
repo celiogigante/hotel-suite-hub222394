@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Wifi, Car, Coffee, Users, Bath } from 'lucide-react';
+import { Wifi, Car, Coffee, Users, Bath, Calendar } from 'lucide-react';
 import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,6 +10,8 @@ import type { Database } from '@/integrations/supabase/types';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import roomLuxury from '@/assets/room-luxury.jpg';
 import roomStandard from '@/assets/room-standard.jpg';
+import { useI18n } from '@/i18n';
+import { useMemo, useState, useEffect } from 'react';
 
 type RoomCard = {
   id: string | number;
@@ -32,7 +33,7 @@ const optimizeImageUrl = (url: unknown): string => {
     const separator = url.includes('?') ? '&' : '?';
     return `${url}${separator}tr=f-webp,q-90`;
   }
-  return url;
+  return url as string;
 };
 
 const normalizeStringArray = (value: unknown): string[] => {
@@ -43,7 +44,7 @@ const normalizeStringArray = (value: unknown): string[] => {
   }
   if (typeof value === 'string') {
     return value
-      .split(/[\n,;•\-|]+/)
+      .split(/[,;•\-\|\n]+/)
       .map((item) => item.trim())
       .filter(Boolean);
   }
@@ -83,6 +84,7 @@ export const RoomsSection = () => {
   const { scrollToSection } = useScrollTo();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<RoomCard[] | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     let mounted = true;
@@ -120,11 +122,10 @@ export const RoomsSection = () => {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16 animate-fade-in">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Nossos <span className="text-primary">Quartos</span>
+            {t('sections.rooms.titlePrefix')} <span className="text-primary">{t('sections.rooms.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-white/90 max-w-2xl mx-auto">
-            Escolha entre nossas opções de acomodação, cada uma projetada para
-            proporcionar máximo conforto e uma experiência inesquecível.
+            {t('sections.rooms.subtitle')}
           </p>
         </div>
 
@@ -169,7 +170,7 @@ export const RoomsSection = () => {
                           <div className="text-3xl font-bold text-primary">
                             R$ {room.price}
                           </div>
-                          <div className="text-sm text-muted-foreground">por noite</div>
+                          <div className="text-sm text-muted-foreground">{t('sections.rooms.perNight')}</div>
                         </div>
                       </div>
 
@@ -194,11 +195,11 @@ export const RoomsSection = () => {
                           onClick={() => scrollToSection('reservation')}
                           className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground hover-scale"
                         >
-                          Reservar Agora
+                          {t('sections.rooms.reserveNow')}
                         </Button>
                         <Link to="/quartos" className="flex-1">
                           <Button variant="outline" className="w-full hover-scale">
-                            Ver Detalhes
+                            {t('sections.rooms.viewDetails')}
                           </Button>
                         </Link>
                       </div>
@@ -219,7 +220,7 @@ export const RoomsSection = () => {
               variant="outline"
               className="shadow-elegant hover-scale transition-elegant"
             >
-              Ver Todos os Quartos
+              {t('sections.rooms.viewAll')}
             </Button>
           </Link>
         </div>

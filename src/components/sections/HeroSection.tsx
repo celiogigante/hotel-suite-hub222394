@@ -1,11 +1,14 @@
-import { Calendar, MapPin, Star, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Star, MapPin, Calendar, ChevronDown } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 type HeroSectionProps = {
   imageUrl?: string | null;
 };
 
 export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
+  const { t } = useI18n();
+
   const scrollToReservation = () => {
     const element = document.getElementById('reservation');
     element?.scrollIntoView({ behavior: 'smooth' });
@@ -18,7 +21,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
       {heroImage ? (
         <img
           src={heroImage}
-          alt="Hero"
+          alt={t('hero.fiveStars')}
           className="absolute inset-0 w-full h-full object-cover block md:hidden"
           loading="eager"
           fetchPriority="high"
@@ -45,28 +48,27 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
               <Star key={i} className="w-5 h-5 fill-primary text-primary" />
             ))}
           </div>
-          <span className="ml-2 text-lg">Hotel 5 Estrelas</span>
+          <span className="ml-2 text-lg">{t('hero.fiveStars')}</span>
         </div>
 
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
-          Experiência
-          <span className="block text-primary">Inesquecível</span>
+          {t('hero.title1')}
+          <span className="block text-primary">{t('hero.title2')}</span>
         </h1>
 
         <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-2xl mx-auto">
-          Desfrute do máximo em luxo e conforto. Quartos elegantes, serviço excepcional
-          e localização privilegiada para suas férias perfeitas.
+          {t('hero.subtitle')}
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
           <div className="flex items-center text-white/80">
             <MapPin className="w-5 h-5 mr-2" />
-            <span>Localização Premium</span>
+            <span>{t('hero.premiumLocation')}</span>
           </div>
           <div className="hidden sm:block w-px h-6 bg-primary/40"></div>
           <div className="flex items-center text-white/80">
             <Calendar className="w-5 h-5 mr-2" />
-            <span>Disponível Todo Ano</span>
+            <span>{t('hero.allYear')}</span>
           </div>
         </div>
 
@@ -77,7 +79,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
             className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-gold transition-bounce hover-scale"
           >
             <Calendar className="w-5 h-5 mr-2" />
-            Reservar Agora
+            {t('hero.reserveNow')}
           </Button>
           <Button
             size="lg"
@@ -85,14 +87,14 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
             onClick={() => { window.location.href = '/quartos'; }}
             className="bg-transparent border-primary/40 text-white hover:text-white hover:bg-primary/15 transition-bounce"
           >
-            Ver Quartos
+            {t('hero.viewRooms')}
           </Button>
         </div>
       </div>
 
       <div className="absolute bottom-8 inset-x-0 flex justify-center animate-bounce pointer-events-none">
         <div className="flex flex-col items-center gap-2 text-white/80">
-          <span className="text-sm">Role para baixo</span>
+          <span className="text-sm">{t('hero.scrollDown')}</span>
           <ChevronDown className="w-5 h-5" />
         </div>
       </div>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,6 +9,8 @@ import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldSh
 import { LightboxCarousel } from '@/components/ui/lightbox';
 import Reveal from '@/components/ui/Reveal';
 import { safeFetch } from '@/lib/utils';
+import { useI18n } from '@/i18n';
+import { useEffect, useState } from 'react';
 
 type Item = { name: string; url: string; thumbnail?: string | null; width?: number | null; height?: number | null };
 
@@ -20,6 +21,7 @@ export const GallerySection = () => {
   const [selected, setSelected] = useState<string[]>([]);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const { t } = useI18n();
 
   useEffect(() => {
     const listFromImageKit = async (): Promise<Item[] | null> => {
@@ -115,10 +117,10 @@ export const GallerySection = () => {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Nossa <span className="text-primary">Galeria</span>
+            {t('sections.gallery.titlePrefix')} <span className="text-primary">{t('sections.gallery.titleHighlight')}</span>
           </h2>
           <p className="text-white max-w-2xl mx-auto">
-            Explore momentos registrados no hotel. Veja mais fotos na página completa da galeria.
+            {t('sections.gallery.subtitle')}
           </p>
         </div>
 
@@ -129,7 +131,7 @@ export const GallerySection = () => {
               size="sm"
               onClick={() => setSelected([])}
             >
-              Todos
+              {t('sections.gallery.all')}
             </Button>
             {getFiltersWithCounts(gIndex).map((f) => (
               <Button
@@ -153,7 +155,7 @@ export const GallerySection = () => {
         ) : (selected.length ? filterItemsBySelected(items, gIndex as any, selected) : items).length === 0 ? (
           <Card className="border-border/50">
             <CardContent className="p-6 text-center text-muted-foreground">
-              Nenhuma imagem pública encontrada. Crie o bucket "gallery" no Supabase Storage e torne-o público.
+              {t('sections.gallery.emptyMessage')}
             </CardContent>
           </Card>
         ) : (
@@ -198,7 +200,7 @@ export const GallerySection = () => {
         <div className="text-center mt-10">
           <Link to="/galeria">
             <Button variant="outline" size="lg" className="hover-scale">
-              Ver mais fotos
+              {t('sections.gallery.viewMore')}
             </Button>
           </Link>
         </div>
