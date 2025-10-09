@@ -239,7 +239,7 @@ export const Navbar = () => {
               variant="ghost"
               size="sm"
               aria-label={isMenuOpen ? t('navbar.ariaCloseMenu') : t('navbar.ariaOpenMenu')}
-              className="text-white hover:bg-white/10 focus-visible:ring-white"
+              className="hover:bg-white/10 focus-visible:ring-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
