@@ -150,6 +150,26 @@ const Admin = () => {
     setLogoInput(logoPreview || '');
   }, [logoPreview]);
 
+  // Persist any pending logo once hotelId becomes available
+  useEffect(() => {
+    const persistPendingLogo = async () => {
+      try {
+        if (!hotelId) return;
+        const pending = localStorage.getItem('pending_logo_url');
+        if (!pending) return;
+        await functionsApi.upsertHotelSettings({ hotel_id: hotelId, logo_url: pending });
+        setBranding((prev) => ({ ...prev, logo_url: pending }));
+        setLogoPreview(pending);
+        setLogoInput(pending);
+        localStorage.removeItem('pending_logo_url');
+        toast({ title: 'Logo salva', description: 'Logo aplicada ao hotel.' });
+      } catch (e: any) {
+        toast({ title: 'Erro ao salvar logo pendente', description: e?.message || String(e), variant: 'destructive' });
+      }
+    };
+    void persistPendingLogo();
+  }, [hotelId]);
+
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseAnon, setSupabaseAnon] = useState('');
@@ -984,17 +1004,20 @@ const clearRealtime = () => {
 
   const applyLogoFromUrl = async (url: string) => {
     try {
-      if (!hotelId) {
-        toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
-        return;
-      }
-      const payload: any = { hotel_id: hotelId, logo_url: url };
-      await functionsApi.upsertHotelSettings(payload);
+      // Update UI immediately
       setBranding((prev) => ({ ...prev, logo_url: url }));
       setLogoPreview(url);
       setLogoInput(url);
-      toast({ title: 'Logo atualizada', description: 'Logo aplicada.' });
       setShowLogoPicker(false);
+
+      // Persist now if hotelId is ready, otherwise queue to localStorage
+      if (hotelId) {
+        await functionsApi.upsertHotelSettings({ hotel_id: hotelId, logo_url: url });
+        toast({ title: 'Logo atualizada', description: 'Logo aplicada.' });
+      } else {
+        try { localStorage.setItem('pending_logo_url', url); } catch {}
+        toast({ title: 'Logo aplicada', description: 'Será salva assim que o hotel carregar.' });
+      }
     } catch (err: any) {
       toast({ title: 'Erro ao atualizar logo', description: err.message, variant: 'destructive' });
     }
@@ -1003,11 +1026,6 @@ const clearRealtime = () => {
   const handleLogoUploadInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fl = e.target.files;
     if (!fl || fl.length === 0) return;
-    if (!hotelId) {
-      toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
-      e.target.value = '';
-      return;
-    }
     try {
       await uploadToImageKit(fl);
       const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
@@ -1022,10 +1040,6 @@ const clearRealtime = () => {
   };
 
   const handleToggleLogoPicker = () => {
-    if (!hotelId) {
-      toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
-      return;
-    }
     const willShow = !showLogoPicker;
     setShowLogoPicker(willShow);
     if (willShow) {
@@ -1682,7 +1696,7 @@ const clearRealtime = () => {
                       )}
                     </div>
                     <div className="space-y-2 w-full md:w-auto">
-                      <Button variant="outline" onClick={handleToggleLogoPicker} disabled={!hotelId}>
+                      <Button variant="outline" onClick={handleToggleLogoPicker}>
                         {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
                       </Button>
                       <div>
@@ -1963,7 +1977,7 @@ const clearRealtime = () => {
           <TabsContent value="integrations" className="mt-6 hidden">
             <Card>
               <CardHeader>
-                <CardTitle>Integrações por hotel</CardTitle>
+                <CardTitle>Integra��ões por hotel</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 <p className="text-sm text-muted-foreground">
