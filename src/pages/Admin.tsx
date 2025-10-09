@@ -137,11 +137,18 @@ const Admin = () => {
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   // Logo settings
   const [logoPreview, setLogoPreview] = useState<string>('');
+  const [logoInput, setLogoInput] = useState<string>('');
   const [showLogoPicker, setShowLogoPicker] = useState(false);
 
   useEffect(() => {
-    setLogoPreview(branding.logo_url || '');
+    const url = branding.logo_url || '';
+    setLogoPreview(url);
+    setLogoInput(url);
   }, [branding.logo_url]);
+
+  useEffect(() => {
+    setLogoInput(logoPreview || '');
+  }, [logoPreview]);
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
