@@ -10,6 +10,7 @@ import es from './locales/es.json';
 import { supabase } from '@/integrations/supabase/client';
 
 const DICTS: Record<Locale, Record<string, any>> = { pt, en, es };
+const NAMESPACE = 'default';
 
 function get(obj: any, path: string, fallback?: string): string {
   if (!path) return fallback || '';
@@ -60,12 +61,46 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     try { localStorage.setItem(STORAGE_KEY, l); } catch {}
+    try { document.documentElement.lang = l; } catch {}
   }, []);
 
+  // Allow URL override via ?lang=pt|en|es
   useEffect(() => {
-    try { document.documentElement.lang = locale; } catch {}
-  }, [locale]);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('lang') || '').trim().toLowerCase();
+      if (q && (['pt','en','es'] as Locale[]).includes(q as Locale)) {
+        setLocale(q as Locale);
+      }
+    } catch {}
+  }, [setLocale]);
 
+  // On mount and on auth changes, sync locale with Supabase user metadata if available
+  useEffect(() => {
+    let mounted = true;
+    const apply = (l: any) => {
+      const code = typeof l === 'string' ? (l.trim() as Locale) : undefined;
+      if (!code) return;
+      if ((['pt','en','es'] as Locale[]).includes(code)) {
+        setLocale(code);
+      }
+    };
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      const meta = (data.user?.user_metadata as any) || (data.user?.app_metadata as any) || {};
+      apply(meta.locale);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      const meta = (session?.user?.user_metadata as any) || (session?.user?.app_metadata as any) || {};
+      apply(meta.locale);
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [setLocale]);
+
+  // Load translations for current locale
   useEffect(() => {
     let mounted = true;
     async function load() {
@@ -73,27 +108,40 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         const result = await supabase
           .from('translations' as any)
           .select('key, value')
+          .eq('namespace', NAMESPACE)
           .eq('locale', locale)
           .limit(10000) as any;
-        
+
         const data = result?.data;
         const error = result?.error;
-        
+
         if (!error && data && mounted) {
           const map: Record<string, string> = {};
           for (const row of data) {
             if (row && row.key) map[row.key] = row.value ?? '';
           }
           setRemoteMap(map);
-        } else {
+        } else if (mounted) {
           setRemoteMap({});
         }
       } catch (e) {
-        setRemoteMap({});
+        if (mounted) setRemoteMap({});
       }
     }
     load();
-    return () => { mounted = false; };
+
+    // Realtime updates for translations of the active locale
+    const channel = supabase
+      .channel(`i18n-translations-${locale}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'translations', filter: `namespace=eq.${NAMESPACE},locale=eq.${locale}` }, () => {
+        load();
+      })
+      .subscribe();
+
+    return () => {
+      mounted = false;
+      supabase.removeChannel(channel);
+    };
   }, [locale]);
 
   const dict = useMemo(() => DICTS[locale] || DICTS.pt, [locale]);

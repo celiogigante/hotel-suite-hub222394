@@ -204,6 +204,35 @@
       "rating": "Average Rating"
     }
   },
+  "amenities": {
+    "wifi_free": "Free Wi‑Fi",
+    "wifi_premium": "Premium Wi‑Fi",
+    "parking": "Parking",
+    "room_service": "Room Service",
+    "spa": "Spa",
+    "ocean_view": "Ocean view",
+    "bathtub": "Bathtub",
+    "hydro_bath": "Hot tub",
+    "minibar": "Minibar included",
+    "tv": "TV",
+    "smart_tv": "Smart TV",
+    "ac": "Air conditioning",
+    "safe": "Safe",
+    "balcony": "Balcony",
+    "pool": "Pool",
+    "gym": "Gym",
+    "sea_transfer": "Boat transfer",
+    "no_smoke": "Non‑smoking",
+    "king_bed": "King bed",
+    "max_2p": "Up to 2 people",
+    "max_4p": "Up to 4 people",
+    "breakfast": "Breakfast",
+    "power_backup": "Power backup",
+    "baby_crib": "Baby crib available",
+    "pet_friendly": "Pet friendly",
+    "wine": "Wine cellar",
+    "fan": "Fan"
+  },
   "whatsapp": {
     "defaultMessage": "Hello! I'd like more information.",
     "aria": "Contact us on WhatsApp"

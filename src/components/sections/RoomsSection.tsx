@@ -1,5 +1,5 @@
 import { Wifi, Car, Coffee, Users, Bath, Calendar } from 'lucide-react';
-import { getAmenityIcon, getAmenityLabel } from '@/lib/amenities';
+import { getAmenityIcon, normalizeAmenityKeys } from '@/lib/amenities';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -149,7 +149,7 @@ export const RoomsSection = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-overlay opacity-0 group-hover:opacity-30 transition-opacity duration-300" />
                       <div className="absolute bottom-4 left-4 right-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <p className="text-sm">{room.description}</p>
+                        <p className="text-sm">{(() => { const v = t(`home_room_cards.${room.id}.description`); return v === `home_room_cards.${room.id}.description` ? room.description : v; })()}</p>
                       </div>
                       {room.size && (
                         <div className="absolute top-4 right-4">
@@ -163,8 +163,8 @@ export const RoomsSection = () => {
                     <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex justify-between items-start mb-4">
                         <div>
-                          <h3 className="text-2xl font-bold mb-2">{room.name}</h3>
-                          <p className="text-muted-foreground">{room.description}</p>
+                          <h3 className="text-2xl font-bold mb-2">{(() => { const v = t(`home_room_cards.${room.id}.name`); return v === `home_room_cards.${room.id}.name` ? room.name : v; })()}</h3>
+                          <p className="text-muted-foreground">{(() => { const v = t(`home_room_cards.${room.id}.description`); return v === `home_room_cards.${room.id}.description` ? room.description : v; })()}</p>
                         </div>
                         <div className="text-right">
                           <div className="text-3xl font-bold text-primary">
@@ -177,13 +177,15 @@ export const RoomsSection = () => {
 
                       {room.amenities.length > 0 && (
                         <div className="grid grid-cols-2 gap-4 mb-6 min-h-[96px] max-h-[96px] overflow-hidden">
-                          {room.amenities.map((amenity, i) => {
+                          {normalizeAmenityKeys(room.amenities).map((amenity, i) => {
                             const Icon = getAmenityIcon(amenity);
-                            const label = getAmenityLabel(amenity);
+                            const key = `amenities.${amenity}`;
+                            const label = t(key);
+                            const text = label === key ? amenity : label;
                             return (
                               <div key={i} className="flex items-center space-x-2">
                                 <Icon className="w-4 h-4 text-primary" />
-                                <span className="text-sm">{label}</span>
+                                <span className="text-sm">{text}</span>
                               </div>
                             );
                           })}

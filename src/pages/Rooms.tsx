@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar, Filter } from 'lucide-react';
-import { getAmenityIcon, getAmenityLabel, normalizeAmenityKeys } from '@/lib/amenities';
+import { getAmenityIcon, normalizeAmenityKeys } from '@/lib/amenities';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 
@@ -123,7 +123,7 @@ const Rooms = () => {
                   <CardContent className="p-6 space-y-4 flex flex-col h-full">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h3 className="text-xl font-bold text-foreground">{room.name}</h3>
+                        <h3 className="text-xl font-bold text-foreground">{(() => { const v = t(`room_types.${room.id}.name`); return v === `room_types.${room.id}.name` ? room.name : v; })()}</h3>
                       </div>
                       <div className="text-right">
                         <div className="text-2xl font-bold text-primary">R$ {room.price.toFixed(2)}</div>
@@ -131,18 +131,20 @@ const Rooms = () => {
                       </div>
                     </div>
 
-                    <p className="text-muted-foreground text-sm min-h-[40px] max-h-[40px] overflow-hidden">{room.description}</p>
+                    <p className="text-muted-foreground text-sm min-h-[40px] max-h-[40px] overflow-hidden">{(() => { const v = t(`room_types.${room.id}.description`); return v === `room_types.${room.id}.description` ? room.description : v; })()}</p>
 
                     <div>
                       <h4 className="font-medium text-foreground mb-2">{t('rooms.amenities')}</h4>
                       <div className="grid grid-cols-2 gap-2 min-h-[96px] max-h-[96px] overflow-hidden">
-                        {room.amenities.map((amenity: string, i: number) => {
+                        {normalizeAmenityKeys(room.amenities).map((amenity: string, i: number) => {
                           const Icon = getAmenityIcon(amenity);
-                          const label = getAmenityLabel(amenity);
+                          const key = `amenities.${amenity}`;
+                          const label = t(key);
+                          const text = label === key ? amenity : label;
                           return (
                             <div key={i} className="flex items-center gap-2 text-sm">
                               <Icon className="w-4 h-4 text-primary" />
-                              <span>{label}</span>
+                              <span>{text}</span>
                             </div>
                           );
                         })}
