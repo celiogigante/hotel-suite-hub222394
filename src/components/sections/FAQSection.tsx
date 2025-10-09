@@ -1,20 +1,23 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
+import { useI18n } from '@/i18n';
+
 export default function FAQSection() {
+  const { t } = useI18n();
   const faqs = [
-    { q: 'Como funciona o período de testes?', a: 'Você pode se registrar e testar gratuitamente por 14 dias. Sem cartão de crédito.' },
-    { q: 'Há suporte e treinamento?', a: 'Sim. Oferecemos suporte por email e WhatsApp, além de materiais de onboarding.' },
-    { q: 'Posso cancelar quando quiser?', a: 'Sim, o plano pode ser cancelado a qualquer momento, sem multas.' },
-    { q: 'Como são os preços?', a: 'Os planos variam conforme a quantidade de quartos e recursos. Consulte a página de Preços.' },
-    { q: 'Os dados estão seguros?', a: 'Sim. Utilizamos autenticação e padrões de segurança alinhados à LGPD.' }
+    { q: t('sections.faq.q1'), a: t('sections.faq.a1') },
+    { q: t('sections.faq.q2'), a: t('sections.faq.a2') },
+    { q: t('sections.faq.q3'), a: t('sections.faq.a3') },
+    { q: t('sections.faq.q4'), a: t('sections.faq.a4') },
+    { q: t('sections.faq.q5'), a: t('sections.faq.a5') },
   ];
 
   return (
     <section id="faq" className="py-16 sm:py-24 text-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-white">Perguntas Frequentes</h2>
-          <p className="mt-3 max-w-2xl mx-auto text-white/80">Tire suas dúvidas sobre implementação, suporte e planos.</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-white">{t('sections.faq.title')}</h2>
+          <p className="mt-3 max-w-2xl mx-auto text-white/80">{t('sections.faq.subtitle')}</p>
         </div>
         <Accordion type="single" collapsible className="w-full max-w-3xl mx-auto">
           {faqs.map((f, i) => (
