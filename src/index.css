@@ -61,6 +61,7 @@
     --shadow-elegant: 0 10px 25px -5px hsl(210 15% 15% / 0.1), 0 4px 6px -2px hsl(210 15% 15% / 0.05);
     --shadow-gold: 0 8px 32px hsl(var(--primary) / 0.15);
     --shadow-hover: 0 20px 25px -5px hsl(210 15% 15% / 0.15), 0 10px 10px -5px hsl(210 15% 15% / 0.1);
+    --modal-overlay: rgba(0,0,0,0.8);
 
     /* Animation variables */
     --transition-elegant: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
