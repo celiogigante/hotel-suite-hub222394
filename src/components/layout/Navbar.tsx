@@ -18,6 +18,7 @@ export const Navbar = () => {
   const { scrollToSection } = useScrollTo();
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const [logoScalePercent, setLogoScalePercent] = useState<number>(100);
   const [showLoginOptions, setShowLoginOptions] = useState(false);
   const loginRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export const Navbar = () => {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      if (!hotelId) { if (active) setLogoUrl(defaultLogo); return; }
+      if (!hotelId) { if (active) { setLogoUrl(defaultLogo); setLogoScalePercent(100); } return; }
       try {
         const res = await functionsApi.getHotelSettings(hotelId);
         const u = (res as any)?.data?.logo_url;
@@ -61,6 +62,13 @@ export const Navbar = () => {
       } catch {
         if (active) setLogoUrl(defaultLogo);
       }
+      try {
+        const integ = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+        const row = Array.isArray((integ as any)?.data) ? (integ as any).data[0] : (Array.isArray(integ) ? integ[0] : (integ as any)?.data);
+        const cfg = row && row.config ? (typeof row.config === 'string' ? JSON.parse(row.config) : row.config) : {};
+        const pct = Number(cfg?.logoScalePercent) || 100;
+        if (active) setLogoScalePercent(pct);
+      } catch {}
     };
     load();
     return () => { active = false; };
@@ -90,7 +98,7 @@ export const Navbar = () => {
     };
   }, []);
 
-  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); return () => window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); }, []);
+  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; const onScale = (e:any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener); return () => { window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener); }; }, []);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -111,7 +119,7 @@ export const Navbar = () => {
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              <img src={logoUrl} alt="Hotel Modelo" className="relative h-8 max-h-8 w-auto object-contain" />
+              {(() => { const h = Math.max(8, Math.round(32 * (logoScalePercent / 100))); return (<img src={logoUrl} alt="Hotel Modelo" className="relative w-auto object-contain" style={{ height: `${h}px`, maxHeight: `${h}px` }} />); })()}
               <span className="sr-only">Hotel Modelo</span>
             </Link>
             {location.pathname !== '/' && (
