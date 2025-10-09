@@ -140,7 +140,7 @@ export const GallerySection = () => {
                 size="sm"
                 onClick={() => setSelected((prev) => prev.includes(f.name) ? prev.filter((x) => x !== f.name) : [...prev, f.name])}
               >
-                {f.name} ({f.count})
+                {(() => { const k = `gallery.filters.${f.name}`; const v = t(k); return `${v === k ? f.name : v} (${f.count})`; })()}
               </Button>
             ))}
           </div>
