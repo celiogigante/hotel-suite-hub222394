@@ -104,7 +104,7 @@ export const Navbar = () => {
 
   return (
     <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
-      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8 pr-80">
+      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
@@ -125,25 +125,18 @@ export const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8 text-white">
+          <div className="hidden md:flex items-center gap-8 text-white">
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
             <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
-            <div className="flex items-center space-x-2">
-              <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
-              <Link to="/faq">
-                <Button variant="ghost" size="sm" className="ml-2 bg-white/10 px-3 py-1 rounded-full text-sm text-white hover:bg-white/20">
-                  {t('navbar.faq')}
-                </Button>
-              </Link>
-            </div>
+            <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
             {isAdmin && (
               <Link to="/admin" className="text-white hover:text-white transition-elegant">{t('navbar.admin')}</Link>
             )}
           </div>
 
           {/* Action Buttons */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex items-center gap-4">
             {!isAuthenticated ? (
               <>
                 <div className="relative" ref={loginRef}>
@@ -174,6 +167,7 @@ export const Navbar = () => {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="text-white border-white/50 hover:bg-white/10"
                   onClick={async () => { await supabase.auth.signOut(); }}
                 >
                   {t('navbar.logout')}
@@ -185,6 +179,9 @@ export const Navbar = () => {
               <Calendar className="w-4 h-4 mr-2" />
               {t('navbar.reserve')}
             </Button>
+            <div className="flex items-center bg-neutral-900/40 px-2 py-1 rounded-md">
+              <LanguageSwitcher />
+            </div>
           </div>
 
           {/* Mobile menu button */}
@@ -284,11 +281,6 @@ export const Navbar = () => {
             </div>
           </div>
         )}
-      </div>
-
-      {/* Language flags fixed outside the nav (viewport) */}
-      <div className="fixed right-4 top-3 hidden md:flex items-center bg-neutral-900/30 px-2 py-1 rounded-md gap-3 z-[9999] pointer-events-auto">
-        <LanguageSwitcher />
       </div>
 
     </nav>
