@@ -64,6 +64,17 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     try { document.documentElement.lang = l; } catch {}
   }, []);
 
+  // Allow URL override via ?lang=pt|en|es
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('lang') || '').trim().toLowerCase();
+      if (q && (['pt','en','es'] as Locale[]).includes(q as Locale)) {
+        setLocale(q as Locale);
+      }
+    } catch {}
+  }, [setLocale]);
+
   // On mount and on auth changes, sync locale with Supabase user metadata if available
   useEffect(() => {
     let mounted = true;
