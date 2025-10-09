@@ -155,13 +155,7 @@ export const Navbar = () => {
                   loading="eager"
                   fetchPriority="high"
                 />
-              ) : (
-                <div
-                  aria-hidden
-                  className="relative w-[120px] bg-white/10 rounded"
-                  style={{ height: `${logoHeight}px`, maxHeight: `${logoHeight}px` }}
-                />
-              )}
+              ) : null}
               <span className="sr-only">Hotel Modelo</span>
             </Link>
             {location.pathname !== '/' && (
