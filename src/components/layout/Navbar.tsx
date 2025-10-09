@@ -194,7 +194,7 @@ export const Navbar = () => {
                   {showLoginOptions && (
                     <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
                       <Link to="/login" onClick={() => setShowLoginOptions(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-white/5">{t('navbar.login')}</Button>
+                        <Button variant="ghost" size="sm" className="w-full justify-start hover:bg-white/5">{t('navbar.login')}</Button>
                       </Link>
                       <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleAdminQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewAdmin')}</Button>
                       <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleClientQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewClient')}</Button>
