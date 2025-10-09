@@ -200,7 +200,8 @@ function getDefaultPalettes(hotel_id: string) {
       'footer-background': '210 30% 98%',
       'footer-foreground': '215 28% 17%',
       'gradient-overlay': 'linear-gradient(to bottom, hsla(215,28%,17%,0) 0%, hsla(215,28%,17%,0.7) 100%)',
-      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)'
+      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
