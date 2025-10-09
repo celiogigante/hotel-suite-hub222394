@@ -10,10 +10,11 @@ export const Footer = () => {
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
   const { t } = useI18n();
+  const [logoScalePercent, setLogoScalePercent] = useState<number>(100);
   useEffect(() => {
     let active = true;
     const load = async () => {
-      if (!hotelId) { if (active) setLogoUrl(defaultLogo); return; }
+      if (!hotelId) { if (active) { setLogoUrl(defaultLogo); setLogoScalePercent(100); } return; }
       try {
         const res = await functionsApi.getHotelSettings(hotelId);
         const u = (res as any)?.data?.logo_url;
@@ -21,12 +22,19 @@ export const Footer = () => {
       } catch {
         if (active) setLogoUrl(defaultLogo);
       }
+      try {
+        const integ = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+        const row = Array.isArray((integ as any)?.data) ? (integ as any).data[0] : (Array.isArray(integ) ? integ[0] : (integ as any)?.data);
+        const cfg = row && row.config ? (typeof row.config === 'string' ? JSON.parse(row.config) : row.config) : {};
+        const pct = Number(cfg?.logoScalePercent) || 100;
+        if (active) setLogoScalePercent(pct);
+      } catch {}
     };
     load();
     return () => { active = false; };
   }, [hotelId]);
 
-  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); return () => window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); }, []);
+  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; const onScale = (e:any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener); return () => { window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener); }; }, []);
   return (
     <footer className="bg-black text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -34,7 +42,7 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <img src={logoUrl} alt={t('footer.brandAlt')} className="h-8 w-auto" />
+              {(() => { const h = Math.max(8, Math.round(32 * (logoScalePercent / 100))); return (<img src={logoUrl} alt={t('footer.brandAlt')} className="w-auto" style={{ height: `${h}px`, maxHeight: `${h}px` }} />); })()}
               <span className="sr-only">{t('footer.brandAlt')}</span>
             </div>
             <p className="text-white/80 mb-6">

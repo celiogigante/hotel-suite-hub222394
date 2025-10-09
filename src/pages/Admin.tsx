@@ -647,6 +647,7 @@ const Admin = () => {
         setImagekitUrlEndpoint(config.url_endpoint || defaultIntegrations.imagekit.urlEndpoint || '');
         setImagekitAuthEndpoint(authEndpoint);
         setImagekitDeleteEndpoint(deleteEndpoint);
+        try { setLogoScalePercent(Number(config.logoScalePercent) || 100); } catch {}
       } catch (err) {
         console.error('Admin: failed to sync ImageKit fields', err);
       }
@@ -1709,6 +1710,31 @@ const clearRealtime = () => {
                         <Label htmlFor="logo-url-input">URL da logo</Label>
                         <Input id="logo-url-input" value={logoInput} onChange={(e) => setLogoInput(e.target.value)} placeholder="https://..." />
                         <Button onClick={handleApplyLogoInput} disabled={!hotelId}>{hotelId ? 'Aplicar logo' : 'Carregando hotel...'}</Button>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tamanho da logo (%)</Label>
+                        <div className="flex items-center gap-2">
+                          <Input type="number" min={50} max={300} step={5} value={logoScalePercent}
+                            onChange={(e) => setLogoScalePercent(Math.max(10, Math.min(500, Number(e.target.value) || 100)))}
+                            className="w-28" />
+                          <Button type="button" variant="secondary" onClick={async () => {
+                            if (!hotelId) { toast({ title: 'Hotel indisponível', description: 'Tente novamente após carregar.', variant: 'destructive' }); return; }
+                            try {
+                              const cfg = {
+                                public_key: imagekitPub || undefined,
+                                url_endpoint: imagekitUrlEndpoint || undefined,
+                                auth_endpoint: imagekitAuthEndpoint || undefined,
+                                delete_endpoint: imagekitDeleteEndpoint || undefined,
+                                logoScalePercent,
+                              } as any;
+                              await functionsApi.upsertIntegrationSetting({ hotel_id: hotelId, provider: 'imagekit', is_enabled: true, secret_ref: 'IMAGEKIT_PRIVATE_KEY', config: cfg });
+                              try { window.dispatchEvent(new CustomEvent('hotelLogoScaleUpdated', { detail: logoScalePercent })); } catch {}
+                              toast({ title: 'Tamanho salvo', description: `Logo em ${logoScalePercent}%` });
+                            } catch (err: any) {
+                              toast({ title: 'Erro ao salvar tamanho', description: err?.message || String(err), variant: 'destructive' });
+                            }
+                          }}>Salvar tamanho</Button>
+                        </div>
                       </div>
                     </div>
                   </div>
