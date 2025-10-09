@@ -77,7 +77,7 @@ const shouldPreferDirectSupabase = () => {
   const host = window.location?.hostname || '';
   if (!host) return false;
   // Only bypass edge on Builder preview hosts; allow edge on fly.dev
-  const bypassSuffixes = ['.builder.codes', '.builder.dev'];
+  const bypassSuffixes = ['.builder.codes', '.builder.dev', '.fly.dev'];
   if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
   return false;
 };
@@ -954,23 +954,97 @@ export const getColorPalettes = async (opts: { hotel_id?: string } = {}) => {
   const params = new URLSearchParams();
   if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
   const qs = params.toString() ? `?${params.toString()}` : '';
-  return (await fetchJson(`/color-palettes${qs}`, { method: 'GET' })) as { ok: boolean; data: ColorPalette[] } | null;
+  try {
+    const res = await fetchJson(`/color-palettes${qs}`, { method: 'GET' });
+    if (res && (res as any).ok !== false) return res as any;
+  } catch {}
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    let q:any = (supabase as any).from('color_palettes').select('*');
+    if (opts.hotel_id) q = q.eq('hotel_id', opts.hotel_id);
+    const { data, error } = await q.order('is_default', { ascending: false }).order('created_at', { ascending: true });
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 
 export const createColorPalette = async (payload: { hotel_id: string; name: string; tokens: Record<string,string>; is_default?: boolean }) => {
-  return (await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify(payload) })) as { ok: boolean; data: ColorPalette[] } | null;
+  try {
+    const res = await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify(payload) });
+    if (res && (res as any).ok !== false) return res as any;
+  } catch {}
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    if (payload.is_default) {
+      await (supabase as any).from('color_palettes').update({ is_default: false }).eq('hotel_id', payload.hotel_id);
+    }
+    const { data, error } = await (supabase as any).from('color_palettes').insert(payload).select();
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 
 export const updateColorPalette = async (payload: { id: string; name?: string; tokens?: Record<string,string>; is_default?: boolean }) => {
-  return (await fetchJson('/color-palettes', { method: 'PUT', body: JSON.stringify(payload) })) as { ok: boolean; data: ColorPalette[] } | null;
+  try {
+    const res = await fetchJson('/color-palettes', { method: 'PUT', body: JSON.stringify(payload) });
+    if (res && (res as any).ok !== false) return res as any;
+  } catch {}
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    if (payload.is_default) {
+      const { data: row } = await (supabase as any).from('color_palettes').select('hotel_id').eq('id', payload.id).maybeSingle();
+      if (row?.hotel_id) await (supabase as any).from('color_palettes').update({ is_default: false }).eq('hotel_id', row.hotel_id);
+    }
+    const update: any = { ...payload };
+    delete update.id;
+    const { data, error } = await (supabase as any).from('color_palettes').update(update).eq('id', payload.id).select();
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 
 export const deleteColorPalette = async (id: string) => {
-  return (await fetchJson(`/color-palettes?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as { ok: boolean } | null;
+  try {
+    const res = await fetchJson(`/color-palettes?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res && (res as any).ok !== false) return res as any;
+  } catch {}
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    const { error } = await (supabase as any).from('color_palettes').delete().eq('id', id);
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 
 export const seedDefaultPalettes = async (hotel_id: string) => {
-  return (await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify({ action: 'seed_defaults', hotel_id }) })) as { ok: boolean; data: ColorPalette[] } | null;
+  try {
+    const res = await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify({ action: 'seed_defaults', hotel_id }) });
+    if (res && (res as any).ok !== false) return res as any;
+  } catch {}
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    const { data: existing } = await (supabase as any).from('color_palettes').select('id').eq('hotel_id', hotel_id).limit(1);
+    if (existing && existing.length > 0) {
+      const { data, error } = await (supabase as any).from('color_palettes').select('*').eq('hotel_id', hotel_id).order('is_default', { ascending: false }).order('created_at', { ascending: true });
+      if (error) return { ok: false, error: error.message } as any;
+      return { ok: true, data } as any;
+    }
+    // insert defaults (mirror of edge)
+    const defaults = (await import('@/lib/palettesDefaults')).getDefaultPalettes(hotel_id);
+    const { data, error } = await (supabase as any).from('color_palettes').insert(defaults).select();
+    if (error) return { ok: false, error: error.message } as any;
+    return { ok: true, data } as any;
+  } catch (e:any) {
+    return { ok: false, error: String(e) } as any;
+  }
 };
 
 export default {
