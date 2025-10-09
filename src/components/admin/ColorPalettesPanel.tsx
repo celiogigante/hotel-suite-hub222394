@@ -30,8 +30,13 @@ function currentTokens(): Record<string,string> {
   return out;
 }
 
-const ColorPalettesPanel: React.FC = () => {
-  const { hotelId } = useHotel();
+type ColorPalettesPanelProps = {
+  hotelId?: string | null;
+};
+
+const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: providedHotelId }) => {
+  const { hotelId: contextHotelId } = useHotel();
+  const hotelId = providedHotelId ?? contextHotelId ?? null;
   const [loading, setLoading] = useState(true);
   const [palettes, setPalettes] = useState<ColorPalette[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -44,7 +49,11 @@ const ColorPalettesPanel: React.FC = () => {
   }, [tokensJson]);
 
   const load = async () => {
-    if (!hotelId) return;
+    if (!hotelId) {
+      setPalettes([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await functionsApi.getColorPalettes({ hotel_id: hotelId });
@@ -98,8 +107,9 @@ const ColorPalettesPanel: React.FC = () => {
   };
 
   const update = async (id: string) => {
+    if (!hotelId) return;
     try {
-      const res = await functionsApi.updateColorPalette({ id, name, tokens: parsedTokens, is_default: isDefault });
+      const res = await functionsApi.updateColorPalette({ id, hotel_id: hotelId, name, tokens: parsedTokens, is_default: isDefault });
       const rows = (res && (res as any).data) || [];
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao atualizar');
       const row = rows[0];
@@ -123,8 +133,9 @@ const ColorPalettesPanel: React.FC = () => {
   };
 
   const makeDefault = async (p: ColorPalette) => {
+    if (!hotelId) return;
     try {
-      await functionsApi.updateColorPalette({ id: p.id, is_default: true });
+      await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, is_default: true });
       setPalettes((prev) => prev.map((x) => ({ ...x, is_default: x.id === p.id })));
       applyTokens(p.tokens);
       toast({ title: 'Definida como padrão', description: p.name });
