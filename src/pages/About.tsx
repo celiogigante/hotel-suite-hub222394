@@ -5,6 +5,7 @@ import { CheckCircle, Award, Users, Star, MapPin, Phone, Mail } from 'lucide-rea
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '@/i18n';
 
 const About = () => {
   const { hotelId } = useHotel();
