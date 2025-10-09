@@ -1277,8 +1277,7 @@ const clearRealtime = () => {
     setSavingBranding(true);
     try {
       const payload = { ...branding, hotel_id: hotelId } as any;
-      const { error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
-      if (error) throw error;
+      await functionsApi.upsertHotelSettings(payload);
       toast({ title: 'Branding salvo', description: 'Configurações de branding atualizadas.' });
     } catch (err: any) {
       toast({ title: 'Erro ao salvar branding', description: err.message, variant: 'destructive' });
