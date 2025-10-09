@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
+import { useI18n } from '@/i18n';
 
 export default function WhatsAppButton() {
   const { hotelId } = useHotel();
