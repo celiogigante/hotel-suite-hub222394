@@ -984,10 +984,12 @@ const clearRealtime = () => {
 
   const applyLogoFromUrl = async (url: string) => {
     try {
-      if (hotelId) {
-        const payload: any = { hotel_id: hotelId, logo_url: url };
-        await functionsApi.upsertHotelSettings(payload);
+      if (!hotelId) {
+        toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
+        return;
       }
+      const payload: any = { hotel_id: hotelId, logo_url: url };
+      await functionsApi.upsertHotelSettings(payload);
       setBranding((prev) => ({ ...prev, logo_url: url }));
       setLogoPreview(url);
       setLogoInput(url);
@@ -1001,6 +1003,11 @@ const clearRealtime = () => {
   const handleLogoUploadInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fl = e.target.files;
     if (!fl || fl.length === 0) return;
+    if (!hotelId) {
+      toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
+      e.target.value = '';
+      return;
+    }
     try {
       await uploadToImageKit(fl);
       const recent = JSON.parse(localStorage.getItem('imagekit_recent') || '[]');
@@ -1015,6 +1022,10 @@ const clearRealtime = () => {
   };
 
   const handleToggleLogoPicker = () => {
+    if (!hotelId) {
+      toast({ title: 'Hotel não carregado', description: 'Aguarde carregar e tente novamente.', variant: 'destructive' });
+      return;
+    }
     const willShow = !showLogoPicker;
     setShowLogoPicker(willShow);
     if (willShow) {
@@ -1671,7 +1682,7 @@ const clearRealtime = () => {
                       )}
                     </div>
                     <div className="space-y-2 w-full md:w-auto">
-                      <Button variant="outline" onClick={handleToggleLogoPicker}>
+                      <Button variant="outline" onClick={handleToggleLogoPicker} disabled={!hotelId}>
                         {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
                       </Button>
                       <div>
