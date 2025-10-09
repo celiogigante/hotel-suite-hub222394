@@ -207,7 +207,6 @@ export const Navbar = () => {
             <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
               <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
               <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
-              <Link to="/faq" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.faq')}</Link>
               <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
               <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
               <div className="pt-4 space-y-2">
