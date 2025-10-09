@@ -713,7 +713,7 @@ const Admin = () => {
     } catch {}
   };
 
-// --- Notifica��ões ---
+// --- Notificações ---
 useEffect(() => {
   setNotifPage(1);
 }, [hotelId]);
@@ -1021,6 +1021,15 @@ const clearRealtime = () => {
       setShowHeroPicker(false);
       void ensureGalleryLoaded();
     }
+  };
+
+  const handleApplyLogoInput = async () => {
+    const trimmed = logoInput.trim();
+    if (!trimmed) {
+      toast({ title: 'Informe a URL da logo', description: 'Cole ou envie uma imagem antes de aplicar.', variant: 'destructive' });
+      return;
+    }
+    await applyLogoFromUrl(trimmed);
   };
 
   const deleteImage = async (item: GalleryItem) => {
