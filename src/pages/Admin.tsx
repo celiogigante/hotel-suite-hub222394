@@ -139,6 +139,7 @@ const Admin = () => {
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [logoInput, setLogoInput] = useState<string>('');
   const [showLogoPicker, setShowLogoPicker] = useState(false);
+  const [logoScalePercent, setLogoScalePercent] = useState<number>(100);
 
   useEffect(() => {
     const url = branding.logo_url || '';
