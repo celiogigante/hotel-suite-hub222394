@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
 import { useHotel } from '@/hooks/useHotel';
 
+const storageKeyForHotel = (hotelId: string) => `palette_tokens::${hotelId}`;
+
 export const applyPaletteTokens = (tokens: Record<string, string> | null | undefined) => {
   if (typeof document === 'undefined' || !tokens) return;
   const root = document.documentElement;
@@ -9,6 +11,24 @@ export const applyPaletteTokens = (tokens: Record<string, string> | null | undef
     const cssVar = `--${k}`;
     try { root.style.setProperty(cssVar, v); } catch {}
   });
+};
+
+export const readPersistedPaletteTokens = (hotelId: string): Record<string, string> | null => {
+  if (!hotelId || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(storageKeyForHotel(hotelId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') return parsed as Record<string, string>;
+  } catch {}
+  return null;
+};
+
+export const persistPaletteTokens = (hotelId: string, tokens: Record<string, string> | null | undefined) => {
+  if (!hotelId || typeof window === 'undefined' || !tokens) return;
+  try {
+    window.localStorage.setItem(storageKeyForHotel(hotelId), JSON.stringify(tokens));
+  } catch {}
 };
 
 export const useThemePalette = () => {
@@ -20,6 +40,10 @@ export const useThemePalette = () => {
 
   useEffect(() => {
     let mounted = true;
+    if (hotelId) {
+      const cached = readPersistedPaletteTokens(hotelId);
+      if (cached) applyPaletteTokens(cached);
+    }
     const load = async () => {
       if (!hotelId) { setLoading(false); return; }
       setLoading(true);
@@ -33,7 +57,10 @@ export const useThemePalette = () => {
         setPalettes(rows);
         const def = rows.find((r: ColorPalette) => r.is_default) || rows[0] || null;
         setActive(def || null);
-        if (def?.tokens) applyPaletteTokens(def.tokens);
+        if (def?.tokens) {
+          applyPaletteTokens(def.tokens);
+          persistPaletteTokens(hotelId, def.tokens);
+        }
       } catch (e: any) {
         if (!mounted) return;
         setError(e?.message || String(e));
@@ -48,12 +75,15 @@ export const useThemePalette = () => {
   useEffect(() => {
     const handler = (ev: any) => {
       if (ev?.detail && typeof ev.detail === 'object') {
-        try { applyPaletteTokens(ev.detail as Record<string, string>); } catch {}
+        try {
+          applyPaletteTokens(ev.detail as Record<string, string>);
+          if (hotelId) persistPaletteTokens(hotelId, ev.detail as Record<string, string>);
+        } catch {}
       }
     };
     window.addEventListener('palette:apply', handler);
     return () => window.removeEventListener('palette:apply', handler);
-  }, []);
+  }, [hotelId]);
 
   return { palettes, active, setActive, loading, error };
 };

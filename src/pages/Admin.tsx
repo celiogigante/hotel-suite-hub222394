@@ -1651,7 +1651,7 @@ const clearRealtime = () => {
             </div>
 
             <div className="mt-6">
-              <ColorPalettesPanel />
+              <ColorPalettesPanel hotelId={hotelId} />
             </div>
 
             <div className="mt-6">

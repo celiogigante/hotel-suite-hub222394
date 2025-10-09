@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useHotel } from '@/hooks/useHotel';
+import { persistPaletteTokens } from '@/hooks/useThemePalette';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,8 +31,13 @@ function currentTokens(): Record<string,string> {
   return out;
 }
 
-const ColorPalettesPanel: React.FC = () => {
-  const { hotelId } = useHotel();
+type ColorPalettesPanelProps = {
+  hotelId?: string | null;
+};
+
+const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: providedHotelId }) => {
+  const { hotelId: contextHotelId } = useHotel();
+  const hotelId = providedHotelId ?? contextHotelId ?? null;
   const [loading, setLoading] = useState(true);
   const [palettes, setPalettes] = useState<ColorPalette[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
@@ -44,7 +50,11 @@ const ColorPalettesPanel: React.FC = () => {
   }, [tokensJson]);
 
   const load = async () => {
-    if (!hotelId) return;
+    if (!hotelId) {
+      setPalettes([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await functionsApi.getColorPalettes({ hotel_id: hotelId });
@@ -74,7 +84,7 @@ const ColorPalettesPanel: React.FC = () => {
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nenhuma paleta retornada');
       setPalettes(rows);
       const def = rows.find((r:any) => r.is_default) || rows[0];
-      if (def?.tokens) applyTokens(def.tokens);
+      if (def?.tokens) applyTokens(def.tokens, true);
       toast({ title: 'Paletas criadas', description: `${rows.length} paleta(s)` });
     } catch (e:any) {
       toast({ title: 'Erro ao gerar paletas', description: e?.message || String(e), variant: 'destructive' });
@@ -89,7 +99,7 @@ const ColorPalettesPanel: React.FC = () => {
       const rows = (res && (res as any).data) || [];
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao criar');
       setPalettes((prev) => [rows[0], ...prev]);
-      if (isDefault && rows[0]?.tokens) applyTokens(rows[0].tokens);
+      if (isDefault && rows[0]?.tokens) applyTokens(rows[0].tokens, true);
       resetForm();
       toast({ title: 'Paleta criada' });
     } catch (e:any) {
@@ -98,15 +108,16 @@ const ColorPalettesPanel: React.FC = () => {
   };
 
   const update = async (id: string) => {
+    if (!hotelId) return;
     try {
-      const res = await functionsApi.updateColorPalette({ id, name, tokens: parsedTokens, is_default: isDefault });
+      const res = await functionsApi.updateColorPalette({ id, hotel_id: hotelId, name, tokens: parsedTokens, is_default: isDefault });
       const rows = (res && (res as any).data) || [];
       if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao atualizar');
       const row = rows[0];
       setPalettes((prev) => prev.map((p) => (p.id === id ? row : (row.is_default ? { ...p, is_default: false } : p))));
       setEditing(null);
       toast({ title: 'Paleta atualizada' });
-      if (row.is_default && row.tokens) applyTokens(row.tokens);
+      if (row.is_default && row.tokens) applyTokens(row.tokens, true);
     } catch (e:any) {
       toast({ title: 'Erro ao atualizar', description: e?.message || String(e), variant: 'destructive' });
     }
@@ -123,18 +134,22 @@ const ColorPalettesPanel: React.FC = () => {
   };
 
   const makeDefault = async (p: ColorPalette) => {
+    if (!hotelId) return;
     try {
-      await functionsApi.updateColorPalette({ id: p.id, is_default: true });
+      await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, is_default: true });
       setPalettes((prev) => prev.map((x) => ({ ...x, is_default: x.id === p.id })));
-      applyTokens(p.tokens);
+      applyTokens(p.tokens, true);
       toast({ title: 'Definida como padrão', description: p.name });
     } catch (e:any) {
       toast({ title: 'Erro ao definir padrão', description: e?.message || String(e), variant: 'destructive' });
     }
   };
 
-  const applyTokens = (tokens: Record<string,string>) => {
-    try { window.dispatchEvent(new CustomEvent('palette:apply', { detail: tokens })); } catch {}
+  const applyTokens = (tokens: Record<string,string>, shouldPersist = false) => {
+    try {
+      window.dispatchEvent(new CustomEvent('palette:apply', { detail: { tokens, persist: shouldPersist } }));
+      if (shouldPersist && hotelId) persistPaletteTokens(hotelId, tokens);
+    } catch {}
   };
 
   const startEdit = (p: ColorPalette) => {
