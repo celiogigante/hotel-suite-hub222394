@@ -10,6 +10,7 @@ import es from './locales/es.json';
 import { supabase } from '@/integrations/supabase/client';
 
 const DICTS: Record<Locale, Record<string, any>> = { pt, en, es };
+const NAMESPACE = 'default';
 
 function get(obj: any, path: string, fallback?: string): string {
   if (!path) return fallback || '';
@@ -96,6 +97,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         const result = await supabase
           .from('translations' as any)
           .select('key, value')
+          .eq('namespace', NAMESPACE)
           .eq('locale', locale)
           .limit(10000) as any;
 
@@ -120,7 +122,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     // Realtime updates for translations of the active locale
     const channel = supabase
       .channel(`i18n-translations-${locale}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'translations', filter: `locale=eq.${locale}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'translations', filter: `namespace=eq.${NAMESPACE},locale=eq.${locale}` }, () => {
         load();
       })
       .subscribe();
