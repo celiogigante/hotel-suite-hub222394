@@ -275,7 +275,7 @@ export const Navbar = () => {
                     scrollToSection('reservation');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground hover-scale"
+                  className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground text-yellow-400 hover-scale"
                 >
                   <Calendar className="w-4 h-4 mr-2" />
                   {t('navbar.reserve')}
