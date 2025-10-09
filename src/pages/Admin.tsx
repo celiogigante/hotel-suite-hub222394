@@ -713,7 +713,7 @@ const Admin = () => {
     } catch {}
   };
 
-// --- Notificações ---
+// --- Notifica��ões ---
 useEffect(() => {
   setNotifPage(1);
 }, [hotelId]);
@@ -990,6 +990,7 @@ const clearRealtime = () => {
       }
       setBranding((prev) => ({ ...prev, logo_url: url }));
       setLogoPreview(url);
+      setLogoInput(url);
       toast({ title: 'Logo atualizada', description: 'Logo aplicada.' });
       setShowLogoPicker(false);
     } catch (err: any) {
