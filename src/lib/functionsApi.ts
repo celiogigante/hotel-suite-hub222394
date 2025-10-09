@@ -142,7 +142,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
       const params = Object.fromEntries(u.searchParams.entries());
       const tableMap = new Set([
-        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash','color-palettes'
       ]);
       const resourceToTable: Record<string,string> = {
         'room-types': 'room_types',
@@ -151,6 +151,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'integration-settings': 'integration_settings',
         'charges': 'room_charges',
         'cash': 'cash_movements',
+        'color-palettes': 'color_palettes',
       };
       const table = resourceToTable[resource] || resource;
       if (table && tableMap.has(resource)) {
@@ -378,7 +379,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const params = Object.fromEntries(u.searchParams.entries());
 
       const tableMap = new Set([
-        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
+        'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash','color-palettes'
       ]);
 
       const resourceToTable: Record<string,string> = {
@@ -388,6 +389,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         'integration-settings': 'integration_settings',
         'charges': 'room_charges',
         'cash': 'cash_movements',
+        'color-palettes': 'color_palettes',
       };
 
       const table = resourceToTable[resource] || resource;
@@ -547,7 +549,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
         const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
         const params = Object.fromEntries(u.searchParams.entries());
         const tableMap = new Set([
-          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash'
+          'hotels','hotel-settings','integration-settings','room-types','rooms','products','reservations','payments','notifications','home-room-cards','charges','receipts','reviews','cash','color-palettes'
         ]);
         const resourceToTable: Record<string,string> = {
           'room-types': 'room_types',
@@ -556,6 +558,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           'integration-settings': 'integration_settings',
         'charges': 'room_charges',
         'cash': 'cash_movements',
+        'color-palettes': 'color_palettes',
         };
         const table = resourceToTable[resource] || resource;
         if (table && tableMap.has(resource)) {
@@ -937,6 +940,39 @@ export const deleteReview = async (id: string) => {
   return (await fetchJson(`/reviews?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as { ok: boolean } | null;
 };
 
+export type ColorPalette = {
+  id: string;
+  hotel_id: string;
+  name: string;
+  tokens: Record<string, string>;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export const getColorPalettes = async (opts: { hotel_id?: string } = {}) => {
+  const params = new URLSearchParams();
+  if (opts.hotel_id) params.set('hotel_id', opts.hotel_id);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return (await fetchJson(`/color-palettes${qs}`, { method: 'GET' })) as { ok: boolean; data: ColorPalette[] } | null;
+};
+
+export const createColorPalette = async (payload: { hotel_id: string; name: string; tokens: Record<string,string>; is_default?: boolean }) => {
+  return (await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify(payload) })) as { ok: boolean; data: ColorPalette[] } | null;
+};
+
+export const updateColorPalette = async (payload: { id: string; name?: string; tokens?: Record<string,string>; is_default?: boolean }) => {
+  return (await fetchJson('/color-palettes', { method: 'PUT', body: JSON.stringify(payload) })) as { ok: boolean; data: ColorPalette[] } | null;
+};
+
+export const deleteColorPalette = async (id: string) => {
+  return (await fetchJson(`/color-palettes?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as { ok: boolean } | null;
+};
+
+export const seedDefaultPalettes = async (hotel_id: string) => {
+  return (await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify({ action: 'seed_defaults', hotel_id }) })) as { ok: boolean; data: ColorPalette[] } | null;
+};
+
 export default {
   // hotels
   getHotels, createHotel, updateHotel, deleteHotel,
@@ -968,4 +1004,6 @@ export default {
   getNotifications, getNotification, createNotification, updateNotification, deleteNotification,
   // reviews
   getReviews, getReview, createReview, updateReview, deleteReview,
+  // color palettes
+  getColorPalettes, createColorPalette, updateColorPalette, deleteColorPalette, seedDefaultPalettes,
 };
