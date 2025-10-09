@@ -155,6 +155,7 @@ function getDefaultPalettes(hotel_id: string) {
       ring: '45 90% 55%',
       'navbar-background': '210 15% 8%',
       'navbar-border': '210 15% 18%',
+      'navbar-foreground': '0 0% 98%',
       'footer-background': '210 15% 10%',
       'footer-foreground': '40 20% 95%',
       'gradient-overlay': 'linear-gradient(to bottom, hsla(210,15%,15%,0) 0%, hsla(210,15%,15%,0.75) 100%)',
