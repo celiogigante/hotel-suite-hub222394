@@ -79,10 +79,10 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
     const apply = (l: any) => {
-      const code = typeof l === 'string' ? (l.trim() as Locale) : undefined;
-      if (!code) return;
-      if ((['pt','en','es'] as Locale[]).includes(code)) {
-        setLocale(code);
+      if (typeof l !== 'string') return;
+      const normalized = l.trim().toLowerCase();
+      if ((['pt','en','es'] as Locale[]).includes(normalized as Locale)) {
+        setLocale(normalized as Locale);
       }
     };
     supabase.auth.getUser().then(({ data }) => {
