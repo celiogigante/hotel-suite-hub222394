@@ -1462,7 +1462,14 @@ const clearRealtime = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
-          <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>Sair</Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => { window.open('/', '_blank'); }}>
+              Ver site
+            </Button>
+            <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>
+              Sair
+            </Button>
+          </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
