@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useI18n } from '@/i18n';
 
 export type SeoProps = {
   title?: string;
@@ -27,7 +28,26 @@ function upsertLink(rel: string, href: string) {
   el.setAttribute('href', href);
 }
 
+function upsertAlternate(hreflang: string, href: string) {
+  let el = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`) as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'alternate');
+    el.setAttribute('hreflang', hreflang);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+function withLangParam(url: URL, code: string) {
+  const u = new URL(url.toString());
+  u.searchParams.set('lang', code);
+  return u.toString();
+}
+
 export function Seo({ title, description, ogImage, canonical }: SeoProps) {
+  const { locale } = useI18n();
+
   useEffect(() => {
     if (title) document.title = title;
     if (description) upsertMeta('name', 'description', description);
@@ -45,7 +65,16 @@ export function Seo({ title, description, ogImage, canonical }: SeoProps) {
     if (canonical) {
       upsertLink('canonical', canonical);
     }
-  }, [title, description, ogImage, canonical]);
+
+    try {
+      const base = canonical ? new URL(canonical) : new URL(window.location.href);
+      upsertAlternate('pt', withLangParam(base, 'pt'));
+      upsertAlternate('en', withLangParam(base, 'en'));
+      upsertAlternate('es', withLangParam(base, 'es'));
+      upsertAlternate('x-default', withLangParam(base, 'pt'));
+      document.documentElement.setAttribute('lang', locale);
+    } catch {}
+  }, [title, description, ogImage, canonical, locale]);
 
   return null;
 }
