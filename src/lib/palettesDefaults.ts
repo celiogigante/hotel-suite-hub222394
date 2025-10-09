@@ -19,8 +19,9 @@ export function getDefaultPalettes(hotel_id: string) {
       'navbar-border': '210 15% 18%',
       'footer-background': '210 15% 10%',
       'footer-foreground': '40 20% 95%',
-      'gradient-overlay': 'linear-gradient(to bottom, hsla(210,15%,15%,0) 0%, hsla(210,15%,15%,0.75) 100%)',
-      'image-overlay': 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 100%)'
+    'gradient-overlay': 'linear-gradient(to bottom, hsla(210,15%,15%,0) 0%, hsla(210,15%,15%,0.75) 100%)',
+    'image-overlay': 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 100%)',
+    'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
