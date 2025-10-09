@@ -25,6 +25,14 @@ type RoomCard = {
   features: string[];
 };
 
+const slugify = (s: string): string =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
 type HomeRoomCardRow = Database['public']['Tables']['home_room_cards']['Row'];
 
 const optimizeImageUrl = (url: unknown): string => {
