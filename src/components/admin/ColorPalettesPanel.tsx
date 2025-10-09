@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useHotel } from '@/hooks/useHotel';
+import { persistPaletteTokens } from '@/hooks/useThemePalette';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -145,7 +146,10 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
   };
 
   const applyTokens = (tokens: Record<string,string>) => {
-    try { window.dispatchEvent(new CustomEvent('palette:apply', { detail: tokens })); } catch {}
+    try {
+      window.dispatchEvent(new CustomEvent('palette:apply', { detail: tokens }));
+      if (hotelId) persistPaletteTokens(hotelId, tokens);
+    } catch {}
   };
 
   const startEdit = (p: ColorPalette) => {
