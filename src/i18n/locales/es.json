@@ -52,7 +52,165 @@
       "all": "Todos",
       "emptyMessage": "No se encontraron imágenes públicas. Crea un bucket \"gallery\" en Supabase Storage y hazlo público.",
       "viewMore": "Ver más fotos"
+    },
+    "features": {
+      "title": "Funciones",
+      "subtitle": "Todo lo que necesitas para operar tu hotel con eficiencia y encantar a los huéspedes.",
+      "items": {
+        "booking": { "title": "Reservas Inteligentes", "desc": "Gestión de reservas con disponibilidad en tiempo real, bloqueos y overbooking controlado." },
+        "frontdesk": { "title": "Recepción", "desc": "Check-in/checkout ágil, organización de huéspedes, preferencias e historial." },
+        "payments": { "title": "Pagos Integrados", "desc": "Cobros con tarjeta y PIX, facturas y recibos automatizados." },
+        "security": { "title": "Seguridad de Datos", "desc": "Autenticación, control de acceso y cumplimiento LGPD/GDPR." },
+        "reports": { "title": "Informes y KPIs", "desc": "KPIs de ocupación, ingresos, canales y rendimiento en tiempo real." },
+        "i18n": { "title": "Multilenguaje y Monedas", "desc": "Contenido en varios idiomas y soporte para diferentes monedas." },
+        "responsive": { "title": "Responsive y Móvil", "desc": "Usabilidad perfecta en el móvil para tu equipo y huéspedes." },
+        "integrations": { "title": "Integraciones", "desc": "Conecta pagos, facturación y otros sistemas." }
+      }
+    },
+    "faq": {
+      "title": "Preguntas Frecuentes",
+      "subtitle": "Resuelve dudas sobre implementación, soporte y planes.",
+      "q1": "¿Cómo funciona el período de prueba?",
+      "a1": "Puedes registrarte y probar gratis durante 14 días. No se requiere tarjeta de crédito.",
+      "q2": "¿Hay soporte y capacitación?",
+      "a2": "Sí. Ofrecemos soporte por email y WhatsApp, además de materiales de onboarding.",
+      "q3": "¿Puedo cancelar cuando quiera?",
+      "a3": "Sí, el plan puede cancelarse en cualquier momento, sin multas.",
+      "q4": "¿Cómo son los precios?",
+      "a4": "Los planes varían según la cantidad de habitaciones y funciones. Consulta la página de Precios.",
+      "q5": "¿Los datos están seguros?",
+      "a5": "Sí. Usamos autenticación y estándares de seguridad alineados con LGPD/GDPR."
+    },
+    "location": {
+      "titlePrefix": "Nuestra",
+      "titleHighlight": "Ubicación",
+      "subtitle": "Estamos en una zona privilegiada, con fácil acceso a las principales atracciones.",
+      "mapTitle": "Mapa"
+    },
+    "reviews": {
+      "titlePrefix": "Opiniones de",
+      "titleHighlight": "Clientes",
+      "subtitle": "Opiniones reales de quienes ya se hospedaron con nosotros y vivieron experiencias memorables.",
+      "singular": "reseña",
+      "plural": "reseñas",
+      "loading": "Cargando reseñas…",
+      "empty": "Aún no hay reseñas publicadas.",
+      "featured": "Destacado",
+      "noComment": "Sin comentario adicional.",
+      "recent": "Reciente",
+      "viewMore": "Ver más"
     }
+  },
+  "reservation": {
+    "titlePrefix": "Haz tu",
+    "titleHighlight": "Reserva",
+    "subtitle": "Completa los datos a continuación y asegura tu estancia con nosotros",
+    "formTitle": "Datos de la Reserva",
+    "checkIn": "Fecha de Entrada",
+    "checkOut": "Fecha de Salida",
+    "guests": "Número de Huéspedes",
+    "select": "Selecciona",
+    "person": "Persona",
+    "people": "Personas",
+    "roomType": "Tipo de Habitación",
+    "chooseRoomType": "Elige el tipo de habitación",
+    "noRoomTypes": "No hay tipos de habitación disponibles",
+    "personalData": "Datos Personales",
+    "fullName": "Nombre Completo",
+    "fullNamePlaceholder": "Tu nombre completo",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@email.com",
+    "phone": "Teléfono",
+    "phonePlaceholder": "(00) 00000-0000",
+    "specialRequests": "Solicitudes Especiales (Opcional)",
+    "specialRequestsPlaceholder": "¿Alguna solicitud especial para tu estancia?",
+    "summary": "Resumen de la Reserva",
+    "summaryRoomType": "Tipo de habitación:",
+    "notSelected": "No seleccionado",
+    "nights": "Noches",
+    "estimatedTotal": "Total estimado:",
+    "processing": "Procesando...",
+    "confirm": "Confirmar Reserva",
+    "successTitle": "¡Reserva creada!",
+    "total": "Total",
+    "code": "Código",
+    "errors": {
+      "loadTypes": "Error al cargar tipos de habitación",
+      "noHotelTitle": "Hotel no encontrado",
+      "noHotelDesc": "No hay hotel activo configurado.",
+      "selectRoomType": "Selecciona un tipo de habitación",
+      "invalidPeriodTitle": "Período inválido",
+      "invalidPeriodDesc": "Verifica las fechas de entrada y salida.",
+      "createTitle": "Error al crear la reserva",
+      "tryAgain": "Inténtalo de nuevo en unos instantes."
+    }
+  },
+  "rooms": {
+    "title": "Nuestras Habitaciones",
+    "subtitle": "Descubre opciones de alojamiento para todos los gustos y necesidades, desde el confort esencial hasta el lujo refinado.",
+    "filterByCategory": "Filtrar por categoría:",
+    "amenities": "Comodidades:",
+    "viewDetails": "Ver Detalles",
+    "reserve": "Reservar",
+    "empty": "No se encontraron habitaciones en esta categoría.",
+    "categories": {
+      "all": "Todas las Habitaciones",
+      "luxury": "Lujo",
+      "executive": "Ejecutiva",
+      "family": "Familiar",
+      "standard": "Estándar"
+    }
+  },
+  "contact": {
+    "title": "Contáctanos",
+    "subtitle": "¡Estamos aquí para ayudar! Ponte en contacto y con gusto responderemos tus preguntas y atenderemos tus necesidades.",
+    "formTitle": "Envía tu Mensaje",
+    "fullName": "Nombre Completo",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "subject": "Asunto",
+    "message": "Mensaje",
+    "messagePlaceholder": "Describe cómo podemos ayudarte...",
+    "sending": "Enviando...",
+    "send": "Enviar Mensaje",
+    "infoTitle": "Información de Contacto",
+    "infoSubtitle": "Nuestro equipo siempre está disponible para atenderte. Elige la mejor forma de contactarnos.",
+    "mapLabel": "Mapa de Ubicación",
+    "sentTitle": "¡Mensaje enviado!",
+    "sentDesc": "Nos pondremos en contacto pronto.",
+    "address": "Dirección",
+    "hours": "Horario",
+    "hoursValue": "Recepción: 24 horas\nReservas: 8h a 22h"
+  },
+  "about": {
+    "title": "Sobre Nuestro Hotel",
+    "heroSubtitle": "Una experiencia única de hospitalidad, combinando tradición y modernidad para brindar momentos inolvidables.",
+    "ourHistory": "Nuestra Historia",
+    "addressLabel": "Dirección",
+    "readyToWelcome": "Nuestro equipo está listo para recibirte con comodidad y atención a los detalles.",
+    "imageAlt": "Imagen del Hotel",
+    "whyChooseTitle": "¿Por qué elegir nuestro hotel?",
+    "whyChooseSubtitle": "Descubre los diferenciales que hacen única nuestra estadía",
+    "features": {
+      "excellence": { "title": "Excelencia en Servicios", "desc": "Atención personalizada 24 horas" },
+      "rating": { "title": "Calificación 5 Estrellas", "desc": "Reconocido por los principales sitios de viajes" },
+      "team": { "title": "Equipo con Experiencia", "desc": "Profesionales calificados y dedicados" },
+      "quality": { "title": "Calidad Garantizada", "desc": "Certificaciones internacionales de hospitalidad" }
+    },
+    "stats": {
+      "years": "Años de Experiencia",
+      "guests": "Huéspedes Satisfechos",
+      "rooms": "Habitaciones Disponibles",
+      "rating": "Calificación Promedio"
+    }
+  },
+  "whatsapp": {
+    "defaultMessage": "¡Hola! Me gustaría más información.",
+    "aria": "Habla con nosotros por WhatsApp"
+  },
+  "common": {
+    "person": "persona",
+    "people": "personas"
   },
   "footer": {
     "brandAlt": "Hotel Modelo",
