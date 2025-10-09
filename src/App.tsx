@@ -34,7 +34,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
+      <SonnerToaster />
       <ErrorBoundary>
         <BrowserRouter>
           <WhatsAppButton />
