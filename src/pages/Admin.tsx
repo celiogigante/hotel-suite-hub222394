@@ -1670,12 +1670,17 @@ const clearRealtime = () => {
                         <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">Sem logo</div>
                       )}
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 w-full md:w-auto">
                       <Button variant="outline" onClick={handleToggleLogoPicker}>
                         {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
                       </Button>
                       <div>
                         <Input type="file" accept="image/*" onChange={handleLogoUploadInput} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="logo-url-input">URL da logo</Label>
+                        <Input id="logo-url-input" value={logoInput} onChange={(e) => setLogoInput(e.target.value)} placeholder="https://..." />
+                        <Button onClick={handleApplyLogoInput} disabled={!hotelId}>{hotelId ? 'Aplicar logo' : 'Carregando hotel...'}</Button>
                       </div>
                     </div>
                   </div>
