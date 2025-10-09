@@ -118,6 +118,7 @@ const Admin = () => {
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const galleryLoadingRef = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
   const [savingIndex, setSavingIndex] = useState(false);
@@ -869,6 +870,19 @@ const clearRealtime = () => {
     await refreshGalleryFn();
   };
 
+  const ensureGalleryLoaded = async () => {
+    if (gallery.length > 0 || galleryLoadingRef.current) return;
+    galleryLoadingRef.current = true;
+    try {
+      await refreshGalleryFn();
+    } catch (err: any) {
+      console.error('Admin: falha ao carregar galeria', err);
+      toast({ title: 'Erro ao carregar galeria', description: err?.message ?? String(err), variant: 'destructive' });
+    } finally {
+      galleryLoadingRef.current = false;
+    }
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!files || files.length === 0) return;
@@ -952,6 +966,15 @@ const clearRealtime = () => {
     }
   };
 
+  const handleToggleHeroPicker = () => {
+    const willShow = !showHeroPicker;
+    setShowHeroPicker(willShow);
+    if (willShow) {
+      setShowLogoPicker(false);
+      void ensureGalleryLoaded();
+    }
+  };
+
   const applyLogoFromUrl = async (url: string) => {
     try {
       if (hotelId) {
@@ -980,6 +1003,15 @@ const clearRealtime = () => {
       toast({ title: 'Falha no upload', description: err.message, variant: 'destructive' });
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleToggleLogoPicker = () => {
+    const willShow = !showLogoPicker;
+    setShowLogoPicker(willShow);
+    if (willShow) {
+      setShowHeroPicker(false);
+      void ensureGalleryLoaded();
     }
   };
 
@@ -1585,7 +1617,7 @@ const clearRealtime = () => {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Button variant="outline" onClick={() => setShowHeroPicker((v) => !v)}>
+                      <Button variant="outline" onClick={handleToggleHeroPicker}>
                         {showHeroPicker ? 'Fechar seleç��o' : 'Escolher da galeria'}
                       </Button>
                       <div>
@@ -1622,7 +1654,7 @@ const clearRealtime = () => {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Button variant="outline" onClick={() => setShowLogoPicker((v) => !v)}>
+                      <Button variant="outline" onClick={handleToggleLogoPicker}>
                         {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
                       </Button>
                       <div>
