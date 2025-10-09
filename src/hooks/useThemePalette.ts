@@ -5,12 +5,17 @@ import { useHotel } from '@/hooks/useHotel';
 const storageKeyForHotel = (hotelId: string) => `palette_tokens::${hotelId}`;
 
 export const applyPaletteTokens = (tokens: Record<string, string> | null | undefined) => {
-  if (typeof document === 'undefined' || !tokens) return;
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  if (!tokens) {
+    try { root.classList.remove('palette-applied'); } catch {}
+    return;
+  }
   Object.entries(tokens).forEach(([k, v]) => {
     const cssVar = `--${k}`;
     try { root.style.setProperty(cssVar, v); } catch {}
   });
+  try { root.classList.add('palette-applied'); } catch {}
 };
 
 export const readPersistedPaletteTokens = (hotelId: string): Record<string, string> | null => {
