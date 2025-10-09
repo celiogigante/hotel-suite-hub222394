@@ -140,7 +140,7 @@ export const Navbar = () => {
   const logoHeight = Math.max(8, Math.round(32 * (logoScalePercent / 100)));
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
+    <nav className="fixed top-0 w-full z-50 backdrop-blur-lg shadow-elegant transition-elegant border-b" style={{ background: "hsl(var(--navbar-background) / 0.7)", borderColor: "hsl(var(--navbar-border) / 0.12)" }}>
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
