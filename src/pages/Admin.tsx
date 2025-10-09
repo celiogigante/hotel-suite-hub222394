@@ -1650,6 +1650,10 @@ const clearRealtime = () => {
             </div>
 
             <div className="mt-6">
+              <ColorPalettesPanel />
+            </div>
+
+            <div className="mt-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Imagem do Hero</CardTitle>
