@@ -128,9 +128,15 @@ export const Navbar = () => {
           <div className="hidden md:flex items-center space-x-8 text-white">
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
-            <Link to="/faq" className="text-white hover:text-white transition-elegant">{t('navbar.faq')}</Link>
             <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
-            <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
+            <div className="flex items-center space-x-2">
+              <Link to="/contato" className="text-white hover:text-white transition-elegant">{t('navbar.contact')}</Link>
+              <Link to="/faq">
+                <Button variant="ghost" size="sm" className="ml-2 bg-white/10 px-3 py-1 rounded-full text-sm text-white hover:bg-white/20">
+                  {t('navbar.faq')}
+                </Button>
+              </Link>
+            </div>
             {isAdmin && (
               <Link to="/admin" className="text-white hover:text-white transition-elegant">{t('navbar.admin')}</Link>
             )}
