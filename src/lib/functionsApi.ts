@@ -988,19 +988,24 @@ export const createColorPalette = async (payload: { hotel_id: string; name: stri
   }
 };
 
-export const updateColorPalette = async (payload: { id: string; name?: string; tokens?: Record<string,string>; is_default?: boolean }) => {
+export const updateColorPalette = async (payload: { id: string; hotel_id?: string; name?: string; tokens?: Record<string,string>; is_default?: boolean }) => {
   try {
     const res = await fetchJson('/color-palettes', { method: 'PUT', body: JSON.stringify(payload) });
     if (res && (res as any).ok !== false) return res as any;
   } catch {}
   try {
     const { supabase } = await import('@/integrations/supabase/client');
-    if (payload.is_default) {
+    let hotelIdForDefault = payload.hotel_id;
+    if (payload.is_default && !hotelIdForDefault) {
       const { data: row } = await (supabase as any).from('color_palettes').select('hotel_id').eq('id', payload.id).maybeSingle();
-      if (row?.hotel_id) await (supabase as any).from('color_palettes').update({ is_default: false }).eq('hotel_id', row.hotel_id);
+      hotelIdForDefault = row?.hotel_id || undefined;
+    }
+    if (payload.is_default && hotelIdForDefault) {
+      await (supabase as any).from('color_palettes').update({ is_default: false }).eq('hotel_id', hotelIdForDefault);
     }
     const update: any = { ...payload };
     delete update.id;
+    if (update.hotel_id === undefined) delete update.hotel_id;
     const { data, error } = await (supabase as any).from('color_palettes').update(update).eq('id', payload.id).select();
     if (error) return { ok: false, error: error.message } as any;
     return { ok: true, data } as any;
