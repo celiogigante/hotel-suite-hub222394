@@ -17,7 +17,7 @@ export const Navbar = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const { scrollToSection } = useScrollTo();
   const { hotelId } = useHotel();
-  const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [logoScalePercent, setLogoScalePercent] = useState<number>(100);
   const [showLoginOptions, setShowLoginOptions] = useState(false);
   const loginRef = useRef<HTMLDivElement | null>(null);
@@ -54,33 +54,42 @@ export const Navbar = () => {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      if (!hotelId) { if (active) { setLogoUrl(defaultLogo); setLogoScalePercent(100); } return; }
-      try {
-        const res = await functionsApi.getHotelSettings(hotelId);
-        const u = (res as any)?.data?.logo_url;
-        if (active) setLogoUrl(typeof u === 'string' && u.trim() ? u.trim() : defaultLogo);
-      } catch {
-        if (active) setLogoUrl(defaultLogo);
+      if (!hotelId) {
+        if (active) {
+          setLogoUrl(defaultLogo);
+          setLogoScalePercent(100);
+        }
+        return;
       }
       try {
-        const integ = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+        const [res, integ] = await Promise.all([
+          functionsApi.getHotelSettings(hotelId),
+          functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any }),
+        ]);
+        const u = (res as any)?.data?.logo_url;
+        const finalUrl = typeof u === 'string' && u.trim() ? u.trim() : defaultLogo;
+        if (active) setLogoUrl(finalUrl);
         const row = Array.isArray((integ as any)?.data) ? (integ as any).data[0] : (Array.isArray(integ) ? integ[0] : (integ as any)?.data);
         const cfg = row && row.config ? (typeof row.config === 'string' ? JSON.parse(row.config) : row.config) : {};
         const pct = Number(cfg?.logoScalePercent) || 100;
         if (active) setLogoScalePercent(pct);
-      } catch {}
+      } catch {
+        if (active) setLogoUrl(defaultLogo);
+      }
     };
     load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [hotelId]);
 
   useEffect(() => {
     let mounted = true;
-    const isUserAdmin = (u: any) => !!u && (
-      ((u.app_metadata as any)?.role === 'admin') || 
-      ((u.app_metadata as any)?.roles && Array.isArray((u.app_metadata as any).roles) && (u.app_metadata as any).roles.includes('admin')) ||
-      u.id === 'cc141dbd-1eed-40d3-b1cc-33283ce2ea70'
-    );
+    const isUserAdmin = (u: any) =>
+      !!u &&
+      (((u.app_metadata as any)?.role === 'admin') ||
+        ((u.app_metadata as any)?.roles && Array.isArray((u.app_metadata as any).roles) && (u.app_metadata as any).roles.includes('admin')) ||
+        u.id === 'cc141dbd-1eed-40d3-b1cc-33283ce2ea70');
     supabase.auth.getUser().then(({ data }) => {
       if (!mounted) return;
       const user = data.user;
@@ -98,7 +107,24 @@ export const Navbar = () => {
     };
   }, []);
 
-  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; const onScale = (e:any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener); return () => { window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener); }; }, []);
+  useEffect(() => {
+    const onLogo = (e: any) => {
+      const u = e?.detail;
+      if (typeof u === 'string' && u.trim()) {
+        setLogoUrl((prev) => (prev === u.trim() ? prev : u.trim()));
+      }
+    };
+    const onScale = (e: any) => {
+      const v = Number(e?.detail);
+      if (!Number.isNaN(v)) setLogoScalePercent(v);
+    };
+    window.addEventListener('hotelLogoUpdated', onLogo as EventListener);
+    window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener);
+    return () => {
+      window.removeEventListener('hotelLogoUpdated', onLogo as EventListener);
+      window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener);
+    };
+  }, []);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -112,6 +138,8 @@ export const Navbar = () => {
     return () => document.removeEventListener('click', onDocClick);
   }, []);
 
+  const logoHeight = Math.max(8, Math.round(32 * (logoScalePercent / 100)));
+
   return (
     <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
@@ -119,7 +147,22 @@ export const Navbar = () => {
           {/* Logo + Voltar */}
           <div className="relative flex items-center space-x-2">
             <Link to="/" className="relative flex items-center space-x-2">
-              {(() => { const h = Math.max(8, Math.round(32 * (logoScalePercent / 100))); return (<img src={logoUrl} alt="Hotel Modelo" className="relative w-auto object-contain" style={{ height: `${h}px`, maxHeight: `${h}px` }} />); })()}
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="Hotel Modelo"
+                  className="relative w-auto object-contain"
+                  style={{ height: `${logoHeight}px`, maxHeight: `${logoHeight}px` }}
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              ) : (
+                <div
+                  aria-hidden
+                  className="relative w-[120px] bg-white/10 rounded"
+                  style={{ height: `${logoHeight}px`, maxHeight: `${logoHeight}px` }}
+                />
+              )}
               <span className="sr-only">Hotel Modelo</span>
             </Link>
             {location.pathname !== '/' && (
