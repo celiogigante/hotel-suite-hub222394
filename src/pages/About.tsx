@@ -23,10 +23,10 @@ const About = () => {
   }, [hotelId]);
 
   const features = [
-    { icon: Award, title: 'Excelência em Serviços', description: 'Atendimento personalizado 24 horas por dia' },
-    { icon: Star, title: 'Avaliação 5 Estrelas', description: 'Reconhecido pelos melhores sites de viagem' },
-    { icon: Users, title: 'Equipe Experiente', description: 'Profissionais qualificados e dedicados' },
-    { icon: CheckCircle, title: 'Qualidade Garantida', description: 'Certificações internacionais de hospitalidade' }
+    { icon: Award, title: t('about.features.excellence.title'), description: t('about.features.excellence.desc') },
+    { icon: Star, title: t('about.features.rating.title'), description: t('about.features.rating.desc') },
+    { icon: Users, title: t('about.features.team.title'), description: t('about.features.team.desc') },
+    { icon: CheckCircle, title: t('about.features.quality.title'), description: t('about.features.quality.desc') }
   ];
 
   return (
