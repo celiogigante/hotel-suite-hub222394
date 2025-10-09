@@ -1,4 +1,3 @@
-import { Navbar } from '@/components/layout/Navbar';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { RoomsSection } from '@/components/sections/RoomsSection';
 import { ReservationForm } from '@/components/forms/ReservationForm';
@@ -11,16 +10,19 @@ import FeaturesSection from '@/components/sections/FeaturesSection';
 import FAQSection from '@/components/sections/FAQSection';
 import Seo from '@/components/Seo';
 import Reveal from '@/components/ui/Reveal';
+import { useI18n } from '@/i18n';
+import { Navbar } from '@/components/layout/Navbar';
 
 const Index = () => {
   const { heroUrl } = useHeroImage();
   const backgroundStyle = heroUrl?.trim() ? { backgroundImage: `url(${heroUrl.trim()})` } : undefined;
+  const { t } = useI18n();
 
   return (
     <div className="min-h-screen relative">
       <Seo
-        title="Hotel Modelo - Experiência Inesquecível"
-        description="Hotel 5 estrelas com quartos de luxo, localização privilegiada e serviço excepcional. Reserve online e viva uma experiência inesquecível."
+        title={t('seo.title')}
+        description={t('seo.description')}
         ogImage={heroUrl || 'https://lovable.dev/opengraph-image-p98pqg.png'}
         canonical={typeof window !== 'undefined' ? window.location.href : undefined}
       />

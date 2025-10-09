@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin, Phone, Mail, Instagram, Facebook, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
+import { useI18n } from '@/i18n';
 const defaultLogo = "https://ik.imagekit.io/57fvst8pg/gallery/Gemini_Generated_Image_zfto7ezfto7ezfto.png?updatedAt=1759795352847";
 
 export const Footer = () => {
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>(defaultLogo);
+  const { t } = useI18n();
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -30,12 +32,11 @@ export const Footer = () => {
           {/* Brand */}
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <img src={logoUrl} alt="Hotel Modelo" className="h-8 w-auto" />
-              <span className="sr-only">Hotel Modelo</span>
+              <img src={logoUrl} alt={t('footer.brandAlt')} className="h-8 w-auto" />
+              <span className="sr-only">{t('footer.brandAlt')}</span>
             </div>
             <p className="text-white/80 mb-6">
-              Sua experiência de luxo e conforto começa aqui. 
-              Hotel 5 estrelas com localização privilegiada.
+              {t('footer.brandDescription')}
             </p>
             <div className="flex space-x-4">
               <Button variant="ghost" size="sm" className="text-white/80 hover:text-primary">
@@ -52,31 +53,31 @@ export const Footer = () => {
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-lg font-semibold mb-6">Links Rápidos</h3>
+            <h3 className="text-lg font-semibold mb-6">{t('footer.quickLinksTitle')}</h3>
             <ul className="space-y-3">
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Início
+                  {t('navbar.home')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Quartos & Suítes
+                  {t('navbar.rooms')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Serviços
+                  {t('footer.services')}
                 </a>
               </li>
               <li>
                 <a href="/galeria" className="text-white/80 hover:text-primary transition-elegant">
-                  Galeria
+                  {t('navbar.gallery')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Contato
+                  {t('navbar.contact')}
                 </a>
               </li>
             </ul>
@@ -84,31 +85,31 @@ export const Footer = () => {
 
           {/* Services */}
           <div>
-            <h3 className="text-lg font-semibold mb-6">Serviços</h3>
+            <h3 className="text-lg font-semibold mb-6">{t('footer.servicesTitle')}</h3>
             <ul className="space-y-3">
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Spa & Wellness
+                  {t('footer.serviceSpa')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Restaurante
+                  {t('footer.serviceRestaurant')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Piscina
+                  {t('footer.servicePool')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Academia
+                  {t('footer.serviceGym')}
                 </a>
               </li>
               <li>
                 <a href="#" className="text-white/80 hover:text-primary transition-elegant">
-                  Eventos
+                  {t('footer.serviceEvents')}
                 </a>
               </li>
             </ul>
@@ -116,27 +117,27 @@ export const Footer = () => {
 
           {/* Contact Info */}
           <div>
-            <h3 className="text-lg font-semibold mb-6">Contato</h3>
+            <h3 className="text-lg font-semibold mb-6">{t('footer.contactTitle')}</h3>
             <div className="space-y-4">
               <div className="flex items-start space-x-3">
                 <MapPin className="w-5 h-5 text-primary mt-1" />
                 <div>
                   <p className="text-white/80">
-                    Av. Beira Mar, 1234<br />
-                    Copacabana - Rio de Janeiro
+                    {t('footer.addressLine1')}<br />
+                    {t('footer.addressLine2')}
                   </p>
                 </div>
               </div>
               <div className="flex items-center space-x-3">
                 <Phone className="w-5 h-5 text-primary" />
                 <p className="text-white/80">
-                  (11) 99999-9999
+                  {t('footer.phone')}
                 </p>
               </div>
               <div className="flex items-center space-x-3">
                 <Mail className="w-5 h-5 text-primary" />
                 <p className="text-white/80">
-                  contato@hotelmodelo.com
+                  {t('footer.email')}
                 </p>
               </div>
             </div>
@@ -149,14 +150,14 @@ export const Footer = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-white/60 text-sm">
-              © 2024 Hotel Modelo. Todos os direitos reservados.
+              {t('footer.copyright')}
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="#" className="text-white/60 hover:text-primary text-sm transition-elegant">
-                Política de Privacidade
+                {t('footer.privacy')}
               </a>
               <a href="#" className="text-white/60 hover:text-primary text-sm transition-elegant">
-                Termos de Uso
+                {t('footer.terms')}
               </a>
             </div>
           </div>

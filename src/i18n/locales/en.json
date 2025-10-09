@@ -34,5 +34,43 @@
   "seo": {
     "title": "Model Hotel - Unforgettable Experience",
     "description": "5-star hotel with luxury rooms, prime location, and exceptional service. Book online and enjoy an unforgettable stay."
+  },
+  "sections": {
+    "rooms": {
+      "titlePrefix": "Our",
+      "titleHighlight": "Rooms",
+      "subtitle": "Choose from our accommodation options, each designed to provide maximum comfort and an unforgettable experience.",
+      "perNight": "per night",
+      "reserveNow": "Book Now",
+      "viewDetails": "View Details",
+      "viewAll": "View All Rooms"
+    },
+    "gallery": {
+      "titlePrefix": "Our",
+      "titleHighlight": "Gallery",
+      "subtitle": "Explore moments captured at the hotel. See more photos on the full gallery page.",
+      "all": "All",
+      "emptyMessage": "No public images found. Create a \"gallery\" bucket in Supabase Storage and make it public.",
+      "viewMore": "View more photos"
+    }
+  },
+  "footer": {
+    "brandAlt": "Model Hotel",
+    "brandDescription": "Your luxury and comfort experience starts here. 5-star hotel with a prime location.",
+    "quickLinksTitle": "Quick Links",
+    "servicesTitle": "Services",
+    "serviceSpa": "Spa & Wellness",
+    "serviceRestaurant": "Restaurant",
+    "servicePool": "Pool",
+    "serviceGym": "Gym",
+    "serviceEvents": "Events",
+    "contactTitle": "Contact",
+    "addressLine1": "Av. Beira Mar, 1234",
+    "addressLine2": "Copacabana - Rio de Janeiro",
+    "phone": "(11) 99999-9999",
+    "email": "contato@hotelmodelo.com",
+    "copyright": "© 2024 Model Hotel. All rights reserved.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use"
   }
 }
