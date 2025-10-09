@@ -562,7 +562,52 @@ export const getHotelSettings = async (hotel_id: string) => {
   }
 };
 export const upsertHotelSettings = async (payload: any) => {
-  return (await fetchJson('/hotel-settings', { method: 'PUT', body: JSON.stringify(payload) })) as any;
+  try {
+    const res = await fetchJson('/hotel-settings', { method: 'PUT', body: JSON.stringify(payload) });
+    if (!res || (typeof res === 'object' && 'ok' in res && (res as any).ok === false)) {
+      const errMsg = (res as any)?.error ? String((res as any).error) : 'Edge upsert failed';
+      throw new Error(errMsg);
+    }
+    return res as any;
+  } catch (err) {
+    console.warn('upsertHotelSettings via edge failed', err instanceof Error ? err.message : err);
+  }
+
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    const normalized: Record<string, any> = { hotel_id: payload?.hotel_id };
+    if (!normalized.hotel_id) throw new Error('hotel_id is required');
+
+    const assignString = (key: string) => {
+      if (!(key in payload)) return;
+      const value = payload[key];
+      if (typeof value === 'string') {
+        const trimmed = value.trim();
+        normalized[key] = trimmed ? trimmed : null;
+      } else if (value === null) {
+        normalized[key] = null;
+      } else if (value !== undefined) {
+        normalized[key] = value;
+      }
+    };
+
+    ['logo_url', 'favicon_url', 'primary_color', 'secondary_color', 'contact_email', 'contact_phone', 'address', 'city', 'state', 'country'].forEach(assignString);
+
+    if ('is_public' in payload) {
+      normalized.is_public = !!payload.is_public;
+    }
+
+    const { data, error } = await (supabase as any)
+      .from('hotel_settings')
+      .upsert(normalized, { onConflict: 'hotel_id' })
+      .select();
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    return { ok: true, data: row } as any;
+  } catch (fallbackErr) {
+    console.error('upsertHotelSettings fallback failed', fallbackErr instanceof Error ? fallbackErr.message : fallbackErr);
+    throw (fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr)));
+  }
 };
 export const deleteHotelSettings = async (hotel_id: string) => {
   return (await fetchJson(`/hotel-settings?hotel_id=${encodeURIComponent(hotel_id)}`, { method: 'DELETE' })) as any;

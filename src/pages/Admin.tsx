@@ -118,6 +118,7 @@ const Admin = () => {
   // Gallery
   const [files, setFiles] = useState<FileList | null>(null);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const galleryLoadingRef = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
   const [savingIndex, setSavingIndex] = useState(false);
@@ -136,11 +137,18 @@ const Admin = () => {
   const [showHeroPicker, setShowHeroPicker] = useState(false);
   // Logo settings
   const [logoPreview, setLogoPreview] = useState<string>('');
+  const [logoInput, setLogoInput] = useState<string>('');
   const [showLogoPicker, setShowLogoPicker] = useState(false);
 
   useEffect(() => {
-    setLogoPreview(branding.logo_url || '');
+    const url = branding.logo_url || '';
+    setLogoPreview(url);
+    setLogoInput(url);
   }, [branding.logo_url]);
+
+  useEffect(() => {
+    setLogoInput(logoPreview || '');
+  }, [logoPreview]);
 
   // API Settings (dev only; use env vars em produção)
   const [supabaseUrl, setSupabaseUrl] = useState('');
@@ -869,6 +877,19 @@ const clearRealtime = () => {
     await refreshGalleryFn();
   };
 
+  const ensureGalleryLoaded = async () => {
+    if (gallery.length > 0 || galleryLoadingRef.current) return;
+    galleryLoadingRef.current = true;
+    try {
+      await refreshGalleryFn();
+    } catch (err: any) {
+      console.error('Admin: falha ao carregar galeria', err);
+      toast({ title: 'Erro ao carregar galeria', description: err?.message ?? String(err), variant: 'destructive' });
+    } finally {
+      galleryLoadingRef.current = false;
+    }
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!files || files.length === 0) return;
@@ -952,6 +973,15 @@ const clearRealtime = () => {
     }
   };
 
+  const handleToggleHeroPicker = () => {
+    const willShow = !showHeroPicker;
+    setShowHeroPicker(willShow);
+    if (willShow) {
+      setShowLogoPicker(false);
+      void ensureGalleryLoaded();
+    }
+  };
+
   const applyLogoFromUrl = async (url: string) => {
     try {
       if (hotelId) {
@@ -960,6 +990,7 @@ const clearRealtime = () => {
       }
       setBranding((prev) => ({ ...prev, logo_url: url }));
       setLogoPreview(url);
+      setLogoInput(url);
       toast({ title: 'Logo atualizada', description: 'Logo aplicada.' });
       setShowLogoPicker(false);
     } catch (err: any) {
@@ -981,6 +1012,24 @@ const clearRealtime = () => {
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleToggleLogoPicker = () => {
+    const willShow = !showLogoPicker;
+    setShowLogoPicker(willShow);
+    if (willShow) {
+      setShowHeroPicker(false);
+      void ensureGalleryLoaded();
+    }
+  };
+
+  const handleApplyLogoInput = async () => {
+    const trimmed = logoInput.trim();
+    if (!trimmed) {
+      toast({ title: 'Informe a URL da logo', description: 'Cole ou envie uma imagem antes de aplicar.', variant: 'destructive' });
+      return;
+    }
+    await applyLogoFromUrl(trimmed);
   };
 
   const deleteImage = async (item: GalleryItem) => {
@@ -1585,7 +1634,7 @@ const clearRealtime = () => {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Button variant="outline" onClick={() => setShowHeroPicker((v) => !v)}>
+                      <Button variant="outline" onClick={handleToggleHeroPicker}>
                         {showHeroPicker ? 'Fechar seleç��o' : 'Escolher da galeria'}
                       </Button>
                       <div>
@@ -1621,12 +1670,17 @@ const clearRealtime = () => {
                         <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">Sem logo</div>
                       )}
                     </div>
-                    <div className="space-y-2">
-                      <Button variant="outline" onClick={() => setShowLogoPicker((v) => !v)}>
+                    <div className="space-y-2 w-full md:w-auto">
+                      <Button variant="outline" onClick={handleToggleLogoPicker}>
                         {showLogoPicker ? 'Fechar seleção' : 'Escolher da galeria'}
                       </Button>
                       <div>
                         <Input type="file" accept="image/*" onChange={handleLogoUploadInput} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="logo-url-input">URL da logo</Label>
+                        <Input id="logo-url-input" value={logoInput} onChange={(e) => setLogoInput(e.target.value)} placeholder="https://..." />
+                        <Button onClick={handleApplyLogoInput} disabled={!hotelId}>{hotelId ? 'Aplicar logo' : 'Carregando hotel...'}</Button>
                       </div>
                     </div>
                   </div>
