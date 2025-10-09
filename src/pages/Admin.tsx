@@ -1714,7 +1714,7 @@ const clearRealtime = () => {
                       <div className="space-y-2">
                         <Label>Tamanho da logo (%)</Label>
                         <div className="flex items-center gap-2">
-                          <Input type="number" min={50} max={300} step={5} value={logoScalePercent}
+                          <Input type="number" min={10} max={500} step={5} value={logoScalePercent}
                             onChange={(e) => setLogoScalePercent(Math.max(10, Math.min(500, Number(e.target.value) || 100)))}
                             className="w-28" />
                           <Button type="button" variant="secondary" onClick={async () => {
