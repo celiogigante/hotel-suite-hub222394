@@ -123,6 +123,19 @@ export const RoomsSection = () => {
 
   const rooms = useMemo(() => rows || fallbackRooms, [rows]);
 
+  const translateField = (room: RoomCard, field: 'name' | 'description'): string => {
+    const candidates = [
+      `home_room_cards.${room.id}.${field}`,
+      `home_room_cards.${room.name}.${field}`,
+      `home_room_cards.${slugify(room.name)}.${field}`,
+    ];
+    for (const k of candidates) {
+      const v = t(k);
+      if (v !== k) return v;
+    }
+    return (room as any)[field] || '';
+  };
+
   if (!rooms.length) return null;
 
   return (
