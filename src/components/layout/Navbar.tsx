@@ -160,7 +160,7 @@ export const Navbar = () => {
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/conta">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className="text-white hover:text-white">
                     <Settings className="w-4 h-4 mr-2" />
                     {t('navbar.account')}
                   </Button>
@@ -179,11 +179,6 @@ export const Navbar = () => {
               <Calendar className="w-4 h-4 mr-2" />
               {t('navbar.reserve')}
             </Button>
-          </div>
-
-          {/* Language flags in corner */}
-          <div className="absolute right-4 top-3 hidden md:flex items-center bg-neutral-900/20 px-2 py-1 rounded-md gap-2">
-            <LanguageSwitcher />
           </div>
 
           {/* Mobile menu button */}
@@ -242,7 +237,7 @@ export const Navbar = () => {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start">
+                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white">
                         <Settings className="w-4 h-4 mr-2" />
                         {t('navbar.account')}
                       </Button>
