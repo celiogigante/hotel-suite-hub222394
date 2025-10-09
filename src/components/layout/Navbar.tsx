@@ -237,8 +237,11 @@ export const Navbar = () => {
             </div>
           </div>
 
-          {/* Mobile menu button */}
-          <div className="md:hidden">
+          {/* Mobile: language flag + menu button */}
+          <div className="md:hidden flex items-center gap-2">
+            <div className="bg-neutral-900/40 px-2 py-1 rounded-md">
+              <LanguageSwitcher />
+            </div>
             <Button
               variant="ghost"
               size="sm"
@@ -317,9 +320,6 @@ export const Navbar = () => {
                     </Button>
                   </div>
                 )}
-                <div className="flex items-center justify-center bg-neutral-900/40 px-2 py-1 rounded-md">
-                  <LanguageSwitcher />
-                </div>
                 <Button
                   variant="secondary"
                   size="sm"
