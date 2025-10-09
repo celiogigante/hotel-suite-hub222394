@@ -288,7 +288,7 @@ export const Navbar = () => {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white">
+                      <Button variant="ghost" size="sm" className="w-full justify-start">
                         <Settings className="w-4 h-4 mr-2" />
                         {t('navbar.account')}
                       </Button>
