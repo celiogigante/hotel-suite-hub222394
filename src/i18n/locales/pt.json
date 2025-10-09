@@ -204,6 +204,35 @@
       "rating": "Avaliação Média"
     }
   },
+  "amenities": {
+    "wifi_free": "Wi‑Fi Gratuito",
+    "wifi_premium": "Wi‑Fi Premium",
+    "parking": "Estacionamento",
+    "room_service": "Room Service",
+    "spa": "Spa",
+    "ocean_view": "Vista Oceano",
+    "bathtub": "Banheira",
+    "hydro_bath": "Banheira de hidro",
+    "minibar": "Minibar incluído",
+    "tv": "TV",
+    "smart_tv": "TV Smart",
+    "ac": "Ar‑condicionado",
+    "safe": "Cofre",
+    "balcony": "Varanda",
+    "pool": "Piscina",
+    "gym": "Academia",
+    "sea_transfer": "Transfer marítimo",
+    "no_smoke": "Não fumante",
+    "king_bed": "Cama king",
+    "max_2p": "Até 2 pessoas",
+    "max_4p": "Até 4 pessoas",
+    "breakfast": "Café da manhã",
+    "power_backup": "Energia reserva",
+    "baby_crib": "Berço disponível",
+    "pet_friendly": "Pet friendly",
+    "wine": "Adega / Vinho",
+    "fan": "Ventilador"
+  },
   "whatsapp": {
     "defaultMessage": "Olá! Gostaria de mais informações.",
     "aria": "Fale conosco no WhatsApp"
