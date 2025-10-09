@@ -70,8 +70,12 @@ const ColorPalettesPanel: React.FC = () => {
     setLoading(true);
     try {
       const res = await functionsApi.seedDefaultPalettes(hotelId);
-      setPalettes((res?.data as any) || []);
-      toast({ title: 'Paletas criadas', description: 'Geramos opções padrão para você.' });
+      const rows = (res && (res as any).data) || [];
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nenhuma paleta retornada');
+      setPalettes(rows);
+      const def = rows.find((r:any) => r.is_default) || rows[0];
+      if (def?.tokens) applyTokens(def.tokens);
+      toast({ title: 'Paletas criadas', description: `${rows.length} paleta(s)` });
     } catch (e:any) {
       toast({ title: 'Erro ao gerar paletas', description: e?.message || String(e), variant: 'destructive' });
     } finally { setLoading(false); }
@@ -82,11 +86,12 @@ const ColorPalettesPanel: React.FC = () => {
     try {
       const payload = { hotel_id: hotelId, name: name || 'Nova paleta', tokens: parsedTokens, is_default: isDefault };
       const res = await functionsApi.createColorPalette(payload);
-      if (res && res.data) {
-        setPalettes(res.data as any);
-        resetForm();
-        toast({ title: 'Paleta criada' });
-      }
+      const rows = (res && (res as any).data) || [];
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao criar');
+      setPalettes((prev) => [rows[0], ...prev]);
+      if (isDefault && rows[0]?.tokens) applyTokens(rows[0].tokens);
+      resetForm();
+      toast({ title: 'Paleta criada' });
     } catch (e:any) {
       toast({ title: 'Erro ao criar', description: e?.message || String(e), variant: 'destructive' });
     }
@@ -95,12 +100,13 @@ const ColorPalettesPanel: React.FC = () => {
   const update = async (id: string) => {
     try {
       const res = await functionsApi.updateColorPalette({ id, name, tokens: parsedTokens, is_default: isDefault });
-      if (res && res.data) {
-        setPalettes((prev) => prev.map((p) => (p.id === id ? (res.data as any)[0] || p : p)));
-        setEditing(null);
-        toast({ title: 'Paleta atualizada' });
-        if (isDefault) applyTokens(parsedTokens);
-      }
+      const rows = (res && (res as any).data) || [];
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Falha ao atualizar');
+      const row = rows[0];
+      setPalettes((prev) => prev.map((p) => (p.id === id ? row : (row.is_default ? { ...p, is_default: false } : p))));
+      setEditing(null);
+      toast({ title: 'Paleta atualizada' });
+      if (row.is_default && row.tokens) applyTokens(row.tokens);
     } catch (e:any) {
       toast({ title: 'Erro ao atualizar', description: e?.message || String(e), variant: 'destructive' });
     }
