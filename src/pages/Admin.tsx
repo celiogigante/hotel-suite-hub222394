@@ -956,8 +956,7 @@ const clearRealtime = () => {
     try {
       if (hotelId) {
         const payload: any = { hotel_id: hotelId, logo_url: url };
-        const { error } = await (supabase as any).from('hotel_settings').upsert(payload, { onConflict: 'hotel_id' });
-        if (error) throw error;
+        await functionsApi.upsertHotelSettings(payload);
       }
       setBranding((prev) => ({ ...prev, logo_url: url }));
       setLogoPreview(url);
@@ -1587,7 +1586,7 @@ const clearRealtime = () => {
                     </div>
                     <div className="space-y-2">
                       <Button variant="outline" onClick={() => setShowHeroPicker((v) => !v)}>
-                        {showHeroPicker ? 'Fechar seleção' : 'Escolher da galeria'}
+                        {showHeroPicker ? 'Fechar seleç��o' : 'Escolher da galeria'}
                       </Button>
                       <div>
                         <Input type="file" accept="image/*" onChange={handleHeroUploadInput} />
