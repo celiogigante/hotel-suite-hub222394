@@ -171,7 +171,7 @@ export const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8 text-white">
+          <div className="hidden md:flex items-center gap-8">
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
             <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
