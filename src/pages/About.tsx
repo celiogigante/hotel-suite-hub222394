@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n';
 const About = () => {
   const { hotelId } = useHotel();
   const [settings, setSettings] = useState<any>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     (async () => {
