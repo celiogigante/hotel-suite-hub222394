@@ -176,7 +176,7 @@ export const Navbar = () => {
               </div>
             )}
 
-            <Button size="sm" onClick={() => scrollToSection('reservation')} className="bg-secondary hover:bg-secondary-hover text-secondary-foreground text-yellow-400 hover-scale">
+            <Button variant="secondary" size="sm" onClick={() => scrollToSection('reservation')} className="text-yellow-400 hover-scale">
               <Calendar className="w-4 h-4 mr-2" />
               {t('navbar.reserve')}
             </Button>
@@ -270,12 +270,13 @@ export const Navbar = () => {
                 )}
                 <LanguageSwitcher />
                 <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     scrollToSection('reservation');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full bg-secondary hover:bg-secondary-hover text-secondary-foreground text-yellow-400 hover-scale"
+                  className="w-full text-yellow-400 hover-scale"
                 >
                   <Calendar className="w-4 h-4 mr-2" />
                   {t('navbar.reserve')}
