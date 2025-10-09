@@ -40,6 +40,10 @@ export const useThemePalette = () => {
 
   useEffect(() => {
     let mounted = true;
+    if (hotelId) {
+      const cached = readPersistedPaletteTokens(hotelId);
+      if (cached) applyPaletteTokens(cached);
+    }
     const load = async () => {
       if (!hotelId) { setLoading(false); return; }
       setLoading(true);
@@ -53,7 +57,10 @@ export const useThemePalette = () => {
         setPalettes(rows);
         const def = rows.find((r: ColorPalette) => r.is_default) || rows[0] || null;
         setActive(def || null);
-        if (def?.tokens) applyPaletteTokens(def.tokens);
+        if (def?.tokens) {
+          applyPaletteTokens(def.tokens);
+          persistPaletteTokens(hotelId, def.tokens);
+        }
       } catch (e: any) {
         if (!mounted) return;
         setError(e?.message || String(e));
@@ -68,12 +75,15 @@ export const useThemePalette = () => {
   useEffect(() => {
     const handler = (ev: any) => {
       if (ev?.detail && typeof ev.detail === 'object') {
-        try { applyPaletteTokens(ev.detail as Record<string, string>); } catch {}
+        try {
+          applyPaletteTokens(ev.detail as Record<string, string>);
+          if (hotelId) persistPaletteTokens(hotelId, ev.detail as Record<string, string>);
+        } catch {}
       }
     };
     window.addEventListener('palette:apply', handler);
     return () => window.removeEventListener('palette:apply', handler);
-  }, []);
+  }, [hotelId]);
 
   return { palettes, active, setActive, loading, error };
 };
