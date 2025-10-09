@@ -264,7 +264,9 @@ export const Navbar = () => {
                     </Button>
                   </div>
                 )}
-                <LanguageSwitcher />
+                <div className="flex items-center justify-center bg-neutral-900/40 px-2 py-1 rounded-md">
+                  <LanguageSwitcher />
+                </div>
                 <Button
                   variant="secondary"
                   size="sm"
