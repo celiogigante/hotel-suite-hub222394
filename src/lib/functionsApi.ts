@@ -76,7 +76,8 @@ const shouldPreferDirectSupabase = () => {
 
   const host = window.location?.hostname || '';
   if (!host) return false;
-  const bypassSuffixes = ['.fly.dev', '.builder.codes', '.builder.dev'];
+  // Only bypass edge on Builder preview hosts; allow edge on fly.dev
+  const bypassSuffixes = ['.builder.codes', '.builder.dev'];
   if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
   return false;
 };
