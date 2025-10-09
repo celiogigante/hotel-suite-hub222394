@@ -26,6 +26,7 @@ import AdminRoute from "./components/auth/AdminRoute";
 const queryClient = new QueryClient();
 
 import ErrorBoundary from '@/components/ErrorBoundary';
+import ThemeBootstrap from '@/components/ThemeBootstrap';
 import WhatsAppButton from '@/components/layout/WhatsAppButton';
 import BackToTopButton from '@/components/layout/BackToTopButton';
 
@@ -36,6 +37,7 @@ const App = () => (
       <SonnerToaster />
       <ErrorBoundary>
         <BrowserRouter>
+          <ThemeBootstrap />
           <WhatsAppButton />
           <BackToTopButton />
           <Routes>
