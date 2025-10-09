@@ -511,6 +511,8 @@ const Admin = () => {
     subscribeNotifications(hotel.id);
   };
 
+  useEffect(() => { void loadHotelContextFn(); }, []);
+
   const loadIntegrations = async (hid: string) => {
     if (!hid) return;
 
@@ -1009,6 +1011,7 @@ const clearRealtime = () => {
       setLogoPreview(url);
       setLogoInput(url);
       setShowLogoPicker(false);
+      try { window.dispatchEvent(new CustomEvent('hotelLogoUpdated', { detail: url })); } catch {}
 
       // Persist now if hotelId is ready, otherwise queue to localStorage
       if (hotelId) {
