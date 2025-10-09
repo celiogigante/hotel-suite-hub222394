@@ -182,7 +182,7 @@ export const Navbar = () => {
           </div>
 
           {/* Language flags in corner */}
-          <div className="absolute right-4 top-3 hidden md:flex">
+          <div className="absolute right-4 top-3 hidden md:flex items-center bg-neutral-900/20 px-2 py-1 rounded-md gap-2">
             <LanguageSwitcher />
           </div>
 
