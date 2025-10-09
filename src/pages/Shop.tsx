@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 export default function Shop() {
   const { hotelId } = useHotel();
   const [logoUrl, setLogoUrl] = useState<string>('');
+  const [logoScalePercent, setLogoScalePercent] = useState<number>(100);
   const [email, setEmail] = useState<string>('');
   const [ready, setReady] = useState<boolean>(false);
 
@@ -28,9 +29,27 @@ export default function Shop() {
         const s = await functionsApi.getHotelSettings(hotelId);
         if (active && s?.data?.logo_url) setLogoUrl(String(s.data.logo_url));
       } catch {}
+      try {
+        const integ = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+        const row = Array.isArray((integ as any)?.data) ? (integ as any).data[0] : (Array.isArray(integ) ? integ[0] : (integ as any)?.data);
+        const cfg = row && row.config ? (typeof row.config === 'string' ? JSON.parse(row.config) : row.config) : {};
+        const pct = Number(cfg?.logoScalePercent) || 100;
+        if (active) setLogoScalePercent(pct);
+      } catch {}
     })();
     return () => { active = false; };
   }, [hotelId]);
+
+  useEffect(() => {
+    const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); };
+    const onScale = (e: any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); };
+    window.addEventListener('hotelLogoUpdated', onLogo as EventListener);
+    window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener);
+    return () => {
+      window.removeEventListener('hotelLogoUpdated', onLogo as EventListener);
+      window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener);
+    };
+  }, []);
 
   const handleContinue = () => {
     const e = email.trim();
@@ -48,7 +67,6 @@ export default function Shop() {
     } catch {}
 
     if (isAdmin && user?.email) {
-      // Admins open the shop directly and can browse without check-in
       setEmail(user.email);
       setReady(true);
     }
@@ -60,7 +78,9 @@ export default function Shop() {
       <main className="pt-20 container mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="max-w-3xl mx-auto space-y-6 text-center">
           {logoUrl && (
-            <div className="flex justify-center"><img src={logoUrl} alt="Logo do Hotel" className="h-16 object-contain" /></div>
+            <div className="flex justify-center">
+              {(() => { const base = 64; const h = Math.max(8, Math.round(base * (logoScalePercent / 100))); return (<img src={logoUrl} alt="Logo do Hotel" className="object-contain" style={{ height: `${h}px`, maxHeight: `${h}px` }} />); })()}
+            </div>
           )}
           <h1 className="text-3xl md:text-4xl font-bold">Lojinha do Quarto</h1>
           {msg && <p className="text-muted-foreground">{msg}</p>}
