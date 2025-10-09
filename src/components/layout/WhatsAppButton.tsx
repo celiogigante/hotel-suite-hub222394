@@ -36,12 +36,13 @@ export default function WhatsAppButton() {
     return () => { active = false; };
   }, [hotelId]);
 
+  const { t } = useI18n();
   const href = useMemo(() => {
     const raw = (phone || '').replace(/\D+/g, '');
     const target = raw || '5599999999999';
-    const msg = encodeURIComponent('Olá! Gostaria de mais informações.');
+    const msg = encodeURIComponent(t('whatsapp.defaultMessage'));
     return `https://wa.me/${target}?text=${msg}`;
-  }, [phone]);
+  }, [phone, t]);
 
   return (
     <a
