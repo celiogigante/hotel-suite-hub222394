@@ -19,6 +19,7 @@ import ReservationsPanel from '@/components/admin/ReservationsPanel';
 import PaymentsPanel from '@/components/admin/PaymentsPanel';
 import ReviewsPanel from '@/components/admin/ReviewsPanel';
 import QrCodesPanel from '@/components/admin/QrCodesPanel';
+import ColorPalettesPanel from '@/components/admin/ColorPalettesPanel';
 import NotificationsManager from '@/components/admin/NotificationsManager';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
