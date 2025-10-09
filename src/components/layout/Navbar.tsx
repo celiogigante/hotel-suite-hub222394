@@ -205,7 +205,7 @@ export const Navbar = () => {
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/conta">
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white">
+                  <Button variant="ghost" size="sm" className="hover:text-inherit">
                     <Settings className="w-4 h-4 mr-2" />
                     {t('navbar.account')}
                   </Button>
