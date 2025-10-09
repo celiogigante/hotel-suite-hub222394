@@ -90,6 +90,8 @@ export const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); return () => window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); }, []);
+
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
       if (!loginRef.current) return;
