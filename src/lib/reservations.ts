@@ -151,6 +151,8 @@ export const createReservation = async (params: {
       : null;
     await fetch(url, {
       method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify({
         hotel_id: params.hotelId,
@@ -175,6 +177,8 @@ export const createReservation = async (params: {
     const processUrl = `${fnBase}/functions/v1/process-notifications`;
     fetch(processUrl, {
       method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: '{}',
     }).catch(() => {});
