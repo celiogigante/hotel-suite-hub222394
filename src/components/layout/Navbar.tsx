@@ -138,9 +138,16 @@ export const Navbar = () => {
   }, []);
 
   const logoHeight = Math.max(8, Math.round(32 * (logoScalePercent / 100)));
+  const navStyle = {
+    background: "var(--navbar-background-color, hsl(var(--navbar-background, var(--background)) / 0.92))",
+    borderColor: "var(--navbar-border-color, hsl(var(--navbar-border, var(--border)) / 0.15))",
+    color: "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+    '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+    '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))",
+  } as React.CSSProperties;
 
   return (
-    <nav className="fixed top-0 w-full z-50 backdrop-blur-lg shadow-elegant transition-elegant border-b" style={{ background: "var(--navbar-background-color, hsl(var(--navbar-background) / 0.85))", borderColor: "var(--navbar-border-color, hsl(var(--navbar-border) / 0.12))", color: "var(--navbar-foreground-color, hsl(var(--navbar-foreground)))" }}>
+    <nav className="fixed top-0 w-full z-50 backdrop-blur-lg shadow-elegant transition-elegant border-b" style={navStyle}>
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
@@ -192,7 +199,7 @@ export const Navbar = () => {
                   </Button>
 
                   {showLoginOptions && (
-                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
+                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50" style={{ '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))", '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))" }}>
                       <Link to="/login" onClick={() => setShowLoginOptions(false)}>
                         <Button variant="ghost" size="sm" className="w-full justify-start hover:bg-white/5">{t('navbar.login')}</Button>
                       </Link>
@@ -250,7 +257,15 @@ export const Navbar = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 backdrop-blur" style={{ background: "hsl(var(--navbar-background) / 0.85)", borderTopColor: "hsl(var(--navbar-border) / 0.12)" }}>
+            <div
+              className="px-2 pt-2 pb-3 space-y-1 backdrop-blur"
+              style={{
+                background: "var(--navbar-background-color, hsl(var(--navbar-background, var(--background)) / 0.9))",
+                borderTopColor: "var(--navbar-border-color, hsl(var(--navbar-border, var(--border)) / 0.2))",
+                '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+                '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))",
+              }}
+            >
               <Link to="/quartos" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
               <Link to="/galeria" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
               <Link to="/sobre" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>

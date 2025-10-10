@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useHotel } from '@/hooks/useHotel';
-import { persistPaletteTokens } from '@/hooks/useThemePalette';
+import { persistPaletteTokens, PALETTE_TOKEN_KEYS } from '@/hooks/useThemePalette';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,22 +11,15 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-const KNOWN_KEYS = [
-  'background','foreground','card','card-foreground','popover','popover-foreground',
-  'primary','primary-foreground','primary-hover','primary-light',
-  'secondary','secondary-foreground','secondary-hover',
-  'accent','accent-foreground','muted','muted-foreground',
-  'success','success-foreground','warning','warning-foreground',
-  'destructive','destructive-foreground','border','input','ring'
-];
+const TOKEN_KEYS = Array.from(new Set([...PALETTE_TOKEN_KEYS]));
 
-function currentTokens(): Record<string,string> {
-  const out: Record<string,string> = {};
+function currentTokens(): Record<string, string> {
+  const out: Record<string, string> = {};
   if (typeof window === 'undefined') return out;
   const cs = getComputedStyle(document.documentElement);
-  KNOWN_KEYS.forEach((k) => {
-    const v = cs.getPropertyValue(`--${k}`).trim();
-    if (v) out[k] = v;
+  TOKEN_KEYS.forEach((key) => {
+    const value = cs.getPropertyValue(`--${key}`).trim();
+    if (value) out[key] = value;
   });
   return out;
 }
@@ -181,7 +174,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
         <div>
           <Label>Tokens (JSON)</Label>
           <Textarea value={tokensJson} onChange={(e) => setTokensJson(e.target.value)} rows={10} />
-          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {KNOWN_KEYS.join(', ')}</div>
+          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {TOKEN_KEYS.join(', ')}</div>
         </div>
 
         <div className="flex flex-wrap gap-2">
