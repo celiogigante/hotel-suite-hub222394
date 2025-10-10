@@ -1,19 +1,25 @@
 import { serve } from "https://deno.land/std@0.199.0/http/server.ts";
 
-function cors(res: Response) {
+function cors(req: Request, res: Response) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-  h.set("Access-Control-Allow-Headers", "authorization, x-client-info, apikey, content-type");
+  const requestedHeaders = req.headers.get("access-control-request-headers");
+  h.set(
+    "Access-Control-Allow-Headers",
+    requestedHeaders && requestedHeaders.trim().length > 0
+      ? requestedHeaders
+      : "authorization, x-client-info, apikey, content-type"
+  );
   return new Response(res.body, { status: res.status, headers: h });
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
+  if (req.method === "OPTIONS") return cors(req, new Response(null, { status: 204 }));
   try {
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || '';
-    if (!SERVICE_KEY || !SUPABASE_URL) return cors(new Response(JSON.stringify({ error: 'SERVICE_KEY_OR_URL_MISSING' }), { status: 500 }));
+    if (!SERVICE_KEY || !SUPABASE_URL) return cors(req, new Response(JSON.stringify({ error: 'SERVICE_KEY_OR_URL_MISSING' }), { status: 500 }));
 
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.45.4?dts");
     const client = createClient(SUPABASE_URL, SERVICE_KEY);
