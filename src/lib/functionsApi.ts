@@ -103,8 +103,8 @@ const buildFunctionUrlCandidates = (path: string): string[] => {
     : `functions/v1/${cleanPath}`;
 
   const urls = [
-    `${domain}/${withoutFunctionsPrefix}${suffix}`,
     `${domain}/${withFunctionsPrefix}${suffix}`,
+    `${domain}/${withoutFunctionsPrefix}${suffix}`,
   ];
 
   return Array.from(new Set(urls.filter(Boolean)));
