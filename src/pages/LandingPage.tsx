@@ -107,9 +107,6 @@ export default function LandingPage() {
                   <LogIn className="w-4 h-4 mr-2" /> Entrar como Cliente (login automático)
                 </Button>
               </div>
-              <div className="mt-3 text-xs text-muted-foreground">
-                Admin: admin@hotelmodelo.com / admin5 • Cliente: celiommn3@gmail.com / machado10
-              </div>
             </div>
           </div>
         </section>
