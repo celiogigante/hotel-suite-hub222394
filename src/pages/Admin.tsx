@@ -1702,7 +1702,7 @@ const clearRealtime = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {gallery.map((g) => (
                         <button key={g.url} type="button" onClick={() => applyHeroFromUrl(g.url)} className="relative group border rounded overflow-hidden">
-                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <img src={(g as any).thumbnail || g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" loading="lazy" onError={(e:any) => { if (e?.currentTarget && e.currentTarget.src !== g.url) e.currentTarget.src = g.url; }} />
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
                         </button>
                       ))}
@@ -1769,7 +1769,7 @@ const clearRealtime = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {gallery.map((g) => (
                         <button key={g.url} type="button" onClick={() => applyLogoFromUrl(g.url)} className="relative group border rounded overflow-hidden">
-                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <img src={(g as any).thumbnail || g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" loading="lazy" onError={(e:any) => { if (e?.currentTarget && e.currentTarget.src !== g.url) e.currentTarget.src = g.url; }} />
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
                         </button>
                       ))}
