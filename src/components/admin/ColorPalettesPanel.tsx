@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useHotel } from '@/hooks/useHotel';
 import { persistPaletteTokens, PALETTE_TOKEN_KEYS } from '@/hooks/useThemePalette';
 import functionsApi, { ColorPalette } from '@/lib/functionsApi';
