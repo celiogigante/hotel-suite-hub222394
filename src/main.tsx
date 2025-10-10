@@ -26,11 +26,20 @@ try {
         return;
       }
       // Suppress FullStory-related network errors which are noisy in sandboxed previews
-      if (typeof msg === 'string' && msg.includes('Failed to fetch') && typeof filename === 'string' && filename.includes('fullstory')) {
-        // eslint-disable-next-line no-console
-        console.debug('Suppressed FullStory fetch error:', msg, filename);
-        ev.preventDefault();
-        return;
+      if (typeof msg === 'string' && msg.includes('Failed to fetch')) {
+        const stack = (ev && (ev as any).error && (ev as any).error.stack) || '';
+        if (typeof filename === 'string' && filename.includes('fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory fetch error (by filename):', msg, filename);
+          ev.preventDefault();
+          return;
+        }
+        if (typeof stack === 'string' && stack.includes('edge.fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory fetch error (by stack):', msg);
+          ev.preventDefault();
+          return;
+        }
       }
     } catch (e) {
       // noop
