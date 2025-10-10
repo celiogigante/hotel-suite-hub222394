@@ -1919,7 +1919,24 @@ const clearRealtime = () => {
                           }}
                         >
                           <div className="relative">
-                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
+                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" onError={(e:any) => {
+                              try {
+                                const img = e.currentTarget as HTMLImageElement;
+                                // If stored in Supabase, try publicUrl by name
+                                if (g.provider === 'supabase' && g.name) {
+                                  try {
+                                    const pub = supabase.storage.from('gallery').getPublicUrl(g.name).data?.publicUrl;
+                                    if (pub && pub !== img.src) { img.src = pub; return; }
+                                  } catch {}
+                                }
+                                // Try thumbnail (ImageKit) fallback
+                                try {
+                                  const thumb = makeThumbnail(g.url);
+                                  if (thumb && thumb !== img.src) { img.src = thumb; return; }
+                                } catch {}
+                              } catch {}
+                              try { e.currentTarget.src = '/placeholder.svg'; } catch {}
+                            }} />
                             <div className="absolute top-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
                               <Checkbox checked={selectedKeys.includes(key)} onCheckedChange={() => toggleSelect(key)} />
                               <span className="capitalize">{g.provider}</span>
