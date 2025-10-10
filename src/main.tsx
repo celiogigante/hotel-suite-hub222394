@@ -17,10 +17,18 @@ try {
   window.addEventListener('error', (ev) => {
     try {
       const msg = (ev && ev.message) || '';
+      const filename = (ev && (ev as any).filename) || '';
+      // Suppress noisy known warnings coming from embedded builder/fullstory scripts in sandboxed previews
       if (typeof msg === 'string' && (msg.includes('Failed to read the \'cookie\' property') || msg.includes('IFrame evaluation timeout') || msg.includes('FullStory namespace conflict'))) {
-        // swallow noisy known warnings coming from embedded builder/fullstory scripts in sandboxed previews
         // eslint-disable-next-line no-console
         console.debug('Suppressed known 3rd-party error:', msg);
+        ev.preventDefault();
+        return;
+      }
+      // Suppress FullStory-related network errors which are noisy in sandboxed previews
+      if (typeof msg === 'string' && msg.includes('Failed to fetch') && typeof filename === 'string' && filename.includes('fullstory')) {
+        // eslint-disable-next-line no-console
+        console.debug('Suppressed FullStory fetch error:', msg, filename);
         ev.preventDefault();
         return;
       }
