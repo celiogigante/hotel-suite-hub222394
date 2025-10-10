@@ -240,7 +240,7 @@ export const RoomsSection = () => {
           <Link to="/quartos">
             <Button
               size="lg"
-              variant="outline"
+              variant="default"
               className="shadow-elegant hover-scale transition-elegant"
             >
               {t('sections.rooms.viewAll')}
