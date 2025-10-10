@@ -1505,6 +1505,9 @@ const clearRealtime = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={syncTexts}>
+              Sincronizar textos
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => { window.open('/', '_blank'); }}>
               Ver site
             </Button>
