@@ -199,7 +199,7 @@ export const GallerySection = () => {
 
         <div className="text-center mt-10">
           <Link to="/galeria">
-            <Button variant="outline" size="lg" className="hover-scale">
+            <Button variant="default" size="lg" className="hover-scale">
               {t('sections.gallery.viewMore')}
             </Button>
           </Link>
