@@ -119,8 +119,10 @@ export const useThemePalette = () => {
   useEffect(() => {
     let mounted = true;
     if (hotelId) {
-      const cached = readPersistedPaletteTokens(hotelId);
-      if (cached) applyPaletteTokens(cached);
+      // Do not auto-apply persisted palette tokens on mount to avoid visual flicker
+      // Tokens will still be available in localStorage and can be applied from the Admin manually.
+      // const cached = readPersistedPaletteTokens(hotelId);
+      // if (cached) applyPaletteTokens(cached);
     }
     const load = async () => {
       if (!hotelId) { setLoading(false); return; }
