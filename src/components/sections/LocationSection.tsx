@@ -47,7 +47,10 @@ export default function LocationSection() {
               <div className="flex items-start gap-2"><MapPin className="w-4 h-4 mt-0.5 text-primary" /><span>{address}</span></div>
             )}
             {settings?.contact_phone && (
-              <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-primary" /><span>{settings.contact_phone}</span></div>
+              <a href={`tel:+${settings.contact_phone.replace(/\D+/g, '').startsWith('55') ? settings.contact_phone.replace(/\D+/g, '') : '55' + settings.contact_phone.replace(/\D+/g, '')}`} className="flex items-center gap-2 hover:underline">
+                <Phone className="w-4 h-4 text-primary" />
+                <span>{settings.contact_phone}</span>
+              </a>
             )}
             {settings?.contact_email && (
               <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-primary" /><span>{settings.contact_email}</span></div>
