@@ -60,7 +60,7 @@ serve(async (req) => {
       const payload: any = {
         hotel_id: body.hotel_id || hotel_id,
         name: String(body.name || '').trim() || 'Paleta',
-        tokens: normalizeTokens(body.tokens || {}),
+        tokens: ensureContrastTokens(normalizeTokens(body.tokens || {})),
         is_default: !!body.is_default,
       };
       if (!payload.hotel_id) return cors(new Response(JSON.stringify({ error: 'hotel_id is required' }), { status: 400 }));
