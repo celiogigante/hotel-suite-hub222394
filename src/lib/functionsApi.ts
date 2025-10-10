@@ -74,15 +74,6 @@ const shouldPreferDirectSupabase = () => {
     if (override && override !== 'false') return true;
   } catch {}
 
-  // If FullStory is present in the page, prefer direct Supabase client to avoid FullStory
-  // wrapping/monkey-patching fetch in sandboxed preview environments which can cause
-  // opaque "Failed to fetch" errors. Detection uses common global and script src checks.
-  try {
-    if ((window as any)._fs_namespace) return true;
-    const scripts = Array.from(document.getElementsByTagName('script') || []).map((s) => s.src || '');
-    if (scripts.some((src) => /fullstory/i.test(src) || /edge\.fullstory/i.test(src))) return true;
-  } catch {}
-
   const host = window.location?.hostname || '';
   if (!host) return false;
   // Only bypass edge on Builder preview hosts; DO NOT bypass on fly.dev
