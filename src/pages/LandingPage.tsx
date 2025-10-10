@@ -12,7 +12,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-background">
       <Seo 
         title="Sistema para Hotéis - Cresça com tecnologia"
-        description="Sistema completo para hotéis médios: reservas, front desk, pagamentos, relatórios e integrações. Projeto completo a partir de R$ 5.000."
+        description="Sistema completo para hotéis médios: reservas, front desk, pagamentos, relatórios e integrações."
         canonical={typeof window !== 'undefined' ? window.location.href : undefined}
       />
       <Navbar />
@@ -27,7 +27,7 @@ export default function LandingPage() {
                   Sistema moderno para hotéis de porte médio
                 </h1>
                 <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-                  Gestione reservas, recepção, pagamentos, relatórios e integrações em um só lugar. Projeto completo a partir de <span className="font-semibold text-primary">R$ 5.000</span> e possibilidade de iniciar sem mensalidade.
+                  Gestione reservas, recepção, pagamentos, relatórios e integrações em um só lugar. Projeto sob medida, com possibilidade de iniciar sem mensalidade.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a href="/demo" className="inline-flex">
@@ -71,7 +71,7 @@ export default function LandingPage() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-2 gap-8 items-center">
               <div>
-                <h3 className="text-3xl font-bold">Projeto completo a partir de R$ 5.000</h3>
+                <h3 className="text-3xl font-bold">Projeto completo sob medida</h3>
                 <ul className="mt-4 space-y-2 text-muted-foreground">
                   <li>• Sem mensalidades iniciais</li>
                   <li>• Implementação sob medida para seu hotel</li>
