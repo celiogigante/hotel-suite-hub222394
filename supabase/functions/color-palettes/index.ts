@@ -170,15 +170,15 @@ function ensureContrastTokens(tokens: Record<string, string>) {
   if (!tokens) return tokens;
   // Foreground (text) based on background
   if (!tokens['foreground'] && tokens['background']) {
-    tokens['foreground'] = getContrastBlackOrWhiteForColor(tokens['background']).replace('#','') || tokens['foreground'];
+    tokens['foreground'] = getContrastBlackOrWhiteForColor(tokens['background']) || tokens['foreground'];
   }
   // primary-foreground based on primary
   if (!tokens['primary-foreground'] && tokens['primary']) {
-    tokens['primary-foreground'] = getContrastBlackOrWhiteForColor(tokens['primary']).replace('#','') || tokens['primary-foreground'];
+    tokens['primary-foreground'] = getContrastBlackOrWhiteForColor(tokens['primary']) || tokens['primary-foreground'];
   }
   // card-foreground
   if (!tokens['card-foreground'] && tokens['card']) {
-    tokens['card-foreground'] = getContrastBlackOrWhiteForColor(tokens['card']).replace('#','') || tokens['card-foreground'];
+    tokens['card-foreground'] = getContrastBlackOrWhiteForColor(tokens['card']) || tokens['card-foreground'];
   }
   return tokens;
 }
