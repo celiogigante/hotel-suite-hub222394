@@ -25,7 +25,7 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
           style={{ backgroundImage: `url(${heroImage})` }}
         />
       ) : (
-        <div className="absolute inset-0 hidden md:block bg-neutral-950" aria-hidden="true" />
+        <div className="absolute inset-0 bg-neutral-950" aria-hidden="true" />
       )}
 
       <div className="absolute inset-0 bg-gradient-overlay" />
