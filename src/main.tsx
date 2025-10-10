@@ -17,12 +17,29 @@ try {
   window.addEventListener('error', (ev) => {
     try {
       const msg = (ev && ev.message) || '';
+      const filename = (ev && (ev as any).filename) || '';
+      // Suppress noisy known warnings coming from embedded builder/fullstory scripts in sandboxed previews
       if (typeof msg === 'string' && (msg.includes('Failed to read the \'cookie\' property') || msg.includes('IFrame evaluation timeout') || msg.includes('FullStory namespace conflict'))) {
-        // swallow noisy known warnings coming from embedded builder/fullstory scripts in sandboxed previews
         // eslint-disable-next-line no-console
         console.debug('Suppressed known 3rd-party error:', msg);
         ev.preventDefault();
         return;
+      }
+      // Suppress FullStory-related network errors which are noisy in sandboxed previews
+      if (typeof msg === 'string' && msg.includes('Failed to fetch')) {
+        const stack = (ev && (ev as any).error && (ev as any).error.stack) || '';
+        if (typeof filename === 'string' && filename.includes('fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory fetch error (by filename):', msg, filename);
+          ev.preventDefault();
+          return;
+        }
+        if (typeof stack === 'string' && stack.includes('edge.fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory fetch error (by stack):', msg);
+          ev.preventDefault();
+          return;
+        }
       }
     } catch (e) {
       // noop
@@ -35,11 +52,20 @@ try {
     try {
       const reason = ev?.reason || '';
       const s = typeof reason === 'string' ? reason : (reason && reason.message) || '';
-      if (typeof s === 'string' && s.includes('IFrame evaluation timeout')) {
-        // eslint-disable-next-line no-console
-        console.debug('Suppressed known promise rejection:', s);
-        ev.preventDefault();
-        return;
+      if (typeof s === 'string' && (s.includes('IFrame evaluation timeout') || s.includes('Failed to fetch'))) {
+        const stack = (reason && reason.stack) || '';
+        if (typeof stack === 'string' && stack.includes('edge.fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory promise rejection:', s);
+          ev.preventDefault();
+          return;
+        }
+        if (s.includes('IFrame evaluation timeout')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed known promise rejection:', s);
+          ev.preventDefault();
+          return;
+        }
       }
     } catch (e) {}
   }, { capture: true });

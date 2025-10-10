@@ -25,20 +25,4 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     persistSession: typeof window !== 'undefined',
     autoRefreshToken: typeof window !== 'undefined',
   },
-  // Use a small fetch wrapper to ensure cross-origin requests include CORS mode
-  // which can avoid some browser fetch failures in sandboxed previews.
-  global: {
-    fetch: (input: RequestInfo, init?: RequestInit) => {
-      // preserve provided init values but ensure mode is cors when running in browser
-      try {
-        const merged: RequestInit = { ...(init || {}) };
-        if (typeof window !== 'undefined') {
-          if (!merged.mode) merged.mode = 'cors';
-        }
-        return fetch(input, merged as RequestInit) as unknown as Promise<Response>;
-      } catch (e) {
-        return Promise.reject(e);
-      }
-    }
-  }
 });

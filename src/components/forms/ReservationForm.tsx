@@ -27,8 +27,11 @@ export const ReservationForm = () => {
     name: '',
     email: '',
     phone: '',
+    password: '',
+    confirmPassword: '',
     requests: ''
   });
+  const [formErrors, setFormErrors] = useState<{ password?: string; confirmPassword?: string }>({});
 
   const nights = useMemo(() => enumerateNights(formData.checkIn, formData.checkOut).length, [formData.checkIn, formData.checkOut]);
 
@@ -90,19 +93,96 @@ export const ReservationForm = () => {
       toast({ title: t('reservation.errors.invalidPeriodTitle'), description: t('reservation.errors.invalidPeriodDesc'), variant: 'destructive' });
       return;
     }
+
+    const passwordValue = (formData.password || '').trim();
+    const confirmPasswordValue = (formData.confirmPassword || '').trim();
+    if (passwordValue.length < 6) {
+      const message = t('reservation.errors.passwordTooShort');
+      setFormErrors((prev) => ({ ...prev, password: message }));
+      toast({ title: t('reservation.errors.createTitle'), description: message, variant: 'destructive' });
+      return;
+    }
+    if (passwordValue !== confirmPasswordValue) {
+      const message = t('reservation.errors.passwordMismatch');
+      setFormErrors((prev) => ({ ...prev, confirmPassword: message }));
+      toast({ title: t('reservation.errors.createTitle'), description: message, variant: 'destructive' });
+      return;
+    }
+
     setIsSubmitting(true);
+    setFormErrors({});
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedPhone = formData.phone.trim();
+    const trimmedRequests = formData.requests.trim();
+
     try {
-      let session: any = null;
-      try { session = (await supabase.auth.getSession()).data; } catch { session = null; }
+      let sessionData: any = null;
+      try { sessionData = (await supabase.auth.getSession()).data; } catch { sessionData = null; }
+      let userId: string | null = sessionData?.session?.user?.id ?? null;
+
+      const emailForAuth = trimmedEmail.toLowerCase();
+      const passwordForAuth = passwordValue;
+
+      const ensureUserId = async (): Promise<string | null> => {
+        const attemptSignIn = async () => {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: emailForAuth, password: passwordForAuth });
+          return { data, error };
+        };
+
+        const signInResult = await attemptSignIn();
+        if (!signInResult.error && signInResult.data?.user) {
+          return signInResult.data.user.id;
+        }
+        if (signInResult.error) {
+          const msg = signInResult.error.message?.toLowerCase() || '';
+          if (msg.includes('email not confirmed')) {
+            throw new Error(t('reservation.errors.emailNotConfirmed'));
+          }
+        }
+
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+          email: emailForAuth,
+          password: passwordForAuth,
+          options: {
+            data: {
+              full_name: trimmedName,
+              phone: trimmedPhone,
+              origin: 'public_reservation',
+            },
+          },
+        });
+
+        if (signUpError) {
+          if (signUpError.code === 'user_already_registered') {
+            const retry = await attemptSignIn();
+            if (retry.error || !retry.data?.user) {
+              if (retry.error?.message?.toLowerCase().includes('email not confirmed')) {
+                throw new Error(t('reservation.errors.emailNotConfirmed'));
+              }
+              throw new Error(t('reservation.errors.accountExistsWrongPassword'));
+            }
+            return retry.data.user.id;
+          }
+          throw new Error(signUpError.message);
+        }
+
+        return signUpData?.user?.id ?? null;
+      };
+
+      if (!userId) {
+        userId = await ensureUserId();
+      }
+
       const res = await createReservation({
         hotelId,
         roomTypeId: formData.roomType,
         checkIn: formData.checkIn,
         checkOut: formData.checkOut,
         guests: parseInt(formData.guests || '1', 10),
-        notes: formData.requests || null,
-        customer: { email: formData.email, name: formData.name, phone: formData.phone },
-        userId: session.session?.user?.id ?? null,
+        notes: trimmedRequests || null,
+        customer: { email: emailForAuth, name: trimmedName || formData.email, phone: trimmedPhone || null },
+        userId,
       });
 
       toast({
@@ -118,9 +198,12 @@ export const ReservationForm = () => {
         name: '',
         email: '',
         phone: '',
+        password: '',
+        confirmPassword: '',
         requests: ''
       });
       setPricePreview(null);
+      setFormErrors({});
     } catch (error: any) {
       toast({
         title: t('reservation.errors.createTitle'),
@@ -246,6 +329,41 @@ export const ReservationForm = () => {
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     required
                   />
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">{t('reservation.password')}</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder={t('reservation.passwordPlaceholder')}
+                      value={formData.password}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, password: e.target.value }));
+                        if (formErrors.password) setFormErrors((prev) => ({ ...prev, password: undefined }));
+                      }}
+                      minLength={6}
+                      required
+                    />
+                    {formErrors.password && <p className="text-sm text-destructive">{formErrors.password}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">{t('reservation.confirmPassword')}</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      placeholder={t('reservation.confirmPasswordPlaceholder')}
+                      value={formData.confirmPassword}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
+                        if (formErrors.confirmPassword) setFormErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                      }}
+                      minLength={6}
+                      required
+                    />
+                    {formErrors.confirmPassword && <p className="text-sm text-destructive">{formErrors.confirmPassword}</p>}
+                  </div>
                 </div>
               </div>
 
