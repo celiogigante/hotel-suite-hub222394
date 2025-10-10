@@ -42,9 +42,10 @@ const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
 CardContent.displayName = "CardContent";
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex items-center p-6 pt-0", className)} {...props} />
-  ),
+  ({ className, ...props }, ref) => {
+    const role = (props as any)['data-text-type'] || 'footer:card';
+    return <div ref={ref} data-text-type={role} className={cn("flex items-center p-6 pt-0", className)} {...props} />;
+  },
 );
 CardFooter.displayName = "CardFooter";
 
