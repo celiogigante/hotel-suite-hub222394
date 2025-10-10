@@ -1526,6 +1526,9 @@ const clearRealtime = () => {
             <Button variant="secondary" size="sm" onClick={syncTexts}>
               Sincronizar textos
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => { window.location.href = '/landingpage'; }}>
+              Voltar para Landing Page
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => { window.open('/', '_blank'); }}>
               Ver site
             </Button>
@@ -2077,7 +2080,7 @@ const clearRealtime = () => {
                       ))}
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria pública.</p>
+                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria p��blica.</p>
                 </CardContent>
               </Card>
               </div>
