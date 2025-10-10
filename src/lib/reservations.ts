@@ -130,7 +130,7 @@ export const createReservation = async (params: {
     const [{ data: settings }, { data: hotel }] = await Promise.all([
       (supabase as any)
         .from('hotel_settings')
-        .select('contact_email')
+        .select('contact_email, contact_phone, logo_url, address, city, state, country')
         .eq('hotel_id', params.hotelId)
         .maybeSingle(),
       (supabase as any)
