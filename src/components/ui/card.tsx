@@ -34,7 +34,10 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
 CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />,
+  ({ className, ...props }, ref) => {
+    const role = (props as any)['data-text-type'] || 'content:card';
+    return <div ref={ref} data-text-type={role} className={cn("p-6 pt-0", className)} {...props} />;
+  },
 );
 CardContent.displayName = "CardContent";
 
