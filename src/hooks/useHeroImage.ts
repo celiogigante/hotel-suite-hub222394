@@ -169,7 +169,20 @@ export const useHeroImage = () => {
           } catch {}
         }
         if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
-        const url = `${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=1`;
+
+        // Only attempt cross-origin calls if explicitly allowed by a local flag to avoid noisy
+        // "Failed to fetch" errors in preview/sandbox environments with strict CORS.
+        let u: URL | null = null;
+        try { u = new URL(listEndpoint, window.location.origin); } catch { u = null; }
+        const isCrossOrigin = !!u && u.origin !== window.location.origin;
+        const allowExternal = (() => {
+          try { return localStorage.getItem('allowExternalIntegrations') === 'true'; } catch { return false; }
+        })();
+        if (isCrossOrigin && !allowExternal) {
+          return null;
+        }
+
+        const url = `${u ? u.href : listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=1`;
         let res = await safeFetch(url, { cache: 'no-store' });
         if (!res || !res.ok) {
           if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
