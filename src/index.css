@@ -132,6 +132,17 @@
     --border: 210 15% 18%;
     --input: 210 15% 18%;
     --ring: 45 90% 55%;
+
+    --navbar-background: 210 25% 6%;
+    --navbar-border: 210 25% 14%;
+    --navbar-foreground: 40 20% 95%;
+    --navbar-background-color: hsl(var(--navbar-background));
+    --navbar-border-color: hsl(var(--navbar-border));
+    --navbar-foreground-color: hsl(var(--navbar-foreground));
+    --footer-background: 210 25% 8%;
+    --footer-foreground: 40 20% 95%;
+    --footer-background-color: hsl(var(--footer-background));
+    --footer-foreground-color: hsl(var(--footer-foreground));
   }
 }
 
