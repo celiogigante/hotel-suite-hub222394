@@ -98,34 +98,28 @@ export const createReservation = async (params: {
     room_type_id: params.roomTypeId,
   }));
 
-  // Create reservation via Edge Function (handles customer upsert with service role; bypasses RLS)
-  const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
-  const createUrl = `${fnBase}/functions/v1/reservations`;
-  const createResp = await fetch(createUrl, {
-    method: 'POST',
-    mode: 'cors',
-    credentials: 'omit',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
-    body: JSON.stringify({
-      hotel_id: params.hotelId,
-      customer_email: params.customer.email,
-      customer_name: params.customer.name || params.customer.email,
-      customer_phone: params.customer.phone || params.customer.whatsapp || null,
-      check_in: params.checkIn,
-      check_out: params.checkOut,
-      guests: params.guests,
-      total: total,
-      notes: params.notes || null,
-      room_type_id: params.roomTypeId,
-      items: reservationItems,
-    }),
-  });
-  const createData = await createResp.json().catch(() => ({}));
-  if (!createResp.ok || !createData?.ok || !createData?.data?.id) {
-    const msg = createData?.error || createData?.message || 'Falha ao criar reserva (edge)';
+  // Create reservation via Edge Function (with automatic fallback via functionsApi)
+  const payload = {
+    hotel_id: params.hotelId,
+    customer_email: params.customer.email,
+    customer_name: params.customer.name || params.customer.email,
+    customer_phone: params.customer.phone || params.customer.whatsapp || null,
+    check_in: params.checkIn,
+    check_out: params.checkOut,
+    guests: params.guests,
+    total: total,
+    notes: params.notes || null,
+    room_type_id: params.roomTypeId,
+    items: reservationItems,
+  };
+  const edgeRes = await (await import('@/lib/functionsApi')).then(m => m.createReservationFn(payload));
+  const edgeRows = (edgeRes && (edgeRes as any).data) || null;
+  const reservationId = edgeRows?.id || (Array.isArray(edgeRows) && edgeRows[0]?.id) || null;
+  if (!reservationId) {
+    const msg = (edgeRes as any)?.error || 'Falha ao criar reserva';
     throw new Error(String(msg));
   }
-  const reservationId = String(createData.data.id);
+  const fnBase = SUPABASE_URL.replace('.supabase.co', '.functions.supabase.co');
 
 
   try {
