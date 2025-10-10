@@ -35,8 +35,14 @@ export const Footer = () => {
   }, [hotelId]);
 
   useEffect(() => { const onLogo = (e: any) => { const u = e?.detail; if (typeof u === 'string' && u.trim()) setLogoUrl(u.trim()); }; const onScale = (e:any) => { const v = Number(e?.detail); if (!Number.isNaN(v)) setLogoScalePercent(v); }; window.addEventListener('hotelLogoUpdated', onLogo as EventListener); window.addEventListener('hotelLogoScaleUpdated', onScale as EventListener); return () => { window.removeEventListener('hotelLogoUpdated', onLogo as EventListener); window.removeEventListener('hotelLogoScaleUpdated', onScale as EventListener); }; }, []);
+  const footerStyle = {
+    background: "var(--footer-background-color, hsl(var(--footer-background, var(--background)) / 0.95))",
+    color: "var(--footer-foreground-color, hsl(var(--footer-foreground, var(--foreground))))",
+    '--foreground-color': "var(--footer-foreground-color, hsl(var(--footer-foreground, var(--foreground))))",
+    '--border-color': "var(--footer-foreground-color, hsl(var(--footer-foreground, var(--border))))",
+  } as React.CSSProperties;
   return (
-    <footer style={{ background: "var(--footer-background-color, hsl(var(--footer-background) / 0.95))", color: "var(--footer-foreground-color, hsl(var(--footer-foreground)))" }}>
+    <footer style={footerStyle}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
@@ -156,7 +162,7 @@ export const Footer = () => {
       </div>
 
       {/* Bottom Bar */}
-  <div className="border-t" style={{ borderTopColor: "hsl(var(--footer-foreground) / 0.2)" }}>
+  <div className="border-t" style={{ borderTopColor: "hsl(var(--footer-foreground, var(--foreground)) / 0.2)" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             {/* I18n debug (visible during development) */}
