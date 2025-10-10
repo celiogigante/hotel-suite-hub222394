@@ -212,8 +212,8 @@ export default function WhatsAppChatLead() {
                 </Button>
               </div>
               <div className="flex flex-wrap gap-2 mt-3 animate-in fade-in slide-in-from-bottom-1">
-                <Link to="/" className="inline-flex"><Button size="sm" variant="secondary">Ver site modelo</Button></Link>
-                <Link to="/landing-classica" className="inline-flex"><Button size="sm" variant="outline">Ver landing completa</Button></Link>
+                <Link to="/landing-classica" className="inline-flex"><Button size="sm" variant="secondary">Ver site modelo</Button></Link>
+                <Link to="/demo" className="inline-flex"><Button size="sm" variant="outline">Ver demonstração</Button></Link>
               </div>
             </>
           )}
