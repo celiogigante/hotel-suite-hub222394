@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Check, Send, Phone, Building2, User, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
 
@@ -19,6 +20,39 @@ export default function WhatsAppChatLead() {
     { id: 'm1', from: 'bot', text: 'Pra começarmos: qual é o seu nome?' },
   ]);
   const [step, setStep] = useState<Step>('name');
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const userInteractedRef = useRef(false);
+
+  function ensureAudio() {
+    if (typeof window === 'undefined') return;
+    if (!audioCtxRef.current) {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (Ctx) audioCtxRef.current = new Ctx();
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
+  }
+  function beep(frequency: number, duration = 0.09) {
+    if (!userInteractedRef.current) return;
+    ensureAudio();
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = frequency;
+    o.connect(g);
+    g.connect(ctx.destination);
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    o.start();
+    o.stop(now + duration);
+  }
+  const playSendSound = () => beep(880, 0.07);
+  const playReceiveSound = () => beep(440, 0.09);
   const [name, setName] = useState('');
   const [hotelSize, setHotelSize] = useState('');
   const [city, setCity] = useState('');
@@ -70,6 +104,7 @@ export default function WhatsAppChatLead() {
 
   function append(text: string, from: 'bot' | 'me' = 'me') {
     setMessages((prev) => [...prev, { id: String(Date.now() + Math.random()), from, text }]);
+    if (from === 'me') playSendSound(); else playReceiveSound();
   }
 
   function handleQuickSizeSelect(size: string) {
@@ -94,9 +129,12 @@ export default function WhatsAppChatLead() {
       append(value, 'me');
       setInputValue('');
       setTimeout(() => {
-        append(`Prazer, ${firstName(value)}! Quantos quartos tem o seu hotel?`, 'bot');
+        append(`Prazer, ${firstName(value)}! Antes de continuar, veja como seu hotel se beneficia: \n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido e moderno no celular 📱\n• 3 idiomas automáticos (PT/EN/ES) 🌎\n• WhatsApp e Google Maps integrados 📍\n• Painel simples para acompanhar tudo ✅`, 'bot');
+      }, 180);
+      setTimeout(() => {
+        append(`Quantos quartos tem o seu hotel?`, 'bot');
         setStep('hotelSize');
-      }, 250);
+      }, 900);
       return;
     }
 
@@ -155,23 +193,29 @@ export default function WhatsAppChatLead() {
       <div className="flex-1 overflow-y-auto bg-[length:8px_8px] bg-[radial-gradient(circle,_rgba(0,0,0,0.04)_1px,_transparent_1px)]">
         <div ref={scrollerRef} className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-2">
           {messages.map((m) => (
-            <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}> 
+            <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow animate-in fade-in slide-in-from-bottom-1 ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}>
               {m.text}
             </div>
           ))}
 
           {step === 'hotelSize' && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-              <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Menos de 20 quartos')}>
-                <Building2 className="w-4 h-4 mr-2" /> Menos de 20 quartos
-              </Button>
-              <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Entre 20 e 80 quartos')}>
-                <Building2 className="w-4 h-4 mr-2" /> Entre 20 e 80 quartos
-              </Button>
-              <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Mais de 80 quartos')}>
-                <Building2 className="w-4 h-4 mr-2" /> Mais de 80 quartos
-              </Button>
-            </div>
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 animate-in fade-in slide-in-from-bottom-1">
+                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Menos de 20 quartos')}>
+                  <Building2 className="w-4 h-4 mr-2" /> Menos de 20 quartos
+                </Button>
+                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Entre 20 e 80 quartos')}>
+                  <Building2 className="w-4 h-4 mr-2" /> Entre 20 e 80 quartos
+                </Button>
+                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Mais de 80 quartos')}>
+                  <Building2 className="w-4 h-4 mr-2" /> Mais de 80 quartos
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-3 animate-in fade-in slide-in-from-bottom-1">
+                <Link to="/" className="inline-flex"><Button size="sm" variant="secondary">Ver site modelo</Button></Link>
+                <Link to="/landing-classica" className="inline-flex"><Button size="sm" variant="outline">Ver landing completa</Button></Link>
+              </div>
+            </>
           )}
 
           {step === 'summary' && (
@@ -206,7 +250,8 @@ export default function WhatsAppChatLead() {
               }
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && onSend()}
+              onFocus={() => { userInteractedRef.current = true; ensureAudio(); }}
+              onKeyDown={(e) => { userInteractedRef.current = true; if (e.key === 'Enter') onSend(); }}
             />
             <Button onClick={onSend} aria-label="Enviar mensagem"><Send className="w-4 h-4" /></Button>
           </div>
