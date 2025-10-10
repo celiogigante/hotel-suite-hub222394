@@ -162,6 +162,12 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           if (error) throw error;
           return { ok: true, data };
         }
+        // Prevent anonymous client from performing writes on protected tables.
+        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
+        if (protectedWriteTables.has(table) && method !== 'GET') {
+          throw new Error(`Refusing to perform write to protected table "${table}" using anonymous client fallback. Use the edge function or service role.`);
+        }
+
         if (method === 'POST') {
           let body: any = {};
           if (opts.body) {
@@ -200,6 +206,22 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
             const { error } = await (supabase as any).from(table).delete().eq('id', delId);
             if (error) throw error;
             return { ok: true };
+          }
+
+          // handle special actions for color_palettes (seed defaults)
+          if (table === 'color_palettes' && body && body.action === 'seed_defaults') {
+            const hotelIdParam = body.hotel_id || params.hotel_id;
+            if (!hotelIdParam) throw new Error('hotel_id is required');
+            const defaults = (await import('@/lib/palettesDefaults')).getDefaultPalettes(hotelIdParam);
+            const { data: existing } = await (supabase as any).from('color_palettes').select('id').eq('hotel_id', hotelIdParam).limit(1);
+            if (existing && existing.length > 0) {
+              const { data, error } = await (supabase as any).from('color_palettes').select('*').eq('hotel_id', hotelIdParam).order('is_default', { ascending: false }).order('created_at', { ascending: true });
+              if (error) throw error;
+              return { ok: true, data } as any;
+            }
+            const { data, error } = await (supabase as any).from('color_palettes').insert(defaults).select();
+            if (error) throw error;
+            return { ok: true, data } as any;
           }
 
           // Normal POST/INSERT operations
@@ -402,6 +424,12 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           if (error) throw error;
           return { ok: true, data };
         }
+        // Prevent anonymous client from performing writes on protected tables.
+        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
+        if (protectedWriteTables.has(table) && method !== 'GET') {
+          throw new Error(`Refusing to perform write to protected table "${table}" using anonymous client fallback. Use the edge function or service role.`);
+        }
+
         if (method === 'POST') {
           // support JSON or form-encoded bodies, and DELETE tunnel
           let body: any = {};
@@ -690,6 +718,23 @@ export const deleteIntegrationSetting = async (params: { id?: string; hotel_id?:
     throw new Error('deleteIntegrationSetting requires id or hotel_id/provider');
   }
   return (await fetchJson(`/integration-settings?${qs}`, { method: 'DELETE' })) as any;
+};
+
+// Text strings (content editing): stored via edge function at /text-strings
+export const getTextStrings = async (params: { hotel_id: string; locale?: string }) => {
+  const search = new URLSearchParams();
+  search.set('hotel_id', params.hotel_id);
+  if (params.locale) search.set('locale', params.locale);
+  const qs = `?${search.toString()}`;
+  return (await fetchJson(`/text-strings${qs}`, { method: 'GET' })) as any;
+};
+
+export const upsertTextStrings = async (items: any[]) => {
+  return (await fetchJson('/text-strings', { method: 'POST', body: JSON.stringify({ items }) })) as any;
+};
+
+export const deleteTextString = async (id: string) => {
+  return (await fetchJson(`/text-strings?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
 };
 
 // Room Types
@@ -1031,10 +1076,6 @@ export const deleteColorPalette = async (id: string) => {
 
 export const seedDefaultPalettes = async (hotel_id: string) => {
   try {
-    const res = await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify({ action: 'seed_defaults', hotel_id }) });
-    if (res && (res as any).ok !== false) return res as any;
-  } catch {}
-  try {
     const { supabase } = await import('@/integrations/supabase/client');
     const { data: existing } = await (supabase as any).from('color_palettes').select('id').eq('hotel_id', hotel_id).limit(1);
     if (existing && existing.length > 0) {
@@ -1059,6 +1100,8 @@ export default {
   getHotelSettings, upsertHotelSettings, deleteHotelSettings,
   // integration settings
   getIntegrationSettings, upsertIntegrationSetting, deleteIntegrationSetting,
+  // text strings (content editing)
+  getTextStrings, upsertTextStrings, deleteTextString,
   // room-types
   getRoomTypes, getRoomType, createRoomType, updateRoomType, deleteRoomType,
   // rooms

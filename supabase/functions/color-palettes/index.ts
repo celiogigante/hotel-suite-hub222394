@@ -60,7 +60,7 @@ serve(async (req) => {
       const payload: any = {
         hotel_id: body.hotel_id || hotel_id,
         name: String(body.name || '').trim() || 'Paleta',
-        tokens: normalizeTokens(body.tokens || {}),
+        tokens: ensureContrastTokens(normalizeTokens(body.tokens || {})),
         is_default: !!body.is_default,
       };
       if (!payload.hotel_id) return cors(new Response(JSON.stringify({ error: 'hotel_id is required' }), { status: 400 }));
@@ -78,7 +78,7 @@ serve(async (req) => {
       if (!body.id) return cors(new Response(JSON.stringify({ error: 'missing id' }), { status: 400 }));
       const update: any = {};
       if (body.name !== undefined) update.name = String(body.name || '').trim();
-      if (body.tokens !== undefined) update.tokens = normalizeTokens(body.tokens || {});
+      if (body.tokens !== undefined) update.tokens = ensureContrastTokens(normalizeTokens(body.tokens || {}));
       if (body.is_default !== undefined) update.is_default = !!body.is_default;
 
       // If making default, unset others for the same hotel
@@ -118,6 +118,69 @@ function normalizeTokens(input: Record<string, any>): Record<string, string> {
     if (val) out[key] = val;
   });
   return out;
+}
+
+// Helpers to compute contrast color (black or white) from input color formats
+function hslToRgb(h: number, s: number, l: number) {
+  s /= 100; l /= 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+}
+
+function parseColorToRgb(value: string): [number, number, number] | null {
+  if (!value) return null;
+  const v = value.trim();
+  // hex (#rrggbb)
+  const hex = /^#?([0-9a-fA-F]{6})$/i.exec(v);
+  if (hex) {
+    const cols = hex[1];
+    return [parseInt(cols.substr(0,2),16), parseInt(cols.substr(2,2),16), parseInt(cols.substr(4,2),16)];
+  }
+  // h s% l% (e.g. 210 15% 15% or hsl(...))
+  const hslNums = /^(?:hsl\(|)?\s*(\d{1,3})\s+([0-9]{1,3})%\s+([0-9]{1,3})%/i.exec(v);
+  if (hslNums) {
+    const h = Number(hslNums[1]);
+    const s = Number(hslNums[2]);
+    const l = Number(hslNums[3]);
+    return hslToRgb(h, s, l);
+  }
+  // rgb(r,g,b)
+  const rgbMatch = /rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/i.exec(v);
+  if (rgbMatch) {
+    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+  }
+  return null;
+}
+
+function getContrastBlackOrWhiteForColor(value: string): string {
+  try {
+    const rgb = parseColorToRgb(value);
+    if (!rgb) return '#000000';
+    const [r,g,b] = rgb;
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    return brightness > 155 ? '#000000' : '#FFFFFF';
+  } catch (e) {
+    return '#000000';
+  }
+}
+
+function ensureContrastTokens(tokens: Record<string, string>) {
+  if (!tokens) return tokens;
+  // Foreground (text) based on background
+  if (!tokens['foreground'] && tokens['background']) {
+    tokens['foreground'] = getContrastBlackOrWhiteForColor(tokens['background']) || tokens['foreground'];
+  }
+  // primary-foreground based on primary
+  if (!tokens['primary-foreground'] && tokens['primary']) {
+    tokens['primary-foreground'] = getContrastBlackOrWhiteForColor(tokens['primary']) || tokens['primary-foreground'];
+  }
+  // card-foreground
+  if (!tokens['card-foreground'] && tokens['card']) {
+    tokens['card-foreground'] = getContrastBlackOrWhiteForColor(tokens['card']) || tokens['card-foreground'];
+  }
+  return tokens;
 }
 
 function getDefaultPalettes(hotel_id: string) {

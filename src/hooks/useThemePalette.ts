@@ -32,7 +32,25 @@ const setTokenValue = (root: HTMLElement, key: string, value: string) => {
     const isHslNumbers = /^\s*\d+\s+\d+%\s+\d+%\s*$/i.test(trimmed);
     let computed = trimmed;
     if (isHslNumbers) {
+      // If token is provided as "H S% L%" (numeric), convert to hsl()
       computed = `hsl(${trimmed})`;
+      try {
+        // For navbar/footer backgrounds, prevent very light (near-white) values by lowering lightness
+        const keyLower = key.toLowerCase();
+        if (keyLower === 'navbar-background' || keyLower === 'footer-background') {
+          const m = trimmed.match(/^\s*(\d+)\s+(\d+)%\s+(\d+)%/i);
+          if (m) {
+            const h = Number(m[1]);
+            const s = Number(m[2]);
+            let l = Number(m[3]);
+            if (l >= 80) {
+              // force to a darker background to keep contrast
+              l = 12;
+              computed = `hsl(${h} ${s}% ${l}%)`;
+            }
+          }
+        }
+      } catch {}
     } else if (/^(?:linear|radial|conic)-gradient\(/i.test(trimmed) || /^(?:rgba?|hsla?|hsl)\(/i.test(trimmed)) {
       computed = trimmed;
     } else if (/^#/.test(trimmed)) {

@@ -197,11 +197,51 @@
     -webkit-text-fill-color: transparent;
   }
 
-  /* When a palette is applied, make sure legacy .text-white utility inherits the palette foreground */
-  .palette-applied .text-white { color: var(--foreground-color, hsl(var(--foreground))) !important; }
-  .palette-applied .text-white\/90 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.9 !important; }
-  .palette-applied .text-white\/80 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.8 !important; }
-  .palette-applied .text-white\/60 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.6 !important; }
-  .palette-applied .border-white\/10 { border-color: var(--border-color, hsl(var(--border) / 0.12)) !important; }
-  .palette-applied .bg-white\/10 { background-color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.06 !important; }
+  /* Palette overrides removed to avoid forcing colors globally. Palette-driven color utilities
+     and component-level classes should control text/background colors. */
+
+  /* Component-level utilities mapped to CSS variables. These ensure cards and button variants
+     have consistent, readable foregrounds without forcing global overrides. */
+  .bg-card { background-color: hsl(var(--card)); }
+  .text-card-foreground { color: hsl(var(--card-foreground)) !important; }
+
+  .bg-primary { background-color: hsl(var(--primary)); }
+  .text-primary-foreground { color: hsl(var(--primary-foreground)) !important; }
+
+  .bg-secondary { background-color: hsl(var(--secondary)); }
+  .text-secondary-foreground { color: hsl(var(--secondary-foreground)) !important; }
+
+  .bg-accent { background-color: hsl(var(--accent)); }
+  .text-accent-foreground { color: hsl(var(--accent-foreground)) !important; }
+
+  .bg-muted { background-color: hsl(var(--muted)); }
+  .text-muted-foreground { color: hsl(var(--muted-foreground)) !important; }
+
+  /* Utility to force readable dark text on card-like backgrounds when needed */
+  .card-text-dark { color: hsl(210 15% 15%) !important; }
+
+  /* Buttons inside image overlays or galleries that need dark text can use .btn-dark-text */
+  .btn-dark-text { color: hsl(210 15% 15%) !important; }
+
+  /* Ensure borders respect --border variable */
+  .border-border { border-color: hsl(var(--border)); }
+
+  /* Prefer runtime-computed `--*-color` variables (set by applyPaletteTokens) when available.
+     These fallbacks allow palette tokens from Supabase to be hex, hsl(), or gradients. */
+  .text-foreground { color: var(--foreground-color, hsl(var(--foreground))) !important; }
+  .bg-background { background-color: var(--background-color, hsl(var(--background))) !important; }
+  .bg-card { background-color: var(--card-color, hsl(var(--card))) !important; }
+  .text-card-foreground { color: var(--card-foreground-color, hsl(var(--card-foreground))) !important; }
+  .text-muted-foreground { color: var(--muted-foreground-color, hsl(var(--muted-foreground))) !important; }
+  .bg-primary { background-color: var(--primary-color, hsl(var(--primary))) !important; }
+  .text-primary-foreground { color: var(--primary-foreground-color, hsl(var(--primary-foreground))) !important; }
+  .bg-secondary { background-color: var(--secondary-color, hsl(var(--secondary))) !important; }
+  .text-secondary-foreground { color: var(--secondary-foreground-color, hsl(var(--secondary-foreground))) !important; }
+  .bg-accent { background-color: var(--accent-color, hsl(var(--accent))) !important; }
+  .text-accent-foreground { color: var(--accent-foreground-color, hsl(var(--accent-foreground))) !important; }
+  .bg-muted { background-color: var(--muted-color, hsl(var(--muted))) !important; }
+
+  /* Generic helpers */
+  .card-text-dark { color: var(--card-text-dark-color, hsl(210 15% 15%)) !important; }
+  .btn-dark-text { color: var(--btn-dark-text-color, hsl(210 15% 15%)) !important; }
 }

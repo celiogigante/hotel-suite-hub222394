@@ -759,6 +759,20 @@ const clearRealtime = () => {
   setNotifs([]);
 };
 
+  const makeThumbnail = (url: string) => {
+    if (!url) return url;
+    try {
+      if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+        const sep = url.includes('?') ? '&' : '?';
+        return `${url}${sep}tr=w-600,h-400,fo-auto,q-80,f-webp`;
+      }
+      // for other providers just return original (browser will scale)
+      return url;
+    } catch {
+      return url;
+    }
+  };
+
   const refreshGalleryFn = async () => {
     // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
@@ -831,10 +845,10 @@ const clearRealtime = () => {
       } catch {}
     }
 
-    // Merge and de-duplicate by url
-    const mergedMap = new Map<string, GalleryItem>();
+    // Merge and de-duplicate by url, attach thumbnails
+    const mergedMap = new Map<string, GalleryItem & { thumbnail?: string }>();
     [...ik, ...supa].forEach((it) => {
-      if (!mergedMap.has(it.url)) mergedMap.set(it.url, it);
+      if (!mergedMap.has(it.url)) mergedMap.set(it.url, { ...it, thumbnail: makeThumbnail(it.url) });
     });
     setGallery(Array.from(mergedMap.values()));
 
@@ -1221,9 +1235,7 @@ const clearRealtime = () => {
           await functionsApi.upsertIntegrationSetting(payload);
         } catch (fnErr) {
           console.error('Admin: upsertIntegrationSetting via edge function failed', fnErr);
-          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-          if (error) throw error;
-          usedFallback = true;
+          throw new Error('Unable to persist integration settings: edge function unavailable. Writes to integration_settings are restricted by RLS and cannot be performed from the browser. Please ensure the edge function is reachable or perform this action from a trusted server.');
         }
 
         toast({ title: 'Config salva', description: usedFallback ? 'ImageKit atualizado via fallback direto no Supabase.' : 'ImageKit atualizado no Supabase.' });
@@ -1388,10 +1400,8 @@ const clearRealtime = () => {
         try {
           await functionsApi.upsertIntegrationSetting(payload);
         } catch (fnErr) {
-          console.error(`Admin: upsertIntegrationSetting via edge function falhou (${row.provider})`, fnErr);
-          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-          if (error) throw error;
-          fallbackProviders.add(row.provider);
+          console.error(`Admin: upsertIntegrationSetting via edge function failed (${row.provider})`, fnErr);
+          throw new Error(`Unable to persist integration setting for provider ${row.provider}: edge function unavailable. Writes are restricted by RLS and cannot be performed from the browser.`);
         }
       }
 
@@ -1434,6 +1444,38 @@ const clearRealtime = () => {
     }
   };
 
+  const syncTexts = async () => {
+    try {
+      if (!hotelId) {
+        toast({ title: 'Hotel não definido', description: 'Selecione um hotel primeiro', variant: 'destructive' });
+        return;
+      }
+      if (typeof document === 'undefined') {
+        toast({ title: 'Erro', description: 'Ambiente inválido para coletar textos.', variant: 'destructive' });
+        return;
+      }
+      const nodes = Array.from(document.querySelectorAll('[data-text-type]')) as HTMLElement[];
+      const items = nodes
+        .map((el, idx) => {
+          const type = el.getAttribute('data-text-type') || 'unknown';
+          const content = (el.textContent || '').trim();
+          if (!content) return null;
+          const comp = el.getAttribute('data-component-path') || `${window.location.pathname}:${el.tagName.toLowerCase()}`;
+          const key = `${type}::${comp}::${idx}`;
+          return { hotel_id: hotelId, key, type, component_path: comp, locale: 'pt', content };
+        })
+        .filter((x) => !!x) as any[];
+      if (!items.length) {
+        toast({ title: 'Nenhum texto encontrado', description: 'Nenhum elemento com data-text-type foi encontrado.' });
+        return;
+      }
+      await functionsApi.upsertTextStrings(items);
+      toast({ title: 'Textos sincronizados', description: `${items.length} strings upserted.` });
+    } catch (err: any) {
+      toast({ title: 'Erro ao sincronizar', description: err?.message || String(err), variant: 'destructive' });
+    }
+  };
+
   const visibleGallery = (() => {
     const q = search.trim().toLowerCase();
     const rows = gallery.map((g) => {
@@ -1463,6 +1505,9 @@ const clearRealtime = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={syncTexts}>
+              Sincronizar textos
+            </Button>
             <Button variant="ghost" size="sm" onClick={() => { window.open('/', '_blank'); }}>
               Ver site
             </Button>
@@ -1688,7 +1733,7 @@ const clearRealtime = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {gallery.map((g) => (
                         <button key={g.url} type="button" onClick={() => applyHeroFromUrl(g.url)} className="relative group border rounded overflow-hidden">
-                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <img src={(g as any).thumbnail || g.url} alt={g.name} className="w-full h-28 sm:h-32 md:h-40 object-cover group-hover:scale-105 transition-transform" loading="lazy" onError={(e:any) => { if (e?.currentTarget && e.currentTarget.src !== g.url) e.currentTarget.src = g.url; }} />
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
                         </button>
                       ))}
@@ -1755,7 +1800,7 @@ const clearRealtime = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {gallery.map((g) => (
                         <button key={g.url} type="button" onClick={() => applyLogoFromUrl(g.url)} className="relative group border rounded overflow-hidden">
-                          <img src={g.url} alt={g.name} className="w-full h-28 object-cover group-hover:scale-105 transition-transform" />
+                          <img src={(g as any).thumbnail || g.url} alt={g.name} className="w-full h-28 sm:h-32 md:h-40 object-cover group-hover:scale-105 transition-transform" loading="lazy" onError={(e:any) => { if (e?.currentTarget && e.currentTarget.src !== g.url) e.currentTarget.src = g.url; }} />
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
                         </button>
                       ))}
@@ -2088,7 +2133,7 @@ const clearRealtime = () => {
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <CardTitle>Notificações em tempo real</CardTitle>
+                  <CardTitle>Notificaç��es em tempo real</CardTitle>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                     <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
