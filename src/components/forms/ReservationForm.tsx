@@ -27,8 +27,11 @@ export const ReservationForm = () => {
     name: '',
     email: '',
     phone: '',
+    password: '',
+    confirmPassword: '',
     requests: ''
   });
+  const [formErrors, setFormErrors] = useState<{ password?: string; confirmPassword?: string }>({});
 
   const nights = useMemo(() => enumerateNights(formData.checkIn, formData.checkOut).length, [formData.checkIn, formData.checkOut]);
 
