@@ -396,6 +396,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
                   <Button size="sm" variant="outline" onClick={() => startEdit(p)}>Editar</Button>
                   <Button size="sm" variant="outline" onClick={async () => {
                     if (!hotelId) return;
+                    if (isEdgeUnavailable()) { toast({ title: 'Edge inacessível', description: 'Não é possível recalcular: Edge Functions indisponíveis.', variant: 'destructive' }); return; }
                     try {
                       const res = await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, tokens: p.tokens });
                       const rows = (res && (res as any).data) || [];
