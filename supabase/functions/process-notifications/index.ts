@@ -75,12 +75,18 @@ serve(async (req) => {
     const adminEmailHtml = (data: any) => {
       const whatsappPhone = (data.customer_phone || '').replace(/\D/g, '');
       const whatsappLink = whatsappPhone ? `https://wa.me/55${whatsappPhone}?text=${encodeURIComponent('Olá! Recebi sua reserva #' + data.reservation_id)}` : '';
+      const hotelWhats = (data.hotel_contact_phone || '').replace(/\D/g, '');
+      const hotelWhatsLink = hotelWhats ? `https://wa.me/${hotelWhats.startsWith('55') ? hotelWhats : '55'+hotelWhats}` : '';
       return `
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;line-height:1.5;color:#1f2937;background:#ffffff;margin:0;padding:0}table{border-collapse:collapse;width:100%}td{padding:6px 0;font-size:14px;color:#1f2937}.label{font-weight:600;color:#4b5563;text-transform:uppercase;font-size:12px;padding-top:12px}a.button{display:inline-block;background:#2563eb;color:#ffffff!important;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;margin-top:16px}</style></head>
+<head><meta charset="utf-8"><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;line-height:1.5;color:#1f2937;background:#ffffff;margin:0;padding:0}table{border-collapse:collapse;width:100%}td{padding:6px 0;font-size:14px;color:#1f2937}.label{font-weight:600;color:#4b5563;text-transform:uppercase;font-size:12px;padding-top:12px}a.button{display:inline-block;background:#2563eb;color:#ffffff!important;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;margin-top:16px}.footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px}</style></head>
 <body>
   <div style="max-width:600px;margin:0 auto;padding:24px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      ${data.hotel_logo_url ? `<img src="${data.hotel_logo_url}" alt="${data.hotel_name || 'Hotel'}" style="height:40px;object-fit:contain" />` : ''}
+      <div style="font-weight:700;font-size:20px;color:#111827">${data.hotel_name || 'Hotel'}</div>
+    </div>
     <h2 style="margin-bottom:8px;font-size:22px;font-weight:700;color:#111827">Nova reserva confirmada</h2>
     <p style="margin:0 0 16px 0;color:#374151">Um novo pedido foi registrado em ${data.hotel_name || 'seu hotel'}.</p>
     <table role="presentation" aria-label="Dados da reserva">
@@ -97,7 +103,11 @@ serve(async (req) => {
       <tr><td style="font-size:18px;font-weight:700;color:#2563eb">R$ ${data.total_brl}</td></tr>
     </table>
     ${whatsappLink ? `<a href="${whatsappLink}" class="button">Responder via WhatsApp</a>` : ''}
-    <p style="margin:24px 0 0 0;color:#6b7280;font-size:12px">Acesse o painel administrativo para atualizar o status da reserva.</p>
+    <div class="footer">
+      ${data.hotel_contact_email ? `E-mail: ${data.hotel_contact_email}` : ''}
+      ${data.hotel_contact_phone ? `<br/>WhatsApp: ${hotelWhatsLink ? `<a href='${hotelWhatsLink}'>${data.hotel_contact_phone}</a>` : data.hotel_contact_phone}` : ''}
+      ${data.hotel_address ? `<br/>${data.hotel_address}` : ''}
+    </div>
   </div>
 </body>
 </html>`;
