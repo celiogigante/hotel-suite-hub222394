@@ -122,6 +122,10 @@
     "emailPlaceholder": "seu@email.com",
     "phone": "Telefone",
     "phonePlaceholder": "(00) 00000-0000",
+    "password": "Senha",
+    "passwordPlaceholder": "Crie uma senha para acessar suas reservas",
+    "confirmPassword": "Confirmar Senha",
+    "confirmPasswordPlaceholder": "Repita a mesma senha",
     "specialRequests": "Solicitações Especiais (Opcional)",
     "specialRequestsPlaceholder": "Alguma solicitação especial para sua estadia?",
     "summary": "Resumo da Reserva",
@@ -142,7 +146,11 @@
       "invalidPeriodTitle": "Período inválido",
       "invalidPeriodDesc": "Verifique as datas de entrada e saída.",
       "createTitle": "Erro ao criar reserva",
-      "tryAgain": "Tente novamente em alguns instantes."
+      "tryAgain": "Tente novamente em alguns instantes.",
+      "passwordTooShort": "A senha deve ter pelo menos 6 caracteres.",
+      "passwordMismatch": "As senhas não coincidem.",
+      "emailNotConfirmed": "Confirme seu e-mail antes de continuar.",
+      "accountExistsWrongPassword": "Este e-mail já está cadastrado. Use outra senha ou faça login primeiro."
     }
   },
   "rooms": {
