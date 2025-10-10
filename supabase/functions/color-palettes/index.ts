@@ -152,7 +152,15 @@ function getDefaultPalettes(hotel_id: string) {
       'destructive-foreground': '0 0% 98%',
       border: '40 15% 88%',
       input: '40 15% 88%',
-      ring: '45 90% 55%'
+      ring: '45 90% 55%',
+      'navbar-background': '210 15% 8%',
+      'navbar-border': '210 15% 18%',
+      'navbar-foreground': '0 0% 98%',
+      'footer-background': '210 15% 10%',
+      'footer-foreground': '40 20% 95%',
+      'gradient-overlay': 'linear-gradient(to bottom, hsla(210,15%,15%,0) 0%, hsla(210,15%,15%,0.75) 100%)',
+      'image-overlay': 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
@@ -187,7 +195,15 @@ function getDefaultPalettes(hotel_id: string) {
       'destructive-foreground': '0 0% 98%',
       border: '210 20% 88%',
       input: '210 20% 88%',
-      ring: '210 60% 40%'
+      ring: '210 60% 40%',
+      'navbar-background': '210 25% 96%',
+      'navbar-border': '210 20% 88%',
+      'navbar-foreground': '0 0% 98%',
+      'footer-background': '210 30% 98%',
+      'footer-foreground': '215 28% 17%',
+      'gradient-overlay': 'linear-gradient(to bottom, hsla(215,28%,17%,0) 0%, hsla(215,28%,17%,0.7) 100%)',
+      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
@@ -222,7 +238,15 @@ function getDefaultPalettes(hotel_id: string) {
       'destructive-foreground': '0 0% 98%',
       border: '140 18% 86%',
       input: '140 18% 86%',
-      ring: '160 60% 38%'
+      ring: '160 60% 38%',
+      'navbar-background': '140 30% 96%',
+      'navbar-border': '140 18% 86%',
+      'navbar-foreground': '0 0% 98%',
+      'footer-background': '140 30% 98%',
+      'footer-foreground': '160 20% 15%',
+      'gradient-overlay': 'linear-gradient(to bottom, hsla(160,20%,15%,0) 0%, hsla(160,20%,15%,0.7) 100%)',
+      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
@@ -257,7 +281,15 @@ function getDefaultPalettes(hotel_id: string) {
       'destructive-foreground': '0 0% 98%',
       border: '8 18% 86%',
       input: '8 18% 86%',
-      ring: '350 60% 40%'
+      ring: '350 60% 40%',
+      'navbar-background': '8 30% 96%',
+      'navbar-border': '8 18% 86%',
+      'navbar-foreground': '0 0% 98%',
+      'footer-background': '8 30% 98%',
+      'footer-foreground': '350 20% 15%',
+      'gradient-overlay': 'linear-gradient(to bottom, hsla(350,20%,15%,0) 0%, hsla(350,20%,15%,0.7) 100%)',
+      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 
@@ -292,7 +324,15 @@ function getDefaultPalettes(hotel_id: string) {
       'destructive-foreground': '0 0% 98%',
       border: '210 10% 86%',
       input: '210 10% 86%',
-      ring: '220 8% 25%'
+      ring: '220 8% 25%',
+      'navbar-background': '210 12% 96%',
+      'navbar-border': '210 10% 86%',
+      'navbar-foreground': '0 0% 98%',
+      'footer-background': '210 12% 98%',
+      'footer-foreground': '220 15% 15%',
+      'gradient-overlay': 'linear-gradient(to bottom, hsla(220,15%,15%,0) 0%, hsla(220,15%,15%,0.7) 100%)',
+      'image-overlay': 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(0,0,0,0.35) 100%)',
+      'modal-overlay': 'rgba(0,0,0,0.8)'
     }
   } as const;
 

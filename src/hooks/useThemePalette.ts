@@ -5,12 +5,32 @@ import { useHotel } from '@/hooks/useHotel';
 const storageKeyForHotel = (hotelId: string) => `palette_tokens::${hotelId}`;
 
 export const applyPaletteTokens = (tokens: Record<string, string> | null | undefined) => {
-  if (typeof document === 'undefined' || !tokens) return;
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  if (!tokens) {
+    try { root.classList.remove('palette-applied'); } catch {}
+    return;
+  }
   Object.entries(tokens).forEach(([k, v]) => {
     const cssVar = `--${k}`;
     try { root.style.setProperty(cssVar, v); } catch {}
+
+    // Also set a computed color variant (--<k>-color) which contains a usable CSS color string
+    try {
+      const isHslNumbers = /^\s*\d+\s+\d+%\s+\d+%\s*$/i.test(String(v));
+      let computed = String(v);
+      if (isHslNumbers) {
+        computed = `hsl(${v})`;
+      } else if (/^linear-gradient\(|^radial-gradient\(|^rgba\(|^hsla\(|^hsl\(/i.test(String(v))) {
+        computed = String(v);
+      } else if (/^#/.test(String(v))) {
+        // hex -> use as-is
+        computed = String(v);
+      }
+      root.style.setProperty(`--${k}-color`, computed);
+    } catch {}
   });
+  try { root.classList.add('palette-applied'); } catch {}
 };
 
 export const readPersistedPaletteTokens = (hotelId: string): Record<string, string> | null => {

@@ -140,7 +140,7 @@ export const Navbar = () => {
   const logoHeight = Math.max(8, Math.round(32 * (logoScalePercent / 100)));
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-neutral-950/70 backdrop-blur-lg shadow-elegant transition-elegant border-b border-white/10">
+    <nav className="fixed top-0 w-full z-50 backdrop-blur-lg shadow-elegant transition-elegant border-b" style={{ background: "var(--navbar-background-color, hsl(var(--navbar-background) / 0.85))", borderColor: "var(--navbar-border-color, hsl(var(--navbar-border) / 0.12))", color: "var(--navbar-foreground-color, hsl(var(--navbar-foreground)))" }}>
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo + Voltar */}
@@ -162,7 +162,7 @@ export const Navbar = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                className="ml-2 text-white hover:text-white hover:bg-white/10"
+                className="ml-2 hover:bg-white/10"
                 onClick={() => navigate('/')}
               >
                 {t('navbar.back')}
@@ -171,7 +171,7 @@ export const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8 text-white">
+          <div className="hidden md:flex items-center gap-8">
             <Link to="/quartos" className="text-white hover:text-white transition-elegant">{t('navbar.rooms')}</Link>
             <Link to="/galeria" className="text-white hover:text-white transition-elegant">{t('navbar.gallery')}</Link>
             <Link to="/sobre" className="text-white hover:text-white transition-elegant">{t('navbar.about')}</Link>
@@ -186,7 +186,7 @@ export const Navbar = () => {
             {!isAuthenticated ? (
               <>
                 <div className="relative" ref={loginRef}>
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
+                  <Button variant="ghost" size="sm" className="hover:text-inherit hover:bg-white/10" onClick={() => setShowLoginOptions(!showLoginOptions)}>
                     <User className="w-4 h-4 mr-2" />
                     {t('navbar.login')}
                   </Button>
@@ -194,7 +194,7 @@ export const Navbar = () => {
                   {showLoginOptions && (
                     <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
                       <Link to="/login" onClick={() => setShowLoginOptions(false)}>
-                        <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:bg-white/5">{t('navbar.login')}</Button>
+                        <Button variant="ghost" size="sm" className="w-full justify-start hover:bg-white/5">{t('navbar.login')}</Button>
                       </Link>
                       <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleAdminQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewAdmin')}</Button>
                       <Button size="sm" className="w-full justify-start bg-primary hover:bg-primary-hover text-primary-foreground mt-2" onClick={async () => { await handleClientQuickLogin(); setShowLoginOptions(false); }}>{t('navbar.viewClient')}</Button>
@@ -205,7 +205,7 @@ export const Navbar = () => {
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/conta">
-                  <Button variant="ghost" size="sm" className="text-white hover:text-white">
+                  <Button variant="ghost" size="sm" className="hover:text-inherit">
                     <Settings className="w-4 h-4 mr-2" />
                     {t('navbar.account')}
                   </Button>
@@ -213,7 +213,7 @@ export const Navbar = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-white border-white/50 hover:bg-white/10"
+                  className="border-white/50 hover:bg-white/10"
                   onClick={async () => { await supabase.auth.signOut(); }}
                 >
                   {t('navbar.logout')}
@@ -239,7 +239,7 @@ export const Navbar = () => {
               variant="ghost"
               size="sm"
               aria-label={isMenuOpen ? t('navbar.ariaCloseMenu') : t('navbar.ariaOpenMenu')}
-              className="text-white hover:bg-white/10 focus-visible:ring-white"
+              className="hover:bg-white/10 focus-visible:ring-white"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -250,16 +250,16 @@ export const Navbar = () => {
         {/* Mobile Navigation */}
         {isMenuOpen && (
           <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 bg-neutral-950/70 border-t border-white/10 backdrop-blur">
-              <Link to="/quartos" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
-              <Link to="/galeria" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
-              <Link to="/sobre" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
-              <Link to="/contato" className="block px-3 py-2 text-white hover:text-white transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
+            <div className="px-2 pt-2 pb-3 space-y-1 backdrop-blur" style={{ background: "hsl(var(--navbar-background) / 0.85)", borderTopColor: "hsl(var(--navbar-border) / 0.12)" }}>
+              <Link to="/quartos" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>
+              <Link to="/galeria" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.gallery')}</Link>
+              <Link to="/sobre" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.about')}</Link>
+              <Link to="/contato" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.contact')}</Link>
               <div className="pt-4 space-y-2">
                 {!isAuthenticated ? (
                   <>
                     <Link to="/login" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white hover:bg-white/10">
+                      <Button variant="ghost" size="sm" className="w-full justify-start hover:bg-white/10">
                         <User className="w-4 h-4 mr-2" />
                         {t('navbar.login')}
                       </Button>
@@ -288,7 +288,7 @@ export const Navbar = () => {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Link to="/conta" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="ghost" size="sm" className="w-full justify-start text-white hover:text-white">
+                      <Button variant="ghost" size="sm" className="w-full justify-start">
                         <Settings className="w-4 h-4 mr-2" />
                         {t('navbar.account')}
                       </Button>
