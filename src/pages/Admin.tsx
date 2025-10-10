@@ -124,6 +124,7 @@ const Admin = () => {
   const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
   const [savingIndex, setSavingIndex] = useState(false);
   const [newFilter, setNewFilter] = useState('');
+  const [galleryError, setGalleryError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [onlyTagged, setOnlyTagged] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
