@@ -845,10 +845,10 @@ const clearRealtime = () => {
       } catch {}
     }
 
-    // Merge and de-duplicate by url
-    const mergedMap = new Map<string, GalleryItem>();
+    // Merge and de-duplicate by url, attach thumbnails
+    const mergedMap = new Map<string, GalleryItem & { thumbnail?: string }>();
     [...ik, ...supa].forEach((it) => {
-      if (!mergedMap.has(it.url)) mergedMap.set(it.url, it);
+      if (!mergedMap.has(it.url)) mergedMap.set(it.url, { ...it, thumbnail: makeThumbnail(it.url) });
     });
     setGallery(Array.from(mergedMap.values()));
 
@@ -2102,7 +2102,7 @@ const clearRealtime = () => {
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <CardTitle>Notificações em tempo real</CardTitle>
+                  <CardTitle>Notificaç��es em tempo real</CardTitle>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                     <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
