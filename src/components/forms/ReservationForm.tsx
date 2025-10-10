@@ -92,7 +92,8 @@ export const ReservationForm = () => {
     }
     setIsSubmitting(true);
     try {
-      const { data: session } = await supabase.auth.getSession();
+      let session: any = null;
+      try { session = (await supabase.auth.getSession()).data; } catch { session = null; }
       const res = await createReservation({
         hotelId,
         roomTypeId: formData.roomType,
