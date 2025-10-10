@@ -172,9 +172,93 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
           <Button variant="secondary" onClick={() => setTokensJson(JSON.stringify(currentTokens(), null, 2))}>Capturar do site</Button>
         </div>
         <div>
-          <Label>Tokens (JSON)</Label>
-          <Textarea value={tokensJson} onChange={(e) => setTokensJson(e.target.value)} rows={10} />
-          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {TOKEN_KEYS.join(', ')}</div>
+          <Label>Editor visual de paleta</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+            {/* Preview */}
+            <div className="border rounded p-3">
+              <div className="mb-2 font-medium">Preview</div>
+              <div className="rounded overflow-hidden shadow-sm" style={{ border: '1px solid rgba(0,0,0,0.06)' }}>
+                {/* navbar preview */}
+                <div style={{ background: `var(--navbar-background-color, hsl(var(--navbar-background)))`, color: `var(--navbar-foreground-color, hsl(var(--navbar-foreground)))`, padding: '12px 16px' }}>
+                  <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ fontWeight: 700 }}>Hotel Modelo</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button style={{ background: 'var(--primary)', color: 'var(--primary-foreground)', borderRadius: 6, padding: '6px 10px', border: 'none' }}>Reservar</button>
+                      <button style={{ background: 'transparent', color: 'var(--navbar-foreground-color)', borderRadius: 6, padding: '6px 10px', border: 'none' }}>Entrar</button>
+                    </div>
+                  </div>
+                </div>
+                {/* content preview */}
+                <div style={{ padding: 16, background: 'var(--background-color, hsl(var(--background)))', color: 'var(--foreground-color, hsl(var(--foreground)))' }}>
+                  <h3 style={{ margin: 0 }}>Título de exemplo</h3>
+                  <p style={{ marginTop: 8 }}>Parágrafo de exemplo para visualizar contraste entre texto e fundo.</p>
+                  <button style={{ marginTop: 12, background: 'var(--primary)', color: 'var(--primary-foreground)', padding: '8px 12px', borderRadius: 6, border: 'none' }}>Botão primário</button>
+                </div>
+                {/* footer preview */}
+                <div style={{ background: `var(--footer-background-color, hsl(var(--footer-background)))`, color: `var(--footer-foreground-color, hsl(var(--footer-foreground)))`, padding: '12px 16px' }}>
+                  <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ fontSize: 12 }}>© Exemplo</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <a style={{ color: 'inherit' }}>Privacidade</a>
+                      <a style={{ color: 'inherit' }}>Termos</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => { setTokensJson(JSON.stringify(currentTokens(), null, 2)); toast({ title: 'Capturado do site' }); }}>Capturar do site</Button>
+                <Button size="sm" variant="outline" onClick={() => { setTokensJson(originalTokensRef.current ? JSON.stringify(originalTokensRef.current, null, 2) : JSON.stringify(currentTokens(), null, 2)); toast({ title: 'Resetado para original' }); }}>Resetar edição</Button>
+                <Button size="sm" variant="outline" onClick={async () => {
+                  if (!hotelId) return; setLoading(true);
+                  try {
+                    const res = await functionsApi.getColorPalettes({ hotel_id: hotelId });
+                    const rows = (res && (res as any).data) || [];
+                    const def = rows.find((r:any) => r.is_default) || rows[0];
+                    if (def?.tokens) { setTokensJson(JSON.stringify(def.tokens, null, 2)); toast({ title: 'Revertido ao padrão' }); }
+                  } catch (e:any) { toast({ title: 'Erro', description: e?.message || String(e), variant: 'destructive' }); }
+                  setLoading(false);
+                }}>Reverter ao padrão</Button>
+              </div>
+            </div>
+
+            {/* Token editor */}
+            <div className="border rounded p-3">
+              <div className="mb-2 font-medium">Tokens</div>
+              <div className="grid grid-cols-1 gap-2">
+                {/* token inputs will be rendered below */}
+                {TOKEN_KEYS.map((k) => {
+                  const val = tokensObj[k] ?? '';
+                  const isGradient = /gradient\(|rgba?\(|hsla?\(|linear-gradient/i.test(String(val));
+                  const isHslNumbers = /^\s*\d+\s+\d+%\s+\d+%\s*$/i.test(String(val));
+                  const hexFromHsl = isHslNumbers ? hslToHex(String(val)) : (isHexString(String(val)) ? normalizeHex(String(val)) : undefined);
+                  return (
+                    <div key={k} className="flex items-center gap-2">
+                      <div className="w-40 text-sm text-muted-foreground">{k}</div>
+                      <div className="flex-1 flex items-center gap-2">
+                        {!isGradient && (
+                          <>
+                            <input type="color" value={hexFromHsl || '#000000'} onChange={(e) => onColorPickerChange(k, e.target.value)} className="w-10 h-8 p-0 border-0" />
+                            <input className="flex-1 p-2 rounded border" value={tokensObj[k] ?? ''} onChange={(e) => onTokenChange(k, e.target.value)} />
+                          </>
+                        )}
+                        {isGradient && (
+                          <input className="flex-1 p-2 rounded border" value={tokensObj[k] ?? ''} onChange={(e) => onTokenChange(k, e.target.value)} />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div className="mt-2 text-xs text-muted-foreground">Você pode editar qualquer token; use formatos H S% L% (ex: "210 15% 15%"), hex (#rrggbb) ou gradientes.</div>
+
+                <div className="mt-3 flex gap-2">
+                  <Button size="sm" onClick={() => { setTokensJson(JSON.stringify(tokensObj, null, 2)); toast({ title: 'Tokens atualizados (JSON)' }); }}>Atualizar JSON</Button>
+                  <Button size="sm" variant="secondary" onClick={() => { applyTokens(tokensObj, false); toast({ title: 'Ajuste aplicado (preview)' }); }}>Aplicar preview</Button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
