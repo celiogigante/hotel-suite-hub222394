@@ -197,18 +197,18 @@
     -webkit-text-fill-color: transparent;
   }
 
-  /* When a palette is applied, make sure legacy .text-white utility inherits the palette foreground */
-  .palette-applied .text-white { color: #ffffff !important; }
-  .palette-applied .text-white\/90 { color: rgba(255,255,255,0.9) !important; }
-  .palette-applied .text-white\/80 { color: rgba(255,255,255,0.8) !important; }
-  .palette-applied .text-white\/60 { color: rgba(255,255,255,0.6) !important; }
-  .palette-applied .border-white\/10 { border-color: var(--border-color, hsl(var(--border) / 0.12)) !important; }
-  .palette-applied .bg-white\/10 { background-color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.06 !important; }
+  /* When a palette is applied, ensure legacy .text-white utility uses the current palette foreground
+     instead of forcing literal white. Keep specific opacity utilities aligned with the palette using
+     alpha in HSL to avoid changing element opacity (which affects children). */
+  .palette-applied .text-white { color: hsl(var(--foreground) / 1) !important; }
+  .palette-applied .text-white\/90 { color: hsl(var(--foreground) / 0.9) !important; }
+  .palette-applied .text-white\/80 { color: hsl(var(--foreground) / 0.8) !important; }
+  .palette-applied .text-white\/60 { color: hsl(var(--foreground) / 0.6) !important; }
+  .palette-applied .border-white\/10 { border-color: hsl(var(--border) / 0.12) !important; }
+  .palette-applied .bg-white\/10 { background-color: hsl(var(--foreground) / 0.06) !important; }
 
-  /* Ensure centered text without explicit text- classes is white for readability over hero/background images.
-     This only affects elements that do NOT already have a `text-*` utility (so colored/highlight text like
-     `text-primary` will keep their palette-driven color). */
-  .text-center :not([class*="text-"]) {
-    color: #ffffff;
-  }
+  /* Remove broad rule that forced all centered text without explicit text- classes to white.
+     That rule was overriding palette and card text colors (causing text inside cards/buttons to appear
+     white unintentionally). If specific hero or image-overlay text needs forced contrast, add a
+     dedicated utility (e.g. `.contrast-over-image`) on those elements instead. */
 }
