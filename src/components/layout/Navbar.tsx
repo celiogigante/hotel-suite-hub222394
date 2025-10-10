@@ -142,6 +142,8 @@ export const Navbar = () => {
     background: "var(--navbar-background-color, hsl(var(--navbar-background, var(--background)) / 0.92))",
     borderColor: "var(--navbar-border-color, hsl(var(--navbar-border, var(--border)) / 0.15))",
     color: "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+    '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+    '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))",
   } as React.CSSProperties;
 
   return (
@@ -197,7 +199,7 @@ export const Navbar = () => {
                   </Button>
 
                   {showLoginOptions && (
-                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50">
+                    <div className="absolute right-0 mt-2 w-56 bg-neutral-900 border border-white/10 rounded-md shadow-lg p-2 z-50" style={{ '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))", '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))" }}>
                       <Link to="/login" onClick={() => setShowLoginOptions(false)}>
                         <Button variant="ghost" size="sm" className="w-full justify-start hover:bg-white/5">{t('navbar.login')}</Button>
                       </Link>
@@ -260,6 +262,8 @@ export const Navbar = () => {
               style={{
                 background: "var(--navbar-background-color, hsl(var(--navbar-background, var(--background)) / 0.9))",
                 borderTopColor: "var(--navbar-border-color, hsl(var(--navbar-border, var(--border)) / 0.2))",
+                '--foreground-color': "var(--navbar-foreground-color, hsl(var(--navbar-foreground, var(--foreground))))",
+                '--border-color': "var(--navbar-border-color, hsl(var(--navbar-border, var(--border))))",
               }}
             >
               <Link to="/quartos" className="block px-3 py-2 transition-elegant" onClick={() => setIsMenuOpen(false)}>{t('navbar.rooms')}</Link>

@@ -155,13 +155,12 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Paletas de cores profissionais</CardTitle>
-        <p className="text-sm text-muted-foreground">Crie e gerencie paletas de cores para seu hotel</p>
+        <CardTitle>Paletas de cores</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end gap-3">
           <div className="flex-1">
-            <Label>Nome da paleta</Label>
+            <Label>Nome</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Luxo Dourado" />
           </div>
           <div className="flex items-center gap-2">
@@ -170,75 +169,43 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
           </div>
           <Button onClick={editing ? () => update(editing!) : create} disabled={!hotelId}>{editing ? 'Salvar' : 'Criar'}</Button>
           <Button variant="outline" onClick={resetForm}>Limpar</Button>
-          <Button variant="secondary" onClick={() => setTokensJson(JSON.stringify(currentTokens(), null, 2))}>Capturar atual</Button>
+          <Button variant="secondary" onClick={() => setTokensJson(JSON.stringify(currentTokens(), null, 2))}>Capturar do site</Button>
         </div>
         <div>
           <Label>Tokens (JSON)</Label>
-          <Textarea value={tokensJson} onChange={(e) => setTokensJson(e.target.value)} rows={10} className="font-mono text-xs" />
-          <div className="text-xs text-muted-foreground mt-1">Chaves: {TOKEN_KEYS.slice(0, 8).join(', ')}, ...</div>
+          <Textarea value={tokensJson} onChange={(e) => setTokensJson(e.target.value)} rows={10} />
+          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {TOKEN_KEYS.join(', ')}</div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={seed} disabled={loading || !hotelId}>Gerar 6 paletas profissionais</Button>
+          <Button variant="outline" onClick={seed} disabled={loading || !hotelId}>Gerar paletas padrão</Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {palettes.map((p) => (
-            <div key={p.id} className={cn('rounded-lg border-2 p-5 transition-all hover:shadow-lg', p.is_default ? 'ring-2 ring-primary shadow-gold' : 'border-border')}>
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <div className="font-semibold text-lg flex items-center gap-2">
-                    {p.name}
-                    {p.is_default && <span className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full">Ativa</span>}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">{Object.keys(p.tokens).length} tokens definidos</div>
+            <div key={p.id} className={cn('rounded border p-4', p.is_default ? 'ring-2 ring-primary' : '')}>
+              <div className="flex items-center justify-between">
+                <div className="font-medium">
+                  {p.name}
+                  {p.is_default ? <span className="ml-2 text-xs text-primary">(padrão)</span> : null}
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button size="sm" variant="secondary" onClick={() => applyTokens(p.tokens)}>Visualizar</Button>
-                  {!p.is_default && <Button size="sm" onClick={() => makeDefault(p)}>Ativar</Button>}
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => applyTokens(p.tokens)}>Aplicar</Button>
+                  {!p.is_default && <Button size="sm" onClick={() => makeDefault(p)}>Tornar padrão</Button>}
+                  <Button size="sm" variant="outline" onClick={() => startEdit(p)}>Editar</Button>
+                  <Button size="sm" variant="destructive" onClick={() => remove(p.id)}>Excluir</Button>
                 </div>
               </div>
-              
-              <div className="space-y-3">
-                <div className="grid grid-cols-6 gap-2">
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm" style={{ backgroundColor: `hsl(${p.tokens.primary || '0 0% 50%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Primary</div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm" style={{ backgroundColor: `hsl(${p.tokens.secondary || '0 0% 50%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Secondary</div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm" style={{ backgroundColor: `hsl(${p.tokens.accent || '0 0% 80%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Accent</div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm border" style={{ backgroundColor: `hsl(${p.tokens.background || '0 0% 98%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Background</div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm" style={{ backgroundColor: `hsl(${p.tokens.success || '145 65% 45%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Success</div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-12 rounded-md shadow-sm" style={{ backgroundColor: `hsl(${p.tokens.destructive || '0 70% 55%'})` }} />
-                    <div className="text-[10px] text-center text-muted-foreground">Danger</div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center justify-end gap-1 pt-2 border-t">
-                  <Button size="sm" variant="ghost" onClick={() => startEdit(p)}>Editar</Button>
-                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => remove(p.id)}>Excluir</Button>
-                </div>
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                <div className="h-10 rounded" style={{ backgroundColor: `hsl(${p.tokens.primary || '0 0% 0%'})` }} />
+                <div className="h-10 rounded" style={{ backgroundColor: `hsl(${p.tokens.secondary || '0 0% 50%'})` }} />
+                <div className="h-10 rounded" style={{ backgroundColor: `hsl(${p.tokens.accent || '0 0% 80%'})` }} />
+                <div className="h-10 rounded" style={{ backgroundColor: `hsl(${p.tokens.background || '0 0% 98%'})`, border: '1px solid hsl(var(--border))' }} />
               </div>
             </div>
           ))}
           {(!palettes || palettes.length === 0) && !loading && (
-            <div className="col-span-full text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg">
-              <p className="text-sm">Nenhuma paleta criada ainda.</p>
-              <Button variant="outline" onClick={seed} disabled={loading || !hotelId} className="mt-3">Gerar paletas profissionais</Button>
-            </div>
+            <div className="text-sm text-muted-foreground">Nenhuma paleta. Use "Gerar paletas padrão" para começar.</div>
           )}
         </div>
       </CardContent>
