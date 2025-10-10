@@ -53,10 +53,10 @@ export default function LandingPage() {
             <div className="grid lg:grid-cols-2 gap-10 items-center">
               <div>
                 <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
-                  Sistema moderno para hotéis de porte médio
+                  Mais reservas, menos trabalho: seu hotel no automático
                 </h1>
                 <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-                  Gestione reservas, recepção, pagamentos, relatórios e integrações em um só lugar. Projeto sob medida, com possibilidade de iniciar sem mensalidade.
+                  Aumente a ocupação e reduza tarefas operacionais com um sistema que centraliza reservas, recepção, pagamentos e relatórios. Implantação rápida, sem mensalidade inicial.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a href="/demo" className="inline-flex">
@@ -85,7 +85,7 @@ export default function LandingPage() {
             <div className="rounded-2xl border bg-card shadow-sm p-6 sm:p-8">
               <div className="flex items-center gap-3 mb-3">
                 <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
-                <p className="text-sm text-muted-foreground">Veja o modelo do site e teste o sistema</p>
+                <p className="text-sm text-muted-foreground">Veja o site modelo e teste o sistema em 5 minutos</p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link to="/" className="inline-flex">
@@ -121,8 +121,8 @@ export default function LandingPage() {
         <section className="py-16 sm:py-24">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-8 text-center">
-              <h2 className="text-3xl md:text-4xl font-bold">Veja na prática</h2>
-              <p className="mt-3 text-muted-foreground">Explore a demo interativa diretamente abaixo.</p>
+              <h2 className="text-3xl md:text-4xl font-bold">Teste ao vivo agora</h2>
+              <p className="mt-3 text-muted-foreground">Navegue pela demo como se fosse o seu hotel.</p>
             </div>
             <div className="rounded-xl overflow-hidden border bg-card shadow-sm">
               <iframe src="/demo" title="Demonstração do sistema" className="w-full h-[720px]" loading="lazy" />
@@ -135,12 +135,12 @@ export default function LandingPage() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-2 gap-8 items-center">
               <div>
-                <h3 className="text-3xl font-bold">Projeto completo sob medida</h3>
+                <h3 className="text-3xl font-bold">Implantação rápida, sem mensalidade inicial</h3>
                 <ul className="mt-4 space-y-2 text-muted-foreground">
-                  <li>• Sem mensalidades iniciais</li>
-                  <li>• Implementação sob medida para seu hotel</li>
-                  <li>• Treinamento do time e suporte inicial</li>
-                  <li>• Integrações com pagamentos, envio de notificações e painel administrativo</li>
+                  <li>• Comece sem mensalidade inicial</li>
+                  <li>• Implantação em 2–4 semanas, sob medida para seu hotel</li>
+                  <li>• Treinamento do time e suporte próximo</li>
+                  <li>• Integrações de pagamentos, notificações e painel administrativo</li>
                 </ul>
               </div>
               <div className="rounded-2xl border bg-card p-6 shadow-sm">
