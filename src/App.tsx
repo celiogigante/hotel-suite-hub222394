@@ -22,6 +22,7 @@ import Demo from "./pages/Demo";
 import Shop from "./pages/Shop";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
+import LandingPage from "./pages/LandingPage";
 
 const queryClient = new QueryClient();
 
