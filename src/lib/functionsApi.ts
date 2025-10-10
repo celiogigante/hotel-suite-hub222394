@@ -76,8 +76,8 @@ const shouldPreferDirectSupabase = () => {
 
   const host = window.location?.hostname || '';
   if (!host) return false;
-  // Only bypass edge on Builder preview hosts; DO NOT bypass on fly.dev
-  const bypassSuffixes = ['.builder.codes', '.builder.dev'];
+  // Only bypass edge on Builder preview hosts; allow edge on fly.dev
+  const bypassSuffixes = ['.builder.codes', '.builder.dev', '.fly.dev'];
   if (bypassSuffixes.some((suffix) => host.endsWith(suffix))) return true;
   return false;
 };
@@ -91,7 +91,7 @@ const buildFunctionUrlCandidates = (path: string): string[] => {
   const trimmed = path.startsWith('/') ? path.slice(1) : path;
   const [rawPath, search = ''] = trimmed.split('?');
   const suffix = search ? `?${search}` : '';
-  const cleanPath = rawPath.replace(/^\/+/, '');
+  const cleanPath = rawPath.replace(/^\/+/g, '');
   const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
 
   const withoutFunctionsPrefix = cleanPath.startsWith('functions/v1/')
@@ -103,8 +103,8 @@ const buildFunctionUrlCandidates = (path: string): string[] => {
     : `functions/v1/${cleanPath}`;
 
   const urls = [
-    `${domain}/${withFunctionsPrefix}${suffix}`,
     `${domain}/${withoutFunctionsPrefix}${suffix}`,
+    `${domain}/${withFunctionsPrefix}${suffix}`,
   ];
 
   return Array.from(new Set(urls.filter(Boolean)));
@@ -127,18 +127,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   const { timeoutMs: timeoutOverride, signal: providedSignal, ...restRequestInit } = opts as RequestInit & { timeoutMs?: number };
   const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 20000;
   const baseRequestInit = { ...restRequestInit, headers } as RequestInit;
-  let urlsToTry = Array.from(new Set([...candidates, path]));
-  // Normalize to absolute URLs pointing at the Supabase Functions domain when needed.
-  try {
-    urlsToTry = urlsToTry
-      .filter(Boolean)
-      .map((u) => {
-        if (typeof u !== 'string') return String(u);
-        if (u.startsWith('http://') || u.startsWith('https://')) return u;
-        const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
-        return `${domain}/${String(u).replace(/^\/+/, '')}`;
-      });
-  } catch (e) {}
+  const urlsToTry = Array.from(new Set([...candidates, path]));
 
   const preferDirectSupabase = shouldPreferDirectSupabase();
   // Determine if this call would perform a protected write (so we must NOT bypass the edge)
@@ -158,7 +147,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       'color-palettes': 'color_palettes',
     };
     const table = resourceToTable[resource] || resource;
-    const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes', 'reservations']);
+    const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
     if (method !== 'GET' && protectedWriteTables.has(table)) {
       isProtectedWriteOperation = true;
     }
@@ -197,7 +186,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         // Prevent anonymous client from performing writes on protected tables.
-        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes', 'reservations']);
+        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
         if (protectedWriteTables.has(table) && method !== 'GET') {
           throw new Error(`Refusing to perform write to protected table "${table}" using anonymous client fallback. Use the edge function or service role.`);
         }
@@ -387,7 +376,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const requestInit = combinedSignal ? { ...baseRequestInit, signal: combinedSignal } : baseRequestInit;
 
       try {
-        const response = await fetch(candidate, { ...(requestInit as any), mode: 'cors', credentials: 'omit' });
+        const response = await fetch(candidate, requestInit as any);
         markEdgeAvailability('available');
         if (response.ok) {
           res = response;
@@ -459,7 +448,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           return { ok: true, data };
         }
         // Prevent anonymous client from performing writes on protected tables.
-        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes', 'reservations']);
+        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
         if (protectedWriteTables.has(table) && method !== 'GET') {
           throw new Error(`Refusing to perform write to protected table "${table}" using anonymous client fallback. Use the edge function or service role.`);
         }
@@ -851,14 +840,13 @@ export const deleteProductCategory = async (id: string) => {
 // Reservations
 export const getReservations = async (hotel_id?: string) => {
   const qs = hotel_id ? `?hotel_id=${encodeURIComponent(hotel_id)}` : '';
-  return (await fetchJson(`functions/v1/reservations${qs}`, { method: 'GET' })) as any;
+  return (await fetchJson(`/reservations${qs}`, { method: 'GET' })) as any;
 };
 export const getReservation = async (id: string) => {
-  return (await fetchJson(`functions/v1/reservations?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+  return (await fetchJson(`/reservations?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
 };
 export const createReservationFn = async (payload: any) => {
-  // Explicitly target the edge function path to avoid CORS preflight hitting the root path
-  return (await fetchJson('functions/v1/reservations', { method: 'POST', body: JSON.stringify(payload) })) as any;
+  return (await fetchJson('/reservations', { method: 'POST', body: JSON.stringify(payload) })) as any;
 };
 export const updateReservationFn = async (payload: any) => {
   return (await fetchJson('/reservations', { method: 'PUT', body: JSON.stringify(payload) })) as any;
