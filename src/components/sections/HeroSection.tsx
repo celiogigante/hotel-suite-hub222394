@@ -21,11 +21,11 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
     <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden bg-neutral-950">
       {heroImage ? (
         <div
-          className="absolute inset-0 hidden md:block bg-center bg-cover bg-no-repeat md:bg-fixed"
+          className="absolute inset-0 bg-center bg-cover bg-no-repeat md:bg-fixed"
           style={{ backgroundImage: `url(${heroImage})` }}
         />
       ) : (
-        <div className="absolute inset-0 hidden md:block bg-neutral-950" aria-hidden="true" />
+        <div className="absolute inset-0 bg-neutral-950" aria-hidden="true" />
       )}
 
       <div className="absolute inset-0 bg-gradient-overlay" />
