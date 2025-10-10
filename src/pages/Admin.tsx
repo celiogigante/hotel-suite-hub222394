@@ -1842,6 +1842,10 @@ const clearRealtime = () => {
                     <p className="text-sm text-muted-foreground">
                       Se ImageKit estiver configurado, os uploads irão para ele; caso contrário, usarão o Supabase Storage.
                     </p>
+                    <div className="text-xs text-muted-foreground">
+                      <div>Imagens encontradas: {gallery.length}</div>
+                      <div>Fornecedores: {Array.from(new Set(gallery.map(g => g.provider))).join(', ') || '—'}</div>
+                    </div>
                   </form>
                 </CardContent>
               </Card>
