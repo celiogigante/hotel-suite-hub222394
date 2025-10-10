@@ -53,10 +53,19 @@ try {
       const reason = ev?.reason || '';
       const s = typeof reason === 'string' ? reason : (reason && reason.message) || '';
       if (typeof s === 'string' && (s.includes('IFrame evaluation timeout') || s.includes('Failed to fetch'))) {
-        // eslint-disable-next-line no-console
-        console.debug('Suppressed known promise rejection:', s);
-        ev.preventDefault();
-        return;
+        const stack = (reason && reason.stack) || '';
+        if (typeof stack === 'string' && stack.includes('edge.fullstory')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed FullStory promise rejection:', s);
+          ev.preventDefault();
+          return;
+        }
+        if (s.includes('IFrame evaluation timeout')) {
+          // eslint-disable-next-line no-console
+          console.debug('Suppressed known promise rejection:', s);
+          ev.preventDefault();
+          return;
+        }
       }
     } catch (e) {}
   }, { capture: true });
