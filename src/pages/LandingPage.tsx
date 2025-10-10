@@ -56,17 +56,12 @@ export default function LandingPage() {
                   Mais reservas, menos trabalho: seu hotel no automático
                 </h1>
                 <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-                  Aumente a ocupação e reduza tarefas operacionais com um sistema que centraliza reservas, recepção, pagamentos e relatórios. Implantação rápida, sem mensalidade inicial.
+                  Aumente a ocupação e reduza tarefas operacionais com um sistema que centraliza reservas, recepção, pagamentos e relatórios. Implanta��ão rápida, sem mensalidade inicial.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link to="/" className="inline-flex">
                     <Button size="lg" className="bg-primary hover:bg-primary-hover text-primary-foreground">
                       <PlayCircle className="w-5 h-5 mr-2" /> Ver site modelo
-                    </Button>
-                  </Link>
-                  <Link to="/registro" className="inline-flex">
-                    <Button variant="secondary" size="lg">
-                      <PlayCircle className="w-5 h-5 mr-2" /> Testar sistema
                     </Button>
                   </Link>
                 </div>
@@ -91,11 +86,6 @@ export default function LandingPage() {
                 <Link to="/" className="inline-flex">
                   <Button size="lg" className="bg-primary hover:bg-primary-hover text-primary-foreground">
                     <PlayCircle className="w-5 h-5 mr-2" /> Abrir site modelo
-                  </Button>
-                </Link>
-                <Link to="/demo" className="inline-flex">
-                  <Button variant="secondary" size="lg">
-                    <PlayCircle className="w-5 h-5 mr-2" /> Testar sistema
                   </Button>
                 </Link>
               </div>
