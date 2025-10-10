@@ -20,18 +20,6 @@ export const HeroSection = ({ imageUrl }: HeroSectionProps) => {
   return (
     <section className="relative min-h-[100svh] md:h-screen flex items-center justify-center overflow-hidden bg-neutral-950">
       {heroImage ? (
-        <img
-          src={heroImage}
-          alt={t('hero.fiveStars')}
-          className="absolute inset-0 w-full h-full object-cover block md:hidden"
-          loading="eager"
-          fetchPriority="high"
-        />
-      ) : (
-        <div className="absolute inset-0 block md:hidden bg-neutral-950" aria-hidden="true" />
-      )}
-
-      {heroImage ? (
         <div
           className="absolute inset-0 hidden md:block bg-center bg-cover bg-no-repeat md:bg-fixed"
           style={{ backgroundImage: `url(${heroImage})` }}
