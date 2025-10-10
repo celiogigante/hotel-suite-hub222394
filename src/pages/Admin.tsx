@@ -1500,6 +1500,23 @@ const clearRealtime = () => {
 
   const tabTriggerClass = 'min-w-[6rem] text-xs sm:text-sm';
 
+  const enableSafeMode = () => {
+    try {
+      // remove problematic localStorage keys
+      try { localStorage.removeItem('admin_settings'); } catch {}
+      try { localStorage.removeItem('imagekit_recent'); } catch {}
+      try {
+        Object.keys(localStorage).forEach((k) => {
+          try { if (k && k.startsWith('palette_tokens::')) localStorage.removeItem(k); } catch {}
+        });
+      } catch {}
+      // add body class to force fallback colors
+      try { document.body.classList.add('safe-mode'); } catch {}
+      // small delay to ensure class applied before reload
+      setTimeout(() => { try { window.location.reload(); } catch {} }, 200);
+    } catch (e) {}
+  };
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
