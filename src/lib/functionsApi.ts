@@ -851,10 +851,10 @@ export const deleteProductCategory = async (id: string) => {
 // Reservations
 export const getReservations = async (hotel_id?: string) => {
   const qs = hotel_id ? `?hotel_id=${encodeURIComponent(hotel_id)}` : '';
-  return (await fetchJson(`/reservations${qs}`, { method: 'GET' })) as any;
+  return (await fetchJson(`functions/v1/reservations${qs}`, { method: 'GET' })) as any;
 };
 export const getReservation = async (id: string) => {
-  return (await fetchJson(`/reservations?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
+  return (await fetchJson(`functions/v1/reservations?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
 };
 export const createReservationFn = async (payload: any) => {
   // Explicitly target the edge function path to avoid CORS preflight hitting the root path
