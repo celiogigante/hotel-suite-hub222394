@@ -220,7 +220,7 @@ export const Navbar = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border-white/50 hover:bg-white/10"
+                  className="border-white/50 bg-white text-neutral-900 hover:bg-white/90"
                   onClick={async () => { await supabase.auth.signOut(); }}
                 >
                   {t('navbar.logout')}
@@ -318,7 +318,7 @@ export const Navbar = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full justify-start"
+                      className="w-full justify-start bg-white text-neutral-900 hover:bg-white/90"
                       onClick={async () => {
                         await supabase.auth.signOut();
                         setIsMenuOpen(false);
