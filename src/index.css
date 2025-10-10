@@ -198,10 +198,10 @@
   }
 
   /* When a palette is applied, make sure legacy .text-white utility inherits the palette foreground */
-  .palette-applied .text-white { color: var(--foreground-color, hsl(var(--foreground))) !important; }
-  .palette-applied .text-white\/90 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.9 !important; }
-  .palette-applied .text-white\/80 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.8 !important; }
-  .palette-applied .text-white\/60 { color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.6 !important; }
+  .palette-applied .text-white { color: #ffffff !important; }
+  .palette-applied .text-white\/90 { color: rgba(255,255,255,0.9) !important; }
+  .palette-applied .text-white\/80 { color: rgba(255,255,255,0.8) !important; }
+  .palette-applied .text-white\/60 { color: rgba(255,255,255,0.6) !important; }
   .palette-applied .border-white\/10 { border-color: var(--border-color, hsl(var(--border) / 0.12)) !important; }
   .palette-applied .bg-white\/10 { background-color: var(--foreground-color, hsl(var(--foreground))) !important; opacity: 0.06 !important; }
 
