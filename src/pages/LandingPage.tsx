@@ -59,16 +59,16 @@ export default function LandingPage() {
                   Aumente a ocupação e reduza tarefas operacionais com um sistema que centraliza reservas, recepção, pagamentos e relatórios. Implantação rápida, sem mensalidade inicial.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <a href="/demo" className="inline-flex">
+                  <Link to="/" className="inline-flex">
                     <Button size="lg" className="bg-primary hover:bg-primary-hover text-primary-foreground">
-                      <PlayCircle className="w-5 h-5 mr-2" /> Ver demo
+                      <PlayCircle className="w-5 h-5 mr-2" /> Ver site modelo
                     </Button>
-                  </a>
-                  <a href="#chat" className="inline-flex">
+                  </Link>
+                  <Link to="/registro" className="inline-flex">
                     <Button variant="secondary" size="lg">
-                      <MessageSquare className="w-5 h-5 mr-2" /> Falar agora
+                      <PlayCircle className="w-5 h-5 mr-2" /> Testar sistema
                     </Button>
-                  </a>
+                  </Link>
                 </div>
                 <div className="mt-4 text-sm text-muted-foreground">Prazo típico de 2–4 semanas • Suporte e ajustes pós-entrega • Integrações com pagamentos, notificações, CMS</div>
               </div>
@@ -114,21 +114,38 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Features */}
-        <FeaturesSection />
-
-        {/* Demo embutida */}
-        <section className="py-16 sm:py-24">
+        {/* Bloco de demonstração (opções transferidas de /demo) */}
+        <section className="py-12">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-8 text-center">
-              <h2 className="text-3xl md:text-4xl font-bold">Teste ao vivo agora</h2>
-              <p className="mt-3 text-muted-foreground">Navegue pela demo como se fosse o seu hotel.</p>
+              <h2 className="text-3xl md:text-4xl font-bold">Demonstração</h2>
+              <p className="mt-3 text-muted-foreground">Escolha como prefere explorar.</p>
             </div>
-            <div className="rounded-xl overflow-hidden border bg-card shadow-sm">
-              <iframe src="/demo" title="Demonstração do sistema" className="w-full h-[720px]" loading="lazy" />
+            <div className="flex flex-wrap gap-3 justify-center mb-10">
+              <Link to="/registro"><Button>Iniciar teste gratuito</Button></Link>
+              <a href="#chat" className="inline-flex"><Button variant="outline">Agendar via WhatsApp</Button></a>
+              <Link to="/contato"><Button variant="secondary">Fale conosco</Button></Link>
+            </div>
+            <div className="grid gap-6 md:grid-cols-3">
+              <div className="rounded-xl border bg-card p-6 hover:shadow-md transition-shadow">
+                <h3 className="font-semibold text-lg">Tour do Painel</h3>
+                <p className="text-sm text-muted-foreground mt-2">Veja como acompanhar reservas, ocupação e indicadores em tempo real.</p>
+              </div>
+              <div className="rounded-xl border bg-card p-6 hover:shadow-md transition-shadow">
+                <h3 className="font-semibold text-lg">Fluxo de Reservas</h3>
+                <p className="text-sm text-muted-foreground mt-2">Do pedido à confirmação, entenda o passo a passo sem fricção.</p>
+              </div>
+              <div className="rounded-xl border bg-card p-6 hover:shadow-md transition-shadow">
+                <h3 className="font-semibold text-lg">Integrações</h3>
+                <p className="text-sm text-muted-foreground mt-2">Pagamentos, relatórios e automações que aceleram sua operação.</p>
+              </div>
             </div>
           </div>
         </section>
+
+        {/* Features */}
+        <FeaturesSection />
+
 
         {/* Preços e CTA */}
         <section className="py-16 sm:py-24 bg-primary/10">
@@ -152,9 +169,9 @@ export default function LandingPage() {
                       Iniciar conversa <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </a>
-                  <Link to="/demo" className="inline-flex">
-                    <Button variant="outline" size="lg">Abrir demo</Button>
-                  </Link>
+                  <a href="#chat" className="inline-flex">
+                    <Button variant="outline" size="lg">Falar com especialista</Button>
+                  </a>
                 </div>
               </div>
             </div>
