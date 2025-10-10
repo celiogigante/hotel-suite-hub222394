@@ -348,6 +348,23 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={seed} disabled={loading || !hotelId}>Gerar paletas padrão</Button>
+          <Button variant="secondary" disabled={loading || !hotelId || palettes.length === 0} onClick={async () => {
+            if (!hotelId) return;
+            setLoading(true);
+            try {
+              const updates = await Promise.all(palettes.map(async (p) => {
+                try {
+                  const res = await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, tokens: p.tokens });
+                  const rows = (res && (res as any).data) || [];
+                  return rows[0] || p;
+                } catch { return p; }
+              }));
+              setPalettes(updates);
+              toast({ title: 'Contraste recalculado', description: `${updates.length} paleta(s) atualizadas` });
+            } catch (e:any) {
+              toast({ title: 'Erro ao recalcular', description: e?.message || String(e), variant: 'destructive' });
+            } finally { setLoading(false); }
+          }}>Recalcular contraste (todas)</Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -362,6 +379,18 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
                   <Button size="sm" variant="secondary" onClick={() => applyTokens(p.tokens)}>Aplicar</Button>
                   {!p.is_default && <Button size="sm" onClick={() => makeDefault(p)}>Tornar padrão</Button>}
                   <Button size="sm" variant="outline" onClick={() => startEdit(p)}>Editar</Button>
+                  <Button size="sm" variant="outline" onClick={async () => {
+                    if (!hotelId) return;
+                    try {
+                      const res = await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, tokens: p.tokens });
+                      const rows = (res && (res as any).data) || [];
+                      const row = rows[0] || null;
+                      if (row) setPalettes((prev) => prev.map((x) => (x.id === p.id ? row : x)));
+                      toast({ title: 'Contraste recalculado', description: p.name });
+                    } catch (e:any) {
+                      toast({ title: 'Erro ao recalcular', description: e?.message || String(e), variant: 'destructive' });
+                    }
+                  }}>Recalcular contraste</Button>
                   <Button size="sm" variant="destructive" onClick={() => remove(p.id)}>Excluir</Button>
                 </div>
               </div>
