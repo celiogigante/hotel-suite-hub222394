@@ -20,6 +20,19 @@ export default function WhatsAppChatLead() {
     { id: 'm1', from: 'bot', text: 'Pra começarmos: qual é o seu nome?' },
   ]);
   const [step, setStep] = useState<Step>('name');
+const [typing, setTyping] = useState(false);
+
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function botTypeThenSay(text: string, delay = 650) {
+  setTyping(true);
+  setTimeout(() => {
+    setTyping(false);
+    append(text, 'bot');
+  }, delay);
+}
   const audioCtxRef = useRef<AudioContext | null>(null);
   const userInteractedRef = useRef(false);
 
@@ -110,10 +123,16 @@ export default function WhatsAppChatLead() {
   function handleQuickSizeSelect(size: string) {
     setHotelSize(size);
     append(size, 'me');
+    const sizeMsg = size.includes('Menos')
+      ? 'Ótimo! Mesmo com poucos quartos dá pra aumentar bastante as reservas diretas com um site rápido e claro. 😉'
+      : size.includes('Mais')
+      ? 'Uau, hotel grande! Organização e reserva direta fazem muita diferença nesse porte. 🚀'
+      : 'Legal! Com esse porte dá pra ver resultado rápido com reserva direta e WhatsApp. 🙌';
+    botTypeThenSay(sizeMsg, 700);
     setTimeout(() => {
-      append(`Perfeito, ${firstName(name)}! Em qual cidade/UF fica o seu hotel?`, 'bot');
+      botTypeThenSay(`E em qual cidade/UF fica o seu hotel, ${firstName(name)}?`, 600);
       setStep('city');
-    }, 250);
+    }, 850);
   }
 
   function firstName(full: string) {
@@ -128,13 +147,14 @@ export default function WhatsAppChatLead() {
       setName(value);
       append(value, 'me');
       setInputValue('');
+      botTypeThenSay(`Prazer, ${firstName(value)}! Que bom ter você aqui.`, 650);
       setTimeout(() => {
-        append(`Prazer, ${firstName(value)}! Antes de continuar, veja como seu hotel se beneficia: \n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido e moderno no celular 📱\n• 3 idiomas automáticos (PT/EN/ES) 🌎\n• WhatsApp e Google Maps integrados 📍\n• Painel simples para acompanhar tudo ✅`, 'bot');
-      }, 180);
+        botTypeThenSay(`Olha como isso te ajuda:\n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido no celular 📱\n• 3 idiomas (PT/EN/ES) 🌎\n• WhatsApp e Google Maps 📍\n• Painel simples ✅`, 800);
+      }, 750);
       setTimeout(() => {
-        append(`Quantos quartos tem o seu hotel?`, 'bot');
+        botTypeThenSay('Quantos quartos tem o seu hotel?', 600);
         setStep('hotelSize');
-      }, 900);
+      }, 1700);
       return;
     }
 
@@ -142,10 +162,14 @@ export default function WhatsAppChatLead() {
       setHotelSize(value);
       append(value, 'me');
       setInputValue('');
+      const sizeMsg = value.match(/\d+/)
+        ? `Perfeito! Com cerca de ${value.match(/\d+/)![0]} quartos dá para otimizar bem a ocupação.`
+        : 'Perfeito! Dá para otimizar bem a ocupação com reserva direta.';
+      botTypeThenSay(sizeMsg, 650);
       setTimeout(() => {
-        append(`Perfeito, ${firstName(name)}! Em qual cidade/UF fica o seu hotel?`, 'bot');
+        botTypeThenSay(`Em qual cidade/UF fica o seu hotel, ${firstName(name)}?`, 600);
         setStep('city');
-      }, 250);
+      }, 900);
       return;
     }
 
@@ -153,10 +177,18 @@ export default function WhatsAppChatLead() {
       setCity(value);
       append(value, 'me');
       setInputValue('');
+      const cityText = value;
+      const empathyOptions = [
+        `Nossa, já passei por aí há alguns anos. Adorei a vibe de ${cityText}!`,
+        `Amo ${cityText}! Sempre recomendo para quem curte viajar. ✈️`,
+        `${cityText} está na minha lista há tempo. Morro de vontade de conhecer!`,
+        `Que delícia ${cityText}! Boas memórias por aí. 😊`,
+      ];
+      botTypeThenSay(pick(empathyOptions), 700);
       setTimeout(() => {
-        append('Qual telefone WhatsApp para retorno? (ou e-mail)', 'bot');
+        botTypeThenSay('Qual telefone WhatsApp para retorno? (ou e-mail)', 600);
         setStep('contact');
-      }, 250);
+      }, 900);
       return;
     }
 
@@ -164,10 +196,11 @@ export default function WhatsAppChatLead() {
       setContact(value);
       append(value, 'me');
       setInputValue('');
+      botTypeThenSay(`Perfeito, ${firstName(name)}! Vou preparar uma demonstração com base no seu hotel em ${city}.`, 700);
       setTimeout(() => {
-        append('Ótimo! Veja o resumo e clique abaixo para continuar no WhatsApp. 👍', 'bot');
+        botTypeThenSay('Veja o resumo e clique abaixo para continuar no WhatsApp. 👍', 600);
         setStep('summary');
-      }, 250);
+      }, 900);
       return;
     }
   }
@@ -197,6 +230,15 @@ export default function WhatsAppChatLead() {
               {m.text}
             </div>
           ))}
+
+          {typing && (
+            <div className="max-w-[60%] rounded-2xl px-3 py-2 text-sm shadow bg-white dark:bg-muted border inline-flex items-center gap-1">
+              <span className="sr-only">Digitando…</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '120ms' }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '240ms' }} />
+            </div>
+          )}
 
           {step === 'hotelSize' && (
             <>
