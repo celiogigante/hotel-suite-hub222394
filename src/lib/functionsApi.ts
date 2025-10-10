@@ -1047,10 +1047,6 @@ export const deleteColorPalette = async (id: string) => {
 
 export const seedDefaultPalettes = async (hotel_id: string) => {
   try {
-    const res = await fetchJson('/color-palettes', { method: 'POST', body: JSON.stringify({ action: 'seed_defaults', hotel_id }) });
-    if (res && (res as any).ok !== false) return res as any;
-  } catch {}
-  try {
     const { supabase } = await import('@/integrations/supabase/client');
     const { data: existing } = await (supabase as any).from('color_palettes').select('id').eq('hotel_id', hotel_id).limit(1);
     if (existing && existing.length > 0) {
