@@ -42,6 +42,91 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
     try { return tokensJson ? JSON.parse(tokensJson) : {}; } catch { return {}; }
   }, [tokensJson]);
 
+  const [tokensObj, setTokensObj] = useState<Record<string,string>>(() => {
+    try { const initial = JSON.parse(localStorage.getItem('admin_settings_tokens')||'{}'); return Object.keys(initial).length ? initial : currentTokens(); } catch { return currentTokens(); }
+  });
+  const originalTokensRef = useRef<Record<string,string> | null>(null);
+
+  useEffect(() => {
+    // Keep tokensJson in sync when tokensObj changes
+    setTokensJson(JSON.stringify(tokensObj, null, 2));
+  }, [tokensObj]);
+
+  useEffect(() => {
+    // when tokensJson changes (eg: load/edit), update tokensObj
+    try {
+      const parsed = tokensJson ? JSON.parse(tokensJson) : {};
+      setTokensObj((prev) => ({ ...prev, ...parsed }));
+    } catch {}
+  }, [tokensJson]);
+
+  useEffect(() => {
+    // store original on first load
+    if (!originalTokensRef.current) originalTokensRef.current = { ...tokensObj };
+  }, [tokensObj]);
+
+  const isHexString = (v: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
+  const normalizeHex = (v: string) => {
+    const s = v.trim();
+    if (!s) return '#000000';
+    if (!s.startsWith('#')) return s;
+    if (s.length === 4) {
+      // #rgb -> #rrggbb
+      return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toLowerCase();
+    }
+    return s.toLowerCase();
+  };
+
+  const hslToHex = (hslStr: string) => {
+    const m = String(hslStr).trim().match(/^(\d+)\s+(\d+)%\s+(\d+)%/);
+    if (!m) return undefined;
+    const h = Number(m[1]) % 360;
+    const s = Number(m[2]) / 100;
+    const l = Number(m[3]) / 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => {
+      const k = (n + h / 30) % 12;
+      const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color);
+    };
+    const r = f(0), g = f(8), b = f(4);
+    const toHex = (n: number) => n.toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  };
+
+  const hexToHslString = (hex: string) => {
+    try {
+      const h = hex.replace('#','');
+      const r = parseInt(h.substring(0,2),16)/255;
+      const g = parseInt(h.substring(2,4),16)/255;
+      const b = parseInt(h.substring(4,6),16)/255;
+      const max = Math.max(r,g,b), min = Math.min(r,g,b);
+      let hh = 0, s = 0;
+      const l = (max+min)/2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+        switch(max){
+          case r: hh = (g-b)/d + (g<b?6:0); break;
+          case g: hh = (b-r)/d + 2; break;
+          case b: hh = (r-g)/d + 4; break;
+        }
+        hh = Math.round(hh*60);
+      }
+      return `${Math.round(hh)} ${Math.round(s*100)}% ${Math.round(l*100)}%`;
+    } catch { return hex; }
+  };
+
+  const onColorPickerChange = (key: string, hex: string) => {
+    const nx = normalizeHex(hex);
+    const hsl = hexToHslString(nx);
+    setTokensObj((prev) => ({ ...prev, [key]: hsl }));
+  };
+
+  const onTokenChange = (key: string, value: string) => {
+    setTokensObj((prev) => ({ ...prev, [key]: value }));
+  };
+
   const load = async () => {
     if (!hotelId) {
       setPalettes([]);
