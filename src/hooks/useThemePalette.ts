@@ -138,8 +138,10 @@ export const useThemePalette = () => {
         const def = rows.find((r: ColorPalette) => r.is_default) || rows[0] || null;
         setActive(def || null);
         if (def?.tokens) {
-          applyPaletteTokens(def.tokens);
-          persistPaletteTokens(hotelId, def.tokens);
+          // Do not auto-apply the default palette to avoid flash-of-unstyled or color flicker.
+          // Admin can apply palettes manually via the panel.
+          // applyPaletteTokens(def.tokens);
+          // persistPaletteTokens(hotelId, def.tokens);
         }
       } catch (e: any) {
         if (!mounted) return;
