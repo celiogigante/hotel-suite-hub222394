@@ -78,7 +78,7 @@ serve(async (req) => {
       if (!body.id) return cors(new Response(JSON.stringify({ error: 'missing id' }), { status: 400 }));
       const update: any = {};
       if (body.name !== undefined) update.name = String(body.name || '').trim();
-      if (body.tokens !== undefined) update.tokens = normalizeTokens(body.tokens || {});
+      if (body.tokens !== undefined) update.tokens = ensureContrastTokens(normalizeTokens(body.tokens || {}));
       if (body.is_default !== undefined) update.is_default = !!body.is_default;
 
       // If making default, unset others for the same hotel
