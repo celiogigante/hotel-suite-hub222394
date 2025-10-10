@@ -1444,6 +1444,38 @@ const clearRealtime = () => {
     }
   };
 
+  const syncTexts = async () => {
+    try {
+      if (!hotelId) {
+        toast({ title: 'Hotel não definido', description: 'Selecione um hotel primeiro', variant: 'destructive' });
+        return;
+      }
+      if (typeof document === 'undefined') {
+        toast({ title: 'Erro', description: 'Ambiente inválido para coletar textos.', variant: 'destructive' });
+        return;
+      }
+      const nodes = Array.from(document.querySelectorAll('[data-text-type]')) as HTMLElement[];
+      const items = nodes
+        .map((el, idx) => {
+          const type = el.getAttribute('data-text-type') || 'unknown';
+          const content = (el.textContent || '').trim();
+          if (!content) return null;
+          const comp = el.getAttribute('data-component-path') || `${window.location.pathname}:${el.tagName.toLowerCase()}`;
+          const key = `${type}::${comp}::${idx}`;
+          return { hotel_id: hotelId, key, type, component_path: comp, locale: 'pt', content };
+        })
+        .filter((x) => !!x) as any[];
+      if (!items.length) {
+        toast({ title: 'Nenhum texto encontrado', description: 'Nenhum elemento com data-text-type foi encontrado.' });
+        return;
+      }
+      await functionsApi.upsertTextStrings(items);
+      toast({ title: 'Textos sincronizados', description: `${items.length} strings upserted.` });
+    } catch (err: any) {
+      toast({ title: 'Erro ao sincronizar', description: err?.message || String(err), variant: 'destructive' });
+    }
+  };
+
   const visibleGallery = (() => {
     const q = search.trim().toLowerCase();
     const rows = gallery.map((g) => {
