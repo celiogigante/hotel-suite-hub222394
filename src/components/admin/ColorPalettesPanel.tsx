@@ -362,8 +362,9 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={seed} disabled={loading || !hotelId}>Gerar paletas padrão</Button>
-          <Button variant="secondary" disabled={loading || !hotelId || palettes.length === 0} onClick={async () => {
+          <Button variant="secondary" disabled={loading || !hotelId || palettes.length === 0 || isEdgeUnavailable()} onClick={async () => {
             if (!hotelId) return;
+            if (isEdgeUnavailable()) { toast({ title: 'Edge inacessível', description: 'Não é possível recalcular: Edge Functions indisponíveis.', variant: 'destructive' }); return; }
             setLoading(true);
             try {
               const updates = await Promise.all(palettes.map(async (p) => {
