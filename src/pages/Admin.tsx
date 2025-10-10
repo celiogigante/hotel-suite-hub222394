@@ -1235,9 +1235,7 @@ const clearRealtime = () => {
           await functionsApi.upsertIntegrationSetting(payload);
         } catch (fnErr) {
           console.error('Admin: upsertIntegrationSetting via edge function failed', fnErr);
-          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-          if (error) throw error;
-          usedFallback = true;
+          throw new Error('Unable to persist integration settings: edge function unavailable. Writes to integration_settings are restricted by RLS and cannot be performed from the browser. Please ensure the edge function is reachable or perform this action from a trusted server.');
         }
 
         toast({ title: 'Config salva', description: usedFallback ? 'ImageKit atualizado via fallback direto no Supabase.' : 'ImageKit atualizado no Supabase.' });
