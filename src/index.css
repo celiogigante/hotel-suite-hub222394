@@ -245,3 +245,19 @@
   .card-text-dark { color: var(--card-text-dark-color, hsl(210 15% 15%)) !important; }
   .btn-dark-text { color: var(--btn-dark-text-color, hsl(210 15% 15%)) !important; }
 }
+
+@layer base {
+  :root {
+    --_fallback-foreground: #111111;
+    --_fallback-background: #ffffff;
+    --_fallback-card: #ffffff;
+  }
+
+  body {
+    color: var(--foreground-color, var(--_fallback-foreground)) !important;
+    background-color: var(--background-color, var(--_fallback-background)) !important;
+  }
+
+  .bg-card { background-color: var(--card-color, var(--_fallback-card)) !important; }
+  img { max-width: 100%; height: auto; }
+}
