@@ -162,6 +162,12 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
           if (error) throw error;
           return { ok: true, data };
         }
+        // Prevent anonymous client from performing writes on protected tables.
+        const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
+        if (protectedWriteTables.has(table) && method !== 'GET') {
+          throw new Error(`Refusing to perform write to protected table "${table}" using anonymous client fallback. Use the edge function or service role.`);
+        }
+
         if (method === 'POST') {
           let body: any = {};
           if (opts.body) {
