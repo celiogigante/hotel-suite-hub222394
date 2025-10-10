@@ -40,7 +40,7 @@ export default function WhatsAppButton() {
   const { t } = useI18n();
   const href = useMemo(() => {
     const raw = (phone || '').replace(/\D+/g, '');
-    const target = raw || '5599999999999';
+    const target = raw ? (raw.startsWith('55') ? raw : `55${raw}`) : '5566992367509';
     const msg = encodeURIComponent(t('whatsapp.defaultMessage'));
     return `https://wa.me/${target}?text=${msg}`;
   }, [phone, t]);
