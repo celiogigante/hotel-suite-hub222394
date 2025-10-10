@@ -122,6 +122,10 @@
     "emailPlaceholder": "your@email.com",
     "phone": "Phone",
     "phonePlaceholder": "(00) 00000-0000",
+    "password": "Password",
+    "passwordPlaceholder": "Create a password to access your reservations",
+    "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Repeat the same password",
     "specialRequests": "Special Requests (Optional)",
     "specialRequestsPlaceholder": "Any special request for your stay?",
     "summary": "Reservation Summary",
@@ -142,7 +146,11 @@
       "invalidPeriodTitle": "Invalid period",
       "invalidPeriodDesc": "Check the check-in and check-out dates.",
       "createTitle": "Error creating reservation",
-      "tryAgain": "Please try again in a moment."
+      "tryAgain": "Please try again in a moment.",
+      "passwordTooShort": "Password must have at least 6 characters.",
+      "passwordMismatch": "Passwords do not match.",
+      "emailNotConfirmed": "Please confirm your email before proceeding.",
+      "accountExistsWrongPassword": "This email is already registered. Try another password or sign in first."
     }
   },
   "rooms": {

@@ -1,3 +1,5 @@
+import { serve } from "https://deno.land/std@0.199.0/http/server.ts";
+
 function cors(res: Response) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
