@@ -214,12 +214,26 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
   const makeDefault = async (p: ColorPalette) => {
     if (!hotelId) return;
     try {
+      // Guard: if edge unavailable, show actionable message
+      try {
+        const { isEdgeUnavailable } = await import('@/lib/functionsApi');
+        if (typeof isEdgeUnavailable === 'function' && isEdgeUnavailable()) {
+          toast({ title: 'Edge inacessível', description: 'Funções Edge indisponíveis. Verifique deploy e variáveis (SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY) nas Functions.', variant: 'destructive' });
+          return;
+        }
+      } catch {}
+
       await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, is_default: true });
       setPalettes((prev) => prev.map((x) => ({ ...x, is_default: x.id === p.id })));
       applyTokens(p.tokens, true);
       toast({ title: 'Definida como padrão', description: p.name });
     } catch (e:any) {
-      toast({ title: 'Erro ao definir padrão', description: e?.message || String(e), variant: 'destructive' });
+      const msg = e?.message || String(e);
+      if (msg.includes('Failed to fetch')) {
+        toast({ title: 'Erro de rede', description: 'Não foi possível contatar as Edge Functions. Verifique se as Functions estão publicadas e se SUPABASE_URL está correta.', variant: 'destructive' });
+      } else {
+        toast({ title: 'Erro ao definir padrão', description: msg, variant: 'destructive' });
+      }
     }
   };
 
