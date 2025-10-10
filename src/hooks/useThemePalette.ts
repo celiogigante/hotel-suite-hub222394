@@ -4,32 +4,72 @@ import { useHotel } from '@/hooks/useHotel';
 
 const storageKeyForHotel = (hotelId: string) => `palette_tokens::${hotelId}`;
 
-export const applyPaletteTokens = (tokens: Record<string, string> | null | undefined) => {
+export const PALETTE_TOKEN_KEYS = [
+  'background', 'foreground',
+  'card', 'card-foreground',
+  'popover', 'popover-foreground',
+  'primary', 'primary-foreground', 'primary-hover', 'primary-light',
+  'secondary', 'secondary-foreground', 'secondary-hover',
+  'accent', 'accent-foreground',
+  'muted', 'muted-foreground',
+  'success', 'success-foreground',
+  'warning', 'warning-foreground',
+  'destructive', 'destructive-foreground',
+  'border', 'input', 'ring',
+  'navbar-background', 'navbar-border', 'navbar-foreground',
+  'footer-background', 'footer-foreground',
+  'gradient-overlay', 'image-overlay', 'modal-overlay',
+] as const;
+
+type PaletteTokens = Record<string, string> | null | undefined;
+
+const setTokenValue = (root: HTMLElement, key: string, value: string) => {
+  const trimmed = value.trim();
+  const cssVar = `--${key}`;
+  try { root.style.setProperty(cssVar, trimmed); } catch {}
+
+  try {
+    const isHslNumbers = /^\s*\d+\s+\d+%\s+\d+%\s*$/i.test(trimmed);
+    let computed = trimmed;
+    if (isHslNumbers) {
+      computed = `hsl(${trimmed})`;
+    } else if (/^(?:linear|radial|conic)-gradient\(/i.test(trimmed) || /^(?:rgba?|hsla?|hsl)\(/i.test(trimmed)) {
+      computed = trimmed;
+    } else if (/^#/.test(trimmed)) {
+      computed = trimmed;
+    }
+    root.style.setProperty(`--${key}-color`, computed);
+  } catch {}
+};
+
+const clearTokenValue = (root: HTMLElement, key: string) => {
+  try { root.style.removeProperty(`--${key}`); } catch {}
+  try { root.style.removeProperty(`--${key}-color`); } catch {}
+};
+
+export const applyPaletteTokens = (tokens: PaletteTokens) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+
   if (!tokens) {
+    PALETTE_TOKEN_KEYS.forEach((key) => clearTokenValue(root, key));
     try { root.classList.remove('palette-applied'); } catch {}
     return;
   }
-  Object.entries(tokens).forEach(([k, v]) => {
-    const cssVar = `--${k}`;
-    try { root.style.setProperty(cssVar, v); } catch {}
 
-    // Also set a computed color variant (--<k>-color) which contains a usable CSS color string
-    try {
-      const isHslNumbers = /^\s*\d+\s+\d+%\s+\d+%\s*$/i.test(String(v));
-      let computed = String(v);
-      if (isHslNumbers) {
-        computed = `hsl(${v})`;
-      } else if (/^linear-gradient\(|^radial-gradient\(|^rgba\(|^hsla\(|^hsl\(/i.test(String(v))) {
-        computed = String(v);
-      } else if (/^#/.test(String(v))) {
-        // hex -> use as-is
-        computed = String(v);
-      }
-      root.style.setProperty(`--${k}-color`, computed);
-    } catch {}
+  const entries = Object.entries(tokens).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '');
+  const providedKeys = new Set(entries.map(([key]) => key));
+
+  PALETTE_TOKEN_KEYS.forEach((key) => {
+    if (!providedKeys.has(key)) {
+      clearTokenValue(root, key);
+    }
   });
+
+  entries.forEach(([key, value]) => {
+    setTokenValue(root, key, String(value));
+  });
+
   try { root.classList.add('palette-applied'); } catch {}
 };
 
