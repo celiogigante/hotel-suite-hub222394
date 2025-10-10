@@ -1116,6 +1116,10 @@ export const seedDefaultPalettes = async (hotel_id: string) => {
   }
 };
 
+export function isEdgeUnavailable() {
+  return isEdgeMarkedUnavailable();
+}
+
 export default {
   // hotels
   getHotels, createHotel, updateHotel, deleteHotel,
