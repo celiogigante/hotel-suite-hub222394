@@ -5,12 +5,13 @@ function cors(req: Request, res: Response) {
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
   const requestedHeaders = req.headers.get("access-control-request-headers");
-  h.set(
-    "Access-Control-Allow-Headers",
-    requestedHeaders && requestedHeaders.trim().length > 0
-      ? requestedHeaders
-      : "authorization, x-client-info, apikey, content-type"
-  );
+  const defaultHeaders = new Set(["authorization", "x-client-info", "apikey", "content-type", "fs_namespace"]);
+  const headerValue = (requestedHeaders || "")
+    .split(",")
+    .map((hName) => hName.trim())
+    .filter(Boolean)
+    .reduce((set, hName) => (set.add(hName.toLowerCase()), set), defaultHeaders);
+  h.set("Access-Control-Allow-Headers", Array.from(headerValue).join(","));
   return new Response(res.body, { status: res.status, headers: h });
 }
 
