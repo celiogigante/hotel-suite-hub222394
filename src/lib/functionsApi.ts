@@ -857,7 +857,8 @@ export const getReservation = async (id: string) => {
   return (await fetchJson(`/reservations?id=${encodeURIComponent(id)}`, { method: 'GET' })) as any;
 };
 export const createReservationFn = async (payload: any) => {
-  return (await fetchJson('/reservations', { method: 'POST', body: JSON.stringify(payload) })) as any;
+  // Explicitly target the edge function path to avoid CORS preflight hitting the root path
+  return (await fetchJson('functions/v1/reservations', { method: 'POST', body: JSON.stringify(payload) })) as any;
 };
 export const updateReservationFn = async (payload: any) => {
   return (await fetchJson('/reservations', { method: 'PUT', body: JSON.stringify(payload) })) as any;
