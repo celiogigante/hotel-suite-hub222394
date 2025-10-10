@@ -174,7 +174,7 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
         <div>
           <Label>Tokens (JSON)</Label>
           <Textarea value={tokensJson} onChange={(e) => setTokensJson(e.target.value)} rows={10} />
-          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {KNOWN_KEYS.join(', ')}</div>
+          <div className="text-xs text-muted-foreground mt-1">Chaves conhecidas: {TOKEN_KEYS.join(', ')}</div>
         </div>
 
         <div className="flex flex-wrap gap-2">
