@@ -199,4 +199,30 @@
 
   /* Palette overrides removed to avoid forcing colors globally. Palette-driven color utilities
      and component-level classes should control text/background colors. */
+
+  /* Component-level utilities mapped to CSS variables. These ensure cards and button variants
+     have consistent, readable foregrounds without forcing global overrides. */
+  .bg-card { background-color: hsl(var(--card)); }
+  .text-card-foreground { color: hsl(var(--card-foreground)) !important; }
+
+  .bg-primary { background-color: hsl(var(--primary)); }
+  .text-primary-foreground { color: hsl(var(--primary-foreground)) !important; }
+
+  .bg-secondary { background-color: hsl(var(--secondary)); }
+  .text-secondary-foreground { color: hsl(var(--secondary-foreground)) !important; }
+
+  .bg-accent { background-color: hsl(var(--accent)); }
+  .text-accent-foreground { color: hsl(var(--accent-foreground)) !important; }
+
+  .bg-muted { background-color: hsl(var(--muted)); }
+  .text-muted-foreground { color: hsl(var(--muted-foreground)) !important; }
+
+  /* Utility to force readable dark text on card-like backgrounds when needed */
+  .card-text-dark { color: hsl(210 15% 15%) !important; }
+
+  /* Buttons inside image overlays or galleries that need dark text can use .btn-dark-text */
+  .btn-dark-text { color: hsl(210 15% 15%) !important; }
+
+  /* Ensure borders respect --border variable */
+  .border-border { border-color: hsl(var(--border)); }
 }
