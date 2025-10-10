@@ -130,7 +130,30 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   const urlsToTry = Array.from(new Set([...candidates, path]));
 
   const preferDirectSupabase = shouldPreferDirectSupabase();
-  const skipEdgeFetch = preferDirectSupabase || isEdgeMarkedUnavailable();
+  // Determine if this call would perform a protected write (so we must NOT bypass the edge)
+  let isProtectedWriteOperation = false;
+  try {
+    const first = urlsToTry[0] || path;
+    const absoluteTarget = first.startsWith('http') ? first : `${FUNCTIONS_DOMAIN.replace(/\/+$/, '')}/${String(first).replace(/^\/+/, '')}`;
+    const u = new URL(absoluteTarget);
+    const resource = u.pathname.replace(/^\//, '').replace(/\/functions\/v1\//, '').split('/')[0];
+    const resourceToTable: Record<string,string> = {
+      'room-types': 'room_types',
+      'home-room-cards': 'home_room_cards',
+      'hotel-settings': 'hotel_settings',
+      'integration-settings': 'integration_settings',
+      'charges': 'room_charges',
+      'cash': 'cash_movements',
+      'color-palettes': 'color_palettes',
+    };
+    const table = resourceToTable[resource] || resource;
+    const protectedWriteTables = new Set(['integration_settings', 'hotel_settings', 'color_palettes']);
+    if (method !== 'GET' && protectedWriteTables.has(table)) {
+      isProtectedWriteOperation = true;
+    }
+  } catch {}
+
+  const skipEdgeFetch = isEdgeMarkedUnavailable() || (preferDirectSupabase && !isProtectedWriteOperation);
 
   try {
     if (skipEdgeFetch) {
@@ -1092,6 +1115,10 @@ export const seedDefaultPalettes = async (hotel_id: string) => {
     return { ok: false, error: String(e) } as any;
   }
 };
+
+export function isEdgeUnavailable() {
+  return isEdgeMarkedUnavailable();
+}
 
 export default {
   // hotels

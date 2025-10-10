@@ -245,3 +245,28 @@
   .card-text-dark { color: var(--card-text-dark-color, hsl(210 15% 15%)) !important; }
   .btn-dark-text { color: var(--btn-dark-text-color, hsl(210 15% 15%)) !important; }
 }
+
+@layer base {
+  :root {
+    --_fallback-foreground: #111111;
+    --_fallback-background: #ffffff;
+    --_fallback-card: #ffffff;
+  }
+
+  body {
+    color: var(--foreground-color, var(--_fallback-foreground)) !important;
+    background-color: var(--background-color, var(--_fallback-background)) !important;
+  }
+
+  .bg-card { background-color: var(--card-color, var(--_fallback-card)) !important; }
+  img { max-width: 100%; height: auto; }
+
+  /* Safe mode overrides */
+  body.safe-mode {
+    --foreground-color: #111111 !important;
+    --background-color: #ffffff !important;
+    --card-color: #ffffff !important;
+  }
+  body.safe-mode .text-muted-foreground, body.safe-mode .muted-foreground, body.safe-mode .text-muted { color: #6b7280 !important; }
+  body.safe-mode .bg-muted { background-color: #f3f4f6 !important; }
+}

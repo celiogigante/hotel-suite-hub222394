@@ -124,6 +124,7 @@ const Admin = () => {
   const [gIndex, setGIndex] = useState<GalleryIndex>(emptyIndex());
   const [savingIndex, setSavingIndex] = useState(false);
   const [newFilter, setNewFilter] = useState('');
+  const [galleryError, setGalleryError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [onlyTagged, setOnlyTagged] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
@@ -1499,6 +1500,23 @@ const clearRealtime = () => {
 
   const tabTriggerClass = 'min-w-[6rem] text-xs sm:text-sm';
 
+  const enableSafeMode = () => {
+    try {
+      // remove problematic localStorage keys
+      try { localStorage.removeItem('admin_settings'); } catch {}
+      try { localStorage.removeItem('imagekit_recent'); } catch {}
+      try {
+        Object.keys(localStorage).forEach((k) => {
+          try { if (k && k.startsWith('palette_tokens::')) localStorage.removeItem(k); } catch {}
+        });
+      } catch {}
+      // add body class to force fallback colors
+      try { document.body.classList.add('safe-mode'); } catch {}
+      // small delay to ensure class applied before reload
+      setTimeout(() => { try { window.location.reload(); } catch {} }, 200);
+    } catch (e) {}
+  };
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -1513,6 +1531,9 @@ const clearRealtime = () => {
             </Button>
             <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>
               Sair
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => { if (confirm('Ativar Safe Mode: limpar localStorage de paletas e forçar cores padrão?')) enableSafeMode(); }}>
+              Safe mode
             </Button>
           </div>
         </div>
@@ -1822,12 +1843,29 @@ const clearRealtime = () => {
                 <CardContent>
                   <form onSubmit={handleUpload} className="space-y-4">
                     <Input type="file" multiple accept="image/*" onChange={(e) => setFiles(e.target.files)} />
-                    <Button type="submit" disabled={uploading || !files || files.length === 0}>
-                      {uploading ? 'Enviando...' : 'Fazer upload'}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button type="submit" disabled={uploading || !files || files.length === 0}>
+                        {uploading ? 'Enviando...' : 'Fazer upload'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={async () => {
+                        try {
+                          await refreshGalleryFn();
+                          toast({ title: 'Galeria recarregada' });
+                        } catch (err:any) {
+                          const msg = err?.message || String(err);
+                          setGalleryError(msg);
+                          toast({ title: 'Erro ao recarregar', description: msg, variant: 'destructive' });
+                        }
+                      }}>Recarregar galeria</Button>
+                    </div>
+                    {galleryError ? <div className="text-sm text-destructive">Erro: {galleryError}</div> : null}
                     <p className="text-sm text-muted-foreground">
                       Se ImageKit estiver configurado, os uploads irão para ele; caso contrário, usarão o Supabase Storage.
                     </p>
+                    <div className="text-xs text-muted-foreground">
+                      <div>Imagens encontradas: {gallery.length}</div>
+                      <div>Fornecedores: {Array.from(new Set(gallery.map(g => g.provider))).join(', ') || '—'}</div>
+                    </div>
                   </form>
                 </CardContent>
               </Card>
@@ -1901,7 +1939,24 @@ const clearRealtime = () => {
                           }}
                         >
                           <div className="relative">
-                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" />
+                            <img src={g.url} alt={g.name} className="w-full h-32 object-cover rounded" onError={(e:any) => {
+                              try {
+                                const img = e.currentTarget as HTMLImageElement;
+                                // If stored in Supabase, try publicUrl by name
+                                if (g.provider === 'supabase' && g.name) {
+                                  try {
+                                    const pub = supabase.storage.from('gallery').getPublicUrl(g.name).data?.publicUrl;
+                                    if (pub && pub !== img.src) { img.src = pub; return; }
+                                  } catch {}
+                                }
+                                // Try thumbnail (ImageKit) fallback
+                                try {
+                                  const thumb = makeThumbnail(g.url);
+                                  if (thumb && thumb !== img.src) { img.src = thumb; return; }
+                                } catch {}
+                              } catch {}
+                              try { e.currentTarget.src = '/placeholder.svg'; } catch {}
+                            }} />
                             <div className="absolute top-2 left-2 bg-background/80 rounded px-2 py-1 text-xs flex items-center gap-2">
                               <Checkbox checked={selectedKeys.includes(key)} onCheckedChange={() => toggleSelect(key)} />
                               <span className="capitalize">{g.provider}</span>
@@ -2133,7 +2188,7 @@ const clearRealtime = () => {
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <CardTitle>Notificaç��es em tempo real</CardTitle>
+                  <CardTitle>Notificaç���es em tempo real</CardTitle>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                     <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>

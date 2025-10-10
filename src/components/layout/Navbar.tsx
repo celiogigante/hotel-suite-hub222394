@@ -160,7 +160,7 @@ export const Navbar = () => {
                   className="relative w-auto object-contain"
                   style={{ height: `${logoHeight}px`, maxHeight: `${logoHeight}px` }}
                   loading="eager"
-                  fetchPriority="high"
+                  {...{'fetchpriority': 'high'}}
                 />
               ) : null}
               <span className="sr-only">Hotel Modelo</span>

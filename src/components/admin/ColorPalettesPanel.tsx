@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useHotel } from '@/hooks/useHotel';
 import { persistPaletteTokens, PALETTE_TOKEN_KEYS } from '@/hooks/useThemePalette';
-import functionsApi, { ColorPalette } from '@/lib/functionsApi';
+import functionsApi, { ColorPalette, isEdgeUnavailable } from '@/lib/functionsApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -214,12 +214,26 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
   const makeDefault = async (p: ColorPalette) => {
     if (!hotelId) return;
     try {
+      // Guard: if edge unavailable, show actionable message
+      try {
+        const { isEdgeUnavailable } = await import('@/lib/functionsApi');
+        if (typeof isEdgeUnavailable === 'function' && isEdgeUnavailable()) {
+          toast({ title: 'Edge inacessível', description: 'Funções Edge indisponíveis. Verifique deploy e variáveis (SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY) nas Functions.', variant: 'destructive' });
+          return;
+        }
+      } catch {}
+
       await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, is_default: true });
       setPalettes((prev) => prev.map((x) => ({ ...x, is_default: x.id === p.id })));
       applyTokens(p.tokens, true);
       toast({ title: 'Definida como padrão', description: p.name });
     } catch (e:any) {
-      toast({ title: 'Erro ao definir padrão', description: e?.message || String(e), variant: 'destructive' });
+      const msg = e?.message || String(e);
+      if (msg.includes('Failed to fetch')) {
+        toast({ title: 'Erro de rede', description: 'Não foi possível contatar as Edge Functions. Verifique se as Functions estão publicadas e se SUPABASE_URL está correta.', variant: 'destructive' });
+      } else {
+        toast({ title: 'Erro ao definir padrão', description: msg, variant: 'destructive' });
+      }
     }
   };
 
@@ -348,6 +362,24 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={seed} disabled={loading || !hotelId}>Gerar paletas padrão</Button>
+          <Button variant="secondary" disabled={loading || !hotelId || palettes.length === 0 || isEdgeUnavailable()} onClick={async () => {
+            if (!hotelId) return;
+            if (isEdgeUnavailable()) { toast({ title: 'Edge inacessível', description: 'Não é possível recalcular: Edge Functions indisponíveis.', variant: 'destructive' }); return; }
+            setLoading(true);
+            try {
+              const updates = await Promise.all(palettes.map(async (p) => {
+                try {
+                  const res = await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, tokens: p.tokens });
+                  const rows = (res && (res as any).data) || [];
+                  return rows[0] || p;
+                } catch { return p; }
+              }));
+              setPalettes(updates);
+              toast({ title: 'Contraste recalculado', description: `${updates.length} paleta(s) atualizadas` });
+            } catch (e:any) {
+              toast({ title: 'Erro ao recalcular', description: e?.message || String(e), variant: 'destructive' });
+            } finally { setLoading(false); }
+          }}>Recalcular contraste (todas)</Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -362,6 +394,19 @@ const ColorPalettesPanel: React.FC<ColorPalettesPanelProps> = ({ hotelId: provid
                   <Button size="sm" variant="secondary" onClick={() => applyTokens(p.tokens)}>Aplicar</Button>
                   {!p.is_default && <Button size="sm" onClick={() => makeDefault(p)}>Tornar padrão</Button>}
                   <Button size="sm" variant="outline" onClick={() => startEdit(p)}>Editar</Button>
+                  <Button size="sm" variant="outline" onClick={async () => {
+                    if (!hotelId) return;
+                    if (isEdgeUnavailable()) { toast({ title: 'Edge inacessível', description: 'Não é possível recalcular: Edge Functions indisponíveis.', variant: 'destructive' }); return; }
+                    try {
+                      const res = await functionsApi.updateColorPalette({ id: p.id, hotel_id: hotelId, tokens: p.tokens });
+                      const rows = (res && (res as any).data) || [];
+                      const row = rows[0] || null;
+                      if (row) setPalettes((prev) => prev.map((x) => (x.id === p.id ? row : x)));
+                      toast({ title: 'Contraste recalculado', description: p.name });
+                    } catch (e:any) {
+                      toast({ title: 'Erro ao recalcular', description: e?.message || String(e), variant: 'destructive' });
+                    }
+                  }}>Recalcular contraste</Button>
                   <Button size="sm" variant="destructive" onClick={() => remove(p.id)}>Excluir</Button>
                 </div>
               </div>
