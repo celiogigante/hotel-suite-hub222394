@@ -260,4 +260,13 @@
 
   .bg-card { background-color: var(--card-color, var(--_fallback-card)) !important; }
   img { max-width: 100%; height: auto; }
+
+  /* Safe mode overrides */
+  body.safe-mode {
+    --foreground-color: #111111 !important;
+    --background-color: #ffffff !important;
+    --card-color: #ffffff !important;
+  }
+  body.safe-mode .text-muted-foreground, body.safe-mode .muted-foreground, body.safe-mode .text-muted { color: #6b7280 !important; }
+  body.safe-mode .bg-muted { background-color: #f3f4f6 !important; }
 }
