@@ -286,6 +286,11 @@ const Account = () => {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => { window.location.href = '/landingpage'; }}>
+            Voltar para Landing Page
+          </Button>
+        </div>
         <h1 className="text-3xl font-bold">Minha Conta</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -390,7 +395,7 @@ const Account = () => {
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Ainda não recebemos sua avaliação. Compartilhe como foi sua experiência conosco.
+                  Ainda não recebemos sua avaliação. Compartilhe como foi sua experi��ncia conosco.
                 </p>
                 <Button onClick={openReviewDialog} disabled={!hotelId || !userId}>
                   Avaliar estadia
