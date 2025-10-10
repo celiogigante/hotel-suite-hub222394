@@ -1100,6 +1100,8 @@ export default {
   getHotelSettings, upsertHotelSettings, deleteHotelSettings,
   // integration settings
   getIntegrationSettings, upsertIntegrationSetting, deleteIntegrationSetting,
+  // text strings (content editing)
+  getTextStrings, upsertTextStrings, deleteTextString,
   // room-types
   getRoomTypes, getRoomType, createRoomType, updateRoomType, deleteRoomType,
   // rooms
