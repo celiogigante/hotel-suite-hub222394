@@ -1400,10 +1400,8 @@ const clearRealtime = () => {
         try {
           await functionsApi.upsertIntegrationSetting(payload);
         } catch (fnErr) {
-          console.error(`Admin: upsertIntegrationSetting via edge function falhou (${row.provider})`, fnErr);
-          const { error } = await (supabase as any).from('integration_settings').upsert(payload, { onConflict: 'hotel_id,provider' });
-          if (error) throw error;
-          fallbackProviders.add(row.provider);
+          console.error(`Admin: upsertIntegrationSetting via edge function failed (${row.provider})`, fnErr);
+          throw new Error(`Unable to persist integration setting for provider ${row.provider}: edge function unavailable. Writes are restricted by RLS and cannot be performed from the browser.`);
         }
       }
 
