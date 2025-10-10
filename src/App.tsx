@@ -39,33 +39,43 @@ const App = () => (
       <ErrorBoundary>
         <BrowserRouter>
           <ThemeBootstrap />
-          <WhatsAppButton />
-          <BackToTopButton />
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/sobre" element={<About />} />
-            <Route path="/contato" element={<Contact />} />
-            <Route path="/quartos" element={<Rooms />} />
-            <Route path="/test-notify" element={<TestNotify />} />
-            <Route path="/reviews-test" element={<ReviewsTest />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/registro" element={<Register />} />
-            <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
-            <Route path="/galeria" element={<Gallery />} />
-            <Route path="/funcionalidades" element={<Features />} />
-            <Route path="/faq" element={<FAQ />} />
-            <Route path="/demo" element={<Demo />} />
-            <Route path="/lojinha" element={<Shop />} />
-            <Route path="/landingpage" element={<LandingPage />} />
-            <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-            <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AppShell />
         </BrowserRouter>
       </ErrorBoundary>
     </TooltipProvider>
   </QueryClientProvider>
 );
+
+function AppShell() {
+  const location = useLocation();
+  const isLanding = location.pathname === '/landingpage';
+  return (
+    <>
+      {!isLanding && <WhatsAppButton />}
+      {!isLanding && <BackToTopButton />}
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/sobre" element={<About />} />
+        <Route path="/contato" element={<Contact />} />
+        <Route path="/quartos" element={<Rooms />} />
+        <Route path="/test-notify" element={<TestNotify />} />
+        <Route path="/reviews-test" element={<ReviewsTest />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Register />} />
+        <Route path="/conta" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+        <Route path="/galeria" element={<Gallery />} />
+        <Route path="/funcionalidades" element={<Features />} />
+        <Route path="/faq" element={<FAQ />} />
+        <Route path="/demo" element={<Demo />} />
+        <Route path="/lojinha" element={<Shop />} />
+        <Route path="/landingpage" element={<LandingPage />} />
+        <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+        <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
+        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
+  );
+}
 
 export default App;
