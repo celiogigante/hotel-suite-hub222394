@@ -250,6 +250,41 @@ export const ReservationForm = () => {
                     required
                   />
                 </div>
+
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">{t('reservation.password')}</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder={t('reservation.passwordPlaceholder')}
+                      value={formData.password}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, password: e.target.value }));
+                        if (formErrors.password) setFormErrors((prev) => ({ ...prev, password: undefined }));
+                      }}
+                      minLength={6}
+                      required
+                    />
+                    {formErrors.password && <p className="text-sm text-destructive">{formErrors.password}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">{t('reservation.confirmPassword')}</Label>
+                    <Input
+                      id="confirmPassword"
+                      type="password"
+                      placeholder={t('reservation.confirmPasswordPlaceholder')}
+                      value={formData.confirmPassword}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
+                        if (formErrors.confirmPassword) setFormErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                      }}
+                      minLength={6}
+                      required
+                    />
+                    {formErrors.confirmPassword && <p className="text-sm text-destructive">{formErrors.confirmPassword}</p>}
+                  </div>
+                </div>
               </div>
 
               <div className="space-y-2">
