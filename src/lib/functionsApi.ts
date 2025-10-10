@@ -91,7 +91,7 @@ const buildFunctionUrlCandidates = (path: string): string[] => {
   const trimmed = path.startsWith('/') ? path.slice(1) : path;
   const [rawPath, search = ''] = trimmed.split('?');
   const suffix = search ? `?${search}` : '';
-  const cleanPath = rawPath.replace(/^\/+/g, '');
+  const cleanPath = rawPath.replace(/^\/+/, '');
   const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
 
   const withoutFunctionsPrefix = cleanPath.startsWith('functions/v1/')
@@ -127,7 +127,18 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
   const { timeoutMs: timeoutOverride, signal: providedSignal, ...restRequestInit } = opts as RequestInit & { timeoutMs?: number };
   const timeoutMs = typeof timeoutOverride === 'number' && Number.isFinite(timeoutOverride) ? Math.max(timeoutOverride, 0) : 20000;
   const baseRequestInit = { ...restRequestInit, headers } as RequestInit;
-  const urlsToTry = Array.from(new Set([...candidates, path]));
+  let urlsToTry = Array.from(new Set([...candidates, path]));
+  // Normalize to absolute URLs pointing at the Supabase Functions domain when needed.
+  try {
+    urlsToTry = urlsToTry
+      .filter(Boolean)
+      .map((u) => {
+        if (typeof u !== 'string') return String(u);
+        if (u.startsWith('http://') || u.startsWith('https://')) return u;
+        const domain = FUNCTIONS_DOMAIN.replace(/\/+$/, '');
+        return `${domain}/${String(u).replace(/^\/+/, '')}`;
+      });
+  } catch (e) {}
 
   const preferDirectSupabase = shouldPreferDirectSupabase();
   // Determine if this call would perform a protected write (so we must NOT bypass the edge)
@@ -376,7 +387,7 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
       const requestInit = combinedSignal ? { ...baseRequestInit, signal: combinedSignal } : baseRequestInit;
 
       try {
-        const response = await fetch(candidate, requestInit as any);
+        const response = await fetch(candidate, { ...(requestInit as any), mode: 'cors', credentials: 'omit' });
         markEdgeAvailability('available');
         if (response.ok) {
           res = response;
