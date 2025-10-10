@@ -759,6 +759,20 @@ const clearRealtime = () => {
   setNotifs([]);
 };
 
+  const makeThumbnail = (url: string) => {
+    if (!url) return url;
+    try {
+      if (url.includes('imagekit.io') && !/([?&])tr=/.test(url)) {
+        const sep = url.includes('?') ? '&' : '?';
+        return `${url}${sep}tr=w-600,h-400,fo-auto,q-80,f-webp`;
+      }
+      // for other providers just return original (browser will scale)
+      return url;
+    } catch {
+      return url;
+    }
+  };
+
   const refreshGalleryFn = async () => {
     // Supabase list
     const { data, error } = await supabase.storage.from('gallery').list('', { limit: 200, sortBy: { column: 'name', order: 'desc' } });
