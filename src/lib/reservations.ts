@@ -103,6 +103,8 @@ export const createReservation = async (params: {
   const createUrl = `${fnBase}/functions/v1/reservations`;
   const createResp = await fetch(createUrl, {
     method: 'POST',
+    mode: 'cors',
+    credentials: 'omit',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, apikey: SUPABASE_PUBLISHABLE_KEY },
     body: JSON.stringify({
       hotel_id: params.hotelId,
