@@ -1532,6 +1532,9 @@ const clearRealtime = () => {
             <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>
               Sair
             </Button>
+            <Button variant="destructive" size="sm" onClick={() => { if (confirm('Ativar Safe Mode: limpar localStorage de paletas e forçar cores padrão?')) enableSafeMode(); }}>
+              Safe mode
+            </Button>
           </div>
         </div>
 
@@ -2185,7 +2188,7 @@ const clearRealtime = () => {
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <CardTitle>Notificaç��es em tempo real</CardTitle>
+                  <CardTitle>Notificaç���es em tempo real</CardTitle>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="text-xs text-muted-foreground hidden sm:block">Últimas 24h</span>
                     <Button size="sm" variant="outline" onClick={clearRealtime}>Limpar</Button>
