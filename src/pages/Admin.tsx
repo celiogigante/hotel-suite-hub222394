@@ -1823,9 +1823,22 @@ const clearRealtime = () => {
                 <CardContent>
                   <form onSubmit={handleUpload} className="space-y-4">
                     <Input type="file" multiple accept="image/*" onChange={(e) => setFiles(e.target.files)} />
-                    <Button type="submit" disabled={uploading || !files || files.length === 0}>
-                      {uploading ? 'Enviando...' : 'Fazer upload'}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button type="submit" disabled={uploading || !files || files.length === 0}>
+                        {uploading ? 'Enviando...' : 'Fazer upload'}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={async () => {
+                        try {
+                          await refreshGalleryFn();
+                          toast({ title: 'Galeria recarregada' });
+                        } catch (err:any) {
+                          const msg = err?.message || String(err);
+                          setGalleryError(msg);
+                          toast({ title: 'Erro ao recarregar', description: msg, variant: 'destructive' });
+                        }
+                      }}>Recarregar galeria</Button>
+                    </div>
+                    {galleryError ? <div className="text-sm text-destructive">Erro: {galleryError}</div> : null}
                     <p className="text-sm text-muted-foreground">
                       Se ImageKit estiver configurado, os uploads irão para ele; caso contrário, usarão o Supabase Storage.
                     </p>
