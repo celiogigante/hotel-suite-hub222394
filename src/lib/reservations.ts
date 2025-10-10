@@ -112,9 +112,11 @@ export const createReservation = async (params: {
     room_type_id: params.roomTypeId,
     items: reservationItems,
   };
-  const edgeRes = await (await import('@/lib/functionsApi')).then(m => m.createReservationFn(payload));
-  const edgeRows = (edgeRes && (edgeRes as any).data) || null;
-  const reservationId = edgeRows?.id || (Array.isArray(edgeRows) && edgeRows[0]?.id) || null;
+  const api = await import('@/lib/functionsApi');
+  const edgeRes = await api.createReservationFn(payload);
+  const edgeData = (edgeRes as any)?.data ?? null;
+  const reservationRow = Array.isArray(edgeData) ? edgeData[0] : edgeData;
+  const reservationId = reservationRow?.id ?? null;
   if (!reservationId) {
     const msg = (edgeRes as any)?.error || 'Falha ao criar reserva';
     throw new Error(String(msg));
