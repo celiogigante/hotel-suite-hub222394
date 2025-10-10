@@ -720,6 +720,23 @@ export const deleteIntegrationSetting = async (params: { id?: string; hotel_id?:
   return (await fetchJson(`/integration-settings?${qs}`, { method: 'DELETE' })) as any;
 };
 
+// Text strings (content editing): stored via edge function at /text-strings
+export const getTextStrings = async (params: { hotel_id: string; locale?: string }) => {
+  const search = new URLSearchParams();
+  search.set('hotel_id', params.hotel_id);
+  if (params.locale) search.set('locale', params.locale);
+  const qs = `?${search.toString()}`;
+  return (await fetchJson(`/text-strings${qs}`, { method: 'GET' })) as any;
+};
+
+export const upsertTextStrings = async (items: any[]) => {
+  return (await fetchJson('/text-strings', { method: 'POST', body: JSON.stringify({ items }) })) as any;
+};
+
+export const deleteTextString = async (id: string) => {
+  return (await fetchJson(`/text-strings?id=${encodeURIComponent(id)}`, { method: 'DELETE' })) as any;
+};
+
 // Room Types
 export const getRoomTypes = async (hotel_id?: string) => {
   const qs = hotel_id ? `?hotel_id=${encodeURIComponent(hotel_id)}` : '';
