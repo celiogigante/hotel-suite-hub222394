@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useHotel } from '@/hooks/useHotel';
 import { persistPaletteTokens, PALETTE_TOKEN_KEYS } from '@/hooks/useThemePalette';
-import functionsApi, { ColorPalette } from '@/lib/functionsApi';
+import functionsApi, { ColorPalette, isEdgeUnavailable } from '@/lib/functionsApi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
