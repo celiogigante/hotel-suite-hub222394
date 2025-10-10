@@ -202,6 +202,22 @@ async function fetchJson(path: string, opts: RequestInit = {}) {
             return { ok: true };
           }
 
+          // handle special actions for color_palettes (seed defaults)
+          if (table === 'color_palettes' && body && body.action === 'seed_defaults') {
+            const hotelIdParam = body.hotel_id || params.hotel_id;
+            if (!hotelIdParam) throw new Error('hotel_id is required');
+            const defaults = (await import('@/lib/palettesDefaults')).getDefaultPalettes(hotelIdParam);
+            const { data: existing } = await (supabase as any).from('color_palettes').select('id').eq('hotel_id', hotelIdParam).limit(1);
+            if (existing && existing.length > 0) {
+              const { data, error } = await (supabase as any).from('color_palettes').select('*').eq('hotel_id', hotelIdParam).order('is_default', { ascending: false }).order('created_at', { ascending: true });
+              if (error) throw error;
+              return { ok: true, data } as any;
+            }
+            const { data, error } = await (supabase as any).from('color_palettes').insert(defaults).select();
+            if (error) throw error;
+            return { ok: true, data } as any;
+          }
+
           // Normal POST/INSERT operations
           if (table === 'room_charges') {
             const { data, error } = await (supabase as any).from('room_charges').insert(body).select();
