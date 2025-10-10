@@ -1523,22 +1523,20 @@ const clearRealtime = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-3xl font-bold">Painel Administrativo</h1>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={syncTexts}>
-              Sincronizar textos
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => { window.location.href = '/landingpage'; }}>
+            <Button className="bg-primary hover:bg-primary-hover text-primary-foreground" size="sm" onClick={() => { window.location.href = '/landingpage'; }}>
               Voltar para Landing Page
             </Button>
             <Button variant="ghost" size="sm" onClick={() => { window.open('/', '_blank'); }}>
               Ver site
             </Button>
-            <Button variant="outline" size="sm" onClick={async () => { try { await supabase.auth.signOut(); } catch {} }}>
-              Sair
-            </Button>
-            <Button variant="destructive" size="sm" onClick={() => { if (confirm('Ativar Safe Mode: limpar localStorage de paletas e forçar cores padrão?')) enableSafeMode(); }}>
-              Safe mode
-            </Button>
           </div>
+        </div>
+
+        <div className="rounded-lg border bg-primary/10 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-sm">Acesse a página de vendas para ver como os clientes conhecem o sistema.</span>
+          <Button className="mt-2 sm:mt-0 bg-primary hover:bg-primary-hover text-primary-foreground" size="sm" onClick={() => { window.location.href = '/landingpage'; }}>
+            Ir para Landing Page
+          </Button>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -2080,7 +2078,7 @@ const clearRealtime = () => {
                       ))}
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria p��blica.</p>
+                  <p className="text-xs text-muted-foreground">Somente imagens com pelo menos um filtro aparecerão na galeria pública.</p>
                 </CardContent>
               </Card>
               </div>
