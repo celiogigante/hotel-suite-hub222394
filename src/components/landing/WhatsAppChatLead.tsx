@@ -21,6 +21,8 @@ export default function WhatsAppChatLead() {
   ]);
   const [step, setStep] = useState<Step>('name');
 const [typing, setTyping] = useState(false);
+const [ephemeralCtaId, setEphemeralCtaId] = useState<string | null>(null);
+const ctaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -116,8 +118,14 @@ function botTypeThenSay(text: string, delay = 650) {
   }, [messages]);
 
   function append(text: string, from: 'bot' | 'me' = 'me') {
-    setMessages((prev) => [...prev, { id: String(Date.now() + Math.random()), from, text }]);
+    const id = String(Date.now() + Math.random());
+    setMessages((prev) => [...prev, { id, from, text }]);
     if (from === 'me') playSendSound(); else playReceiveSound();
+    if (from === 'bot') {
+      if (ctaTimerRef.current) clearTimeout(ctaTimerRef.current);
+      setEphemeralCtaId(id);
+      ctaTimerRef.current = setTimeout(() => setEphemeralCtaId(null), 6500);
+    }
   }
 
   function handleQuickSizeSelect(size: string) {
@@ -230,10 +238,10 @@ function botTypeThenSay(text: string, delay = 650) {
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow animate-in fade-in slide-in-from-bottom-1 ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}>
                 {m.text}
               </div>
-              {m.from === 'bot' && (
+              {m.from === 'bot' && m.id === ephemeralCtaId && (
                 <div className="pl-1 animate-in fade-in slide-in-from-bottom-1">
                   <Link to="/landing-classica" className="inline-flex">
-                    <Button size="sm" variant="link" aria-label="Ver hotel modelo">Ver hotel modelo</Button>
+                    <Button size="sm" variant="ghost" className="rounded-full px-3 py-1 text-xs" aria-label="Ver hotel modelo">Ver hotel modelo</Button>
                   </Link>
                 </div>
               )}
@@ -261,10 +269,6 @@ function botTypeThenSay(text: string, delay = 650) {
                 <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Mais de 80 quartos')}>
                   <Building2 className="w-4 h-4 mr-2" /> Mais de 80 quartos
                 </Button>
-              </div>
-              <div className="flex flex-wrap gap-2 mt-3 animate-in fade-in slide-in-from-bottom-1">
-                <Link to="/landing-classica" className="inline-flex"><Button size="sm" variant="secondary">Ver site modelo</Button></Link>
-                <Link to="/demo" className="inline-flex"><Button size="sm" variant="outline">Ver demonstração</Button></Link>
               </div>
             </>
           )}
