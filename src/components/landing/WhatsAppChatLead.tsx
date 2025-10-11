@@ -226,8 +226,17 @@ function botTypeThenSay(text: string, delay = 650) {
       <div className="flex-1 overflow-y-auto bg-[length:8px_8px] bg-[radial-gradient(circle,_rgba(0,0,0,0.04)_1px,_transparent_1px)]">
         <div ref={scrollerRef} className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-2">
           {messages.map((m) => (
-            <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow animate-in fade-in slide-in-from-bottom-1 ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}>
-              {m.text}
+            <div key={m.id} className="space-y-1">
+              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow animate-in fade-in slide-in-from-bottom-1 ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}>
+                {m.text}
+              </div>
+              {m.from === 'bot' && (
+                <div className="pl-1 animate-in fade-in slide-in-from-bottom-1">
+                  <Link to="/landing-classica" className="inline-flex">
+                    <Button size="sm" variant="link" aria-label="Ver hotel modelo">Ver hotel modelo</Button>
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
 
