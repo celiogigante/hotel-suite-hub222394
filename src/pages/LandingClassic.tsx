@@ -1,10 +1,41 @@
 import Seo from '@/components/Seo';
 import ChatLeadCapture from '@/components/landing/ChatLeadCapture';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, CheckCircle2, Globe2, MapPin, MessageSquare, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Globe2, MapPin, MessageSquare, ShieldCheck, Smartphone, Sparkles, LogIn, Shield } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LandingClassic() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const adminLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: 'admin@hotelmodelo.com',
+        password: 'admin5',
+      });
+      if (error) throw error;
+      navigate('/admin', { replace: true });
+    } catch (e: any) {
+      toast({ title: 'Falha no login admin', description: e?.message || 'Tente novamente.', variant: 'destructive' });
+    }
+  };
+
+  const clientLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: 'celiommn3@gmail.com',
+        password: 'machado10',
+      });
+      if (error) throw error;
+      navigate('/conta', { replace: true });
+    } catch (e: any) {
+      toast({ title: 'Falha no login do cliente', description: e?.message || 'Tente novamente.', variant: 'destructive' });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Seo 
@@ -28,14 +59,17 @@ export default function LandingClassic() {
                   Então você está deixando dinheiro na mesa — e perdendo hóspedes todos os dias.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link to="/demo" className="inline-flex">
+                  <Link to="/" className="inline-flex">
                     <Button size="lg" className="bg-primary hover:bg-primary-hover text-primary-foreground">
-                      Ver demonstração gratuita <ArrowRight className="w-4 h-4 ml-2" />
+                      Ver site modelo <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
-                  <a href="#chat" className="inline-flex">
-                    <Button variant="outline" size="lg">Falar agora no WhatsApp</Button>
-                  </a>
+                  <Button size="lg" variant="outline" onClick={adminLogin}>
+                    <Shield className="w-4 h-4 mr-2" /> Painel Admin
+                  </Button>
+                  <Button size="lg" variant="secondary" onClick={clientLogin}>
+                    <LogIn className="w-4 h-4 mr-2" /> Painel Cliente
+                  </Button>
                 </div>
                 <div className="mt-4 text-sm text-muted-foreground">Implantação rápida • Suporte inclusos • Você mantém controle total</div>
               </div>
@@ -101,15 +135,15 @@ export default function LandingClassic() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-2 gap-8 items-center">
               <div>
-                <h3 className="text-3xl font-bold">Quer ver como seu hotel ficaria?</h3>
-                <p className="mt-3 text-muted-foreground">Envie o nome do seu hotel e receba uma demonstração gratuita personalizada — sem compromisso.</p>
+                <h3 className="text-3xl font-bold">Pronto para explorar?</h3>
+                <p className="mt-3 text-muted-foreground">Acesse o site modelo e os painéis para entender a experiência por completo.</p>
                 <ul className="mt-4 space-y-2 text-muted-foreground">
-                  <li>• Vagas limitadas para demonstrações gratuitas este mês</li>
                   <li>• Sem contrato fixo, suporte e hospedagem incluídos</li>
                 </ul>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <a href="#chat" className="inline-flex"><Button size="lg">Quero ver meu site em 3 idiomas</Button></a>
-                  <Link to="/demo" className="inline-flex"><Button variant="outline" size="lg">Ver demonstração gratuita</Button></Link>
+                  <Link to="/" className="inline-flex"><Button size="lg">Ver site modelo</Button></Link>
+                  <Button variant="outline" size="lg" onClick={adminLogin}><Shield className="w-4 h-4 mr-2" /> Painel Admin</Button>
+                  <Button variant="secondary" size="lg" onClick={clientLogin}><LogIn className="w-4 h-4 mr-2" /> Painel Cliente</Button>
                 </div>
               </div>
               <div className="rounded-2xl border bg-card p-6 shadow-sm">
