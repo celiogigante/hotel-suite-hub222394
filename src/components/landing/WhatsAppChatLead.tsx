@@ -209,6 +209,9 @@ function botTypeThenSay(text: string, delay = 650) {
         botTypeThenSay('Veja o resumo e clique abaixo para continuar no WhatsApp. 👍', 600);
         setStep('summary');
       }, 900);
+      setTimeout(() => {
+        botTypeThenSay('Também posso te apresentar melhor as opções. Toque para ver a página de vendas. 👇', 650);
+      }, 1600);
       return;
     }
   }
@@ -285,6 +288,10 @@ function botTypeThenSay(text: string, delay = 650) {
                     Continuar no WhatsApp <Send className="w-4 h-4 ml-2" />
                   </Button>
                 </a>
+                <div className="mt-2 text-muted-foreground">Ou, se preferir, posso te apresentar melhor as opções na nossa página de vendas.</div>
+                <Link to="/landing-classica" className="inline-flex mt-2">
+                  <Button variant="outline" className="w-full">Ver página de vendas</Button>
+                </Link>
               </div>
             </div>
           )}
