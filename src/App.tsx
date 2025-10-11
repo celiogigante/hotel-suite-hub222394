@@ -23,6 +23,7 @@ import Shop from "./pages/Shop";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AdminRoute from "./components/auth/AdminRoute";
 import LandingPage from "./pages/LandingPage";
+import LandingClassic from "./pages/LandingClassic";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +70,7 @@ function AppShell() {
         <Route path="/demo" element={<Demo />} />
         <Route path="/lojinha" element={<Shop />} />
         <Route path="/landingpage" element={<LandingPage />} />
+        <Route path="/landing-classica" element={<LandingClassic />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="/admin/quartos" element={<AdminRoute><RoomsAdmin /></AdminRoute>} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
