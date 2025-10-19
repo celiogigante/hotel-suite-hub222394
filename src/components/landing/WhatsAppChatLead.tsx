@@ -267,17 +267,9 @@ export default function WhatsAppChatLead() {
       setName(value);
       append(value, 'me');
       setInputValue('');
-      
-      botTypeThenSay(`Prazer, ${firstName(value)}! Que bom ter você aqui. 😊`, 650);
-      
-      setTimeout(() => {
-        botTypeThenSay(`Olha só o que nosso sistema oferece:\n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido no celular 📱\n• 3 idiomas (PT/EN/ES) 🌎\n• WhatsApp e Google Maps 📍\n• Painel simples ✅`, 800);
-      }, 800);
-      
-      setTimeout(() => {
-        botTypeThenSay('Quantos quartos tem o seu hotel?', 600);
-        setStep('hotelSize');
-      }, 1750);
+
+      botTypeThenSay(`Prazer, ${firstName(value)}! 😊\n\nPerfeitamente, vou montar uma solução sob medida para o seu negócio.\n\nQuantos quartos tem o seu hotel?`, 700);
+      setStep('hotelSize');
       return;
     }
 
