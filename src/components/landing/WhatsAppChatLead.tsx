@@ -21,6 +21,7 @@ export default function WhatsAppChatLead() {
   const [step, setStep] = useState<Step>('initial');
   const [typing, setTyping] = useState(false);
   const [showModelSite, setShowModelSite] = useState(false);
+  const [modelViewType, setModelViewType] = useState<'admin' | 'client' | 'site'>('admin');
   const [name, setName] = useState('');
   const [hotelSize, setHotelSize] = useState('');
   const [city, setCity] = useState('');
