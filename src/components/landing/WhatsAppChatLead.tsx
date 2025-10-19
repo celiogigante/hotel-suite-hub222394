@@ -442,51 +442,60 @@ export default function WhatsAppChatLead() {
 
           {step === 'summary' && (
             <div className="mt-6 animate-in fade-in slide-in-from-bottom-1">
-              <div className="rounded-xl border border-gray-300 bg-white p-4 text-sm shadow-sm">
-                <div className="font-semibold text-gray-900 mb-3">📋 Resumo da sua solicitação:</div>
-                <div className="space-y-2 text-gray-800 mb-4 text-xs">
-                  <div><span className="font-medium">Nome:</span> {name || '-'}</div>
-                  <div><span className="font-medium">Cidade/UF:</span> {city || '-'}</div>
-                  <div><span className="font-medium">Tamanho:</span> {hotelSize || '-'}</div>
-                  <div><span className="font-medium">Contato:</span> {contact || '-'}</div>
+              <div className="rounded-xl border border-gray-300 bg-white p-5 text-sm shadow-sm space-y-4">
+                <div>
+                  <div className="font-semibold text-gray-900 mb-3">📋 Resumo da sua solicitação:</div>
+                  <div className="space-y-2 text-gray-800 text-xs bg-gray-50 p-3 rounded">
+                    <div><span className="font-medium">Nome:</span> {name}</div>
+                    <div><span className="font-medium">Cidade/UF:</span> {city}</div>
+                    <div><span className="font-medium">Tamanho:</span> {hotelSize}</div>
+                    <div><span className="font-medium">Contato:</span> {contact}</div>
+                  </div>
                 </div>
-                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="block mb-3">
-                  <Button className="w-full bg-[#25D366] hover:bg-[#20BA5A] text-white">
-                    💬 Continuar no WhatsApp <Send className="w-3 h-3 ml-2" />
-                  </Button>
-                </a>
-                <button
-                  onClick={() => handleTalkToSpecialist()}
-                  className="w-full px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium mb-3 transition"
-                >
-                  🎯 Falar com especialista agora
-                </button>
-                <div className="border-t pt-3 mt-3">
-                  <div className="text-xs text-gray-600 mb-2">Ou explore o sistema:</div>
+
+                <div className="border-t pt-4">
+                  <div className="text-xs text-gray-600 font-medium mb-3">Próximas opções:</div>
+                  <div className="space-y-2">
+                    <a href={waUrl} target="_blank" rel="noopener noreferrer" className="block">
+                      <Button className="w-full bg-[#25D366] hover:bg-[#20BA5A] text-white font-medium">
+                        💬 Continuar no WhatsApp <Send className="w-3 h-3 ml-2" />
+                      </Button>
+                    </a>
+                    <button
+                      onClick={() => handleTalkToSpecialist()}
+                      className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+                    >
+                      🎯 Falar com especialista agora
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="text-xs text-gray-600 font-medium mb-3">Quer explorar o sistema antes?</div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
-                      onClick={() => { append('📊 Ver painel admin', 'me'); setModelViewType('admin'); setShowModelSite(true); }}
-                      className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-medium transition"
+                      onClick={() => handleViewAdminPanel()}
+                      className="px-3 py-2.5 bg-gradient-to-br from-slate-100 to-slate-200 hover:from-slate-200 hover:to-slate-300 text-gray-800 rounded-lg text-xs font-medium transition"
                     >
                       📊 Painel Admin
                     </button>
                     <button
-                      onClick={() => { append('👥 Ver painel cliente', 'me'); setModelViewType('client'); setShowModelSite(true); }}
-                      className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-medium transition"
+                      onClick={() => handleViewClientPanel()}
+                      className="px-3 py-2.5 bg-gradient-to-br from-slate-100 to-slate-200 hover:from-slate-200 hover:to-slate-300 text-gray-800 rounded-lg text-xs font-medium transition"
                     >
                       👥 Painel Cliente
                     </button>
                     <button
-                      onClick={() => { append('🌐 Ver o site', 'me'); handleViewWebsite(); }}
-                      className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded text-xs font-medium transition"
+                      onClick={() => handleViewWebsite()}
+                      className="px-3 py-2.5 bg-gradient-to-br from-slate-100 to-slate-200 hover:from-slate-200 hover:to-slate-300 text-gray-800 rounded-lg text-xs font-medium transition"
                     >
                       🌐 Site
                     </button>
                     <button
-                      onClick={() => { append('🎯 Falar com especialista agora', 'me'); handleTalkToSpecialist(); }}
-                      className="px-3 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded text-xs font-medium transition"
+                      onClick={() => { append('💬 Prefiro falar direto no WhatsApp', 'me'); handleDirectWhatsApp(); }}
+                      className="px-3 py-2.5 bg-gradient-to-br from-slate-100 to-slate-200 hover:from-slate-200 hover:to-slate-300 text-gray-800 rounded-lg text-xs font-medium transition"
                     >
-                      💬 Especialista
+                      💬 WhatsApp
                     </button>
                   </div>
                 </div>
