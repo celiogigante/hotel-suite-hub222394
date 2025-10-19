@@ -463,11 +463,11 @@ export default function WhatsAppChatLead() {
       {/* Modal - Site Modelo */}
       <Dialog open={showModelSite} onOpenChange={setShowModelSite}>
         <DialogContent className="max-w-full h-screen max-h-screen p-0 border-0 rounded-0">
-          <DialogTitle className="sr-only">Site modelo - Hotel Suite Hub</DialogTitle>
+          <DialogTitle className="sr-only">Painel Admin - Hotel Suite Hub</DialogTitle>
           <iframe
-            src="/"
+            src="/admin"
             className="w-full h-full border-0"
-            title="Site modelo - Hotel Suite Hub"
+            title="Painel Admin - Hotel Suite Hub"
           />
         </DialogContent>
       </Dialog>
