@@ -169,14 +169,15 @@ export default function WhatsAppChatLead() {
 
   function handleViewSiteFirst() {
     append('👀 Quero ver o site modelo primeiro', 'me');
-    setShowModelSite(true);
-    
-    botTypeThenSay(`Perfeito 😎\nAqui está o site modelo completo, com o painel do cliente e do administrador.\nAssim você consegue ver tudo de perto antes de falar comigo.`, 700);
-    
+
+    botTypeThenSay(`Perfeito 😎\nVou te mostrar as opções disponíveis pra você explorar.`, 700);
+
     setTimeout(() => {
-      botTypeThenSay(`Depois me chama aqui mesmo pra tirar dúvidas, combinado? 😉\n\nOu prefere começar agora a me contar sobre o seu hotel?`, 600, [
-        { label: '💬 Quero conversar agora', action: () => handleYesResponse() },
-        { label: '❌ Voltar para o site modelo', action: () => setShowModelSite(true) }
+      botTypeThenSay(`O que você gostaria de ver?`, 600, [
+        { label: '📊 Ver painel admin', action: () => handleViewAdminPanel() },
+        { label: '👥 Ver painel cliente', action: () => handleViewClientPanel() },
+        { label: '🌐 Ver o site', action: () => handleViewWebsite() },
+        { label: '💬 Quero conversar agora', action: () => handleYesResponse() }
       ]);
     }, 1400);
   }
