@@ -195,10 +195,14 @@ export default function WhatsAppChatLead() {
   function handleViewPanel() {
     append('👀 Sim, quero ver o painel modelo', 'me');
 
-    botTypeThenSay(`Perfeito! Qual painel você gostaria de ver?`, 600, [
-      { label: '📊 Ver painel admin', action: () => handleViewAdminPanel() },
-      { label: '👥 Ver painel cliente', action: () => handleViewClientPanel() }
-    ]);
+    botTypeThenSay(`Perfeito! Deixa eu te mostrar como funciona.`, 600);
+
+    setTimeout(() => {
+      setModelViewType('admin');
+      setShowModelSite(true);
+      botTypeThenSay(`Olha só como é simples. Quando voltar, me diz: qual é o seu nome?`, 800);
+      setStep('name');
+    }, 1300);
   }
 
   function handleDirectWhatsApp() {
