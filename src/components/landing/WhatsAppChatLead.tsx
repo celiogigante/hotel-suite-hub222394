@@ -178,16 +178,16 @@ export default function WhatsAppChatLead() {
   }
 
   function handleLooking() {
-    append('❌ Só estou olhando por enquanto', 'me');
+    append('❌ Só estou explorando por enquanto', 'me');
 
-    botTypeThenSay(`Tudo bem! Entendo perfeitamente. 😊\nMas deixa eu ser honesto: a maioria dos proprietários que "estão só olhando" acaba fechando comigo quando vê o sistema funcionando.`, 700);
+    botTypeThenSay(`Tudo bem! Entendo perfeitamente. 😊\nMas deixa eu ser honesto: praticamente todos os proprietários que exploram o sistema acabam querendo implementar quando vêem na prática como funciona.`, 700);
 
     setTimeout(() => {
-      botTypeThenSay(`Vou te mostrar o painel admin agora e você vê com seus próprios olhos como funciona.\nDepois me chama aqui mesmo se tiver dúvidas, combinado?`, 700);
+      botTypeThenSay(`Vou mostrar o painel de administração funcionando. Você vai ver como é simple gerenciar tudo, ok?`, 700);
     }, 1450);
 
     setTimeout(() => {
-      botTypeThenSay(`Qual é o seu nome pra gente começar?`, 600);
+      botTypeThenSay(`Depois, pra gente prosseguir, qual é o seu nome?`, 600);
       setStep('name');
     }, 2300);
   }
