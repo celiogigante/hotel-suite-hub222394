@@ -19,7 +19,6 @@ import ReservationsPanel from '@/components/admin/ReservationsPanel';
 import PaymentsPanel from '@/components/admin/PaymentsPanel';
 import ReviewsPanel from '@/components/admin/ReviewsPanel';
 import QrCodesPanel from '@/components/admin/QrCodesPanel';
-import ColorPalettesPanel from '@/components/admin/ColorPalettesPanel';
 import NotificationsManager from '@/components/admin/NotificationsManager';
 import { Database } from '@/lib/supabase-types';
 import { useToast } from '@/hooks/use-toast';
@@ -1883,7 +1882,7 @@ const clearRealtime = () => {
                     </div>
                     <div className="ml-auto flex items-center gap-2 text-sm">
                       <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar sele��ão</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
                     </div>
                   </div>
 
