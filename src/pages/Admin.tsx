@@ -1721,9 +1721,11 @@ const clearRealtime = () => {
               </Card>
             </div>
 
+            {/* ColorPalettesPanel desabilitado - não funciona ainda
             <div className="mt-6">
               <ColorPalettesPanel hotelId={hotelId} />
             </div>
+            */}
 
             <div className="mt-6">
               <Card>
@@ -1881,7 +1883,7 @@ const clearRealtime = () => {
                     </div>
                     <div className="ml-auto flex items-center gap-2 text-sm">
                       <Button variant="outline" size="sm" onClick={() => setSelectedKeys(visibleGallery.map(v => v.key))}>Selecionar visíveis</Button>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar seleção</Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedKeys([])}>Limpar sele��ão</Button>
                     </div>
                   </div>
 
