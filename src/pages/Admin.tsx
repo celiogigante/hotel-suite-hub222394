@@ -972,10 +972,25 @@ const clearRealtime = () => {
     // Persist server-side so it survives reloads/devices
     try {
       if (hotelId) {
-        const cfg = {
+        // Load current config to preserve logoScalePercent and other fields
+        let currentConfig: any = {
           public_key: imagekitPub || undefined,
           url_endpoint: imagekitUrlEndpoint || undefined,
           auth_endpoint: imagekitAuthEndpoint || undefined,
+        };
+        try {
+          const res = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+          const row = Array.isArray((res as any)?.data) ? (res as any).data[0] : (Array.isArray(res) ? res[0] : (res as any)?.data);
+          if (row && row.config) {
+            const parsedConfig = typeof row.config === 'string' ? JSON.parse(row.config) : row.config;
+            currentConfig = { ...parsedConfig };
+          }
+        } catch (e) {
+          console.warn('Could not load current integration config:', e);
+        }
+
+        const cfg = {
+          ...currentConfig,
           heroImageUrl: transformed,
           heroImageOriginalUrl: url,
         } as any;
@@ -1798,11 +1813,26 @@ const clearRealtime = () => {
                           <Button type="button" variant="secondary" onClick={async () => {
                             if (!hotelId) { toast({ title: 'Hotel indisponível', description: 'Tente novamente após carregar.', variant: 'destructive' }); return; }
                             try {
-                              const cfg = {
+                              // Load current config to preserve hero image settings and other fields
+                              let currentConfig: any = {
                                 public_key: imagekitPub || undefined,
                                 url_endpoint: imagekitUrlEndpoint || undefined,
                                 auth_endpoint: imagekitAuthEndpoint || undefined,
                                 delete_endpoint: imagekitDeleteEndpoint || undefined,
+                              };
+                              try {
+                                const res = await functionsApi.getIntegrationSettings({ hotel_id: hotelId, provider: 'imagekit' as any });
+                                const row = Array.isArray((res as any)?.data) ? (res as any).data[0] : (Array.isArray(res) ? res[0] : (res as any)?.data);
+                                if (row && row.config) {
+                                  const parsedConfig = typeof row.config === 'string' ? JSON.parse(row.config) : row.config;
+                                  currentConfig = { ...parsedConfig };
+                                }
+                              } catch (e) {
+                                console.warn('Could not load current integration config:', e);
+                              }
+
+                              const cfg = {
+                                ...currentConfig,
                                 logoScalePercent,
                               } as any;
                               await functionsApi.upsertIntegrationSetting({ hotel_id: hotelId, provider: 'imagekit', is_enabled: true, secret_ref: 'IMAGEKIT_PRIVATE_KEY', config: cfg });
