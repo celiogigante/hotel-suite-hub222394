@@ -539,11 +539,13 @@ export default function WhatsAppChatLead() {
       {/* Modal - Site Modelo */}
       <Dialog open={showModelSite} onOpenChange={setShowModelSite}>
         <DialogContent className="max-w-full h-screen max-h-screen p-0 border-0 rounded-0">
-          <DialogTitle className="sr-only">Painel Admin - Hotel Suite Hub</DialogTitle>
+          <DialogTitle className="sr-only">
+            {modelViewType === 'admin' ? 'Painel Admin' : modelViewType === 'client' ? 'Painel Cliente' : 'Site'} - Hotel Suite Hub
+          </DialogTitle>
           <iframe
-            src="/admin"
+            src={modelViewType === 'admin' ? '/admin' : modelViewType === 'client' ? '/' : '/'}
             className="w-full h-full border-0"
-            title="Painel Admin - Hotel Suite Hub"
+            title={`${modelViewType === 'admin' ? 'Painel Admin' : modelViewType === 'client' ? 'Painel Cliente' : 'Site'} - Hotel Suite Hub`}
           />
         </DialogContent>
       </Dialog>
