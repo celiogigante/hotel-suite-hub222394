@@ -225,15 +225,14 @@ export default function WhatsAppChatLead() {
 
   function handleViewAdminPanel() {
     append('📊 Ver painel admin', 'me');
+    setModelViewType('admin');
     setShowModelSite(true);
   }
 
   function handleViewClientPanel() {
     append('👥 Ver painel cliente', 'me');
-    botTypeThenSay(`Perfeito! O painel do cliente é bem intuitivo. Vou mostrar pra você agora.`, 600);
-    setTimeout(() => {
-      setShowModelSite(true);
-    }, 800);
+    setModelViewType('client');
+    setShowModelSite(true);
   }
 
   function handleViewWebsite() {
