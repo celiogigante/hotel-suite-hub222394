@@ -225,17 +225,20 @@ export default function WhatsAppChatLead() {
     append('📊 Ver painel admin', 'me');
     setModelViewType('admin');
     setShowModelSite(true);
+    botTypeThenSay(`Aqui está o painel de administração. Você consegue gerenciar tudo de um lugar só: quartos, reservas, clientes, pagamentos...`, 800);
   }
 
   function handleViewClientPanel() {
     append('👥 Ver painel cliente', 'me');
     setModelViewType('client');
     setShowModelSite(true);
+    botTypeThenSay(`Veja como fica o site para seus clientes fazerem reservas. Rápido, simples e seguro.`, 800);
   }
 
   function handleViewWebsite() {
     append('🌐 Ver o site', 'me');
     window.open('/', '_blank');
+    botTypeThenSay(`Abri o site em uma nova aba. Quando quiser voltar aqui é só fechar aquela aba.`, 600);
   }
 
   function handleQuickSizeSelect(size: string) {
