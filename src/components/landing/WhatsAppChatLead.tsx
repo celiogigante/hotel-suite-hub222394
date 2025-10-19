@@ -159,12 +159,8 @@ export default function WhatsAppChatLead() {
     botTypeThenSay(`Ótimo! 🙌\nEu ajudo proprietários de hotéis a aumentar reservas diretas e simplificar a gestão.\nNosso sistema faz tudo de forma simples — inclusive reservas e notificações automáticas pelo WhatsApp 📱`, 700);
 
     setTimeout(() => {
-      botTypeThenSay(`O que você gostaria de fazer?`, 600, [
-        { label: '📊 Ver painel admin', action: () => handleViewAdminPanel() },
-        { label: '👥 Ver painel cliente', action: () => handleViewClientPanel() },
-        { label: '🌐 Ver o site', action: () => handleViewWebsite() },
-        { label: '🎯 Falar com especialista agora', action: () => handleTalkToSpecialist() }
-      ]);
+      botTypeThenSay(`Pra gente começar, qual é o seu nome?`, 600);
+      setStep('name');
     }, 1400);
   }
 
