@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check, Send, Phone, Building2, User, MapPin } from 'lucide-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Check, Send, Phone, Building2, User, MapPin, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useHotel } from '@/hooks/useHotel';
 import functionsApi from '@/lib/functionsApi';
@@ -10,74 +11,28 @@ interface Message {
   id: string;
   from: 'bot' | 'me';
   text: string;
+  buttons?: Array<{ label: string; action: () => void }>;
 }
 
-type Step = 'name' | 'hotelSize' | 'city' | 'contact' | 'summary' | 'done';
+type Step = 'initial' | 'response1' | 'name' | 'hotelSize' | 'city' | 'contact' | 'summary' | 'done';
 
 export default function WhatsAppChatLead() {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 'm0', from: 'bot', text: 'Olá! Que bom ter você aqui 😊 Sou do time Hotel Suite Hub.' },
-    { id: 'm1', from: 'bot', text: 'Pra começarmos: qual é o seu nome?' },
-  ]);
-  const [step, setStep] = useState<Step>('name');
-const [typing, setTyping] = useState(false);
-const [ephemeralCtaId, setEphemeralCtaId] = useState<string | null>(null);
-const ctaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-function botTypeThenSay(text: string, delay = 650) {
-  setTyping(true);
-  setTimeout(() => {
-    setTyping(false);
-    append(text, 'bot');
-  }, delay);
-}
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const userInteractedRef = useRef(false);
-
-  function ensureAudio() {
-    if (typeof window === 'undefined') return;
-    if (!audioCtxRef.current) {
-      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-      if (Ctx) audioCtxRef.current = new Ctx();
-    }
-    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
-    }
-  }
-  function beep(frequency: number, duration = 0.09) {
-    if (!userInteractedRef.current) return;
-    ensureAudio();
-    const ctx = audioCtxRef.current;
-    if (!ctx) return;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.value = frequency;
-    o.connect(g);
-    g.connect(ctx.destination);
-    const now = ctx.currentTime;
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    o.start();
-    o.stop(now + duration);
-  }
-  const playSendSound = () => beep(880, 0.07);
-  const playReceiveSound = () => beep(440, 0.09);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [step, setStep] = useState<Step>('initial');
+  const [typing, setTyping] = useState(false);
+  const [showModelSite, setShowModelSite] = useState(false);
   const [name, setName] = useState('');
   const [hotelSize, setHotelSize] = useState('');
   const [city, setCity] = useState('');
   const [contact, setContact] = useState('');
   const [inputValue, setInputValue] = useState('');
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-
-  // Load target WhatsApp phone from settings (same logic as ChatLeadCapture)
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const userInteractedRef = useRef(false);
   const { hotelId } = useHotel();
   const [targetPhone, setTargetPhone] = useState<string>('');
+
+  // Load WhatsApp phone
   useEffect(() => {
     let active = true;
     const localOverride = (() => {
@@ -105,6 +60,76 @@ function botTypeThenSay(text: string, delay = 650) {
     return () => { active = false; };
   }, [hotelId]);
 
+  // Auto-start conversation after 2 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      startConversation();
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Scroll to bottom
+  useEffect(() => {
+    scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages]);
+
+  // Audio functions
+  function ensureAudio() {
+    if (typeof window === 'undefined') return;
+    if (!audioCtxRef.current) {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (Ctx) audioCtxRef.current = new Ctx();
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
+  }
+
+  function beep(frequency: number, duration = 0.09) {
+    if (!userInteractedRef.current) return;
+    ensureAudio();
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = frequency;
+    o.connect(g);
+    g.connect(ctx.destination);
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    o.start();
+    o.stop(now + duration);
+  }
+
+  const playSendSound = () => beep(880, 0.07);
+  const playReceiveSound = () => beep(440, 0.09);
+
+  function pick<T>(arr: T[]): T {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function firstName(full: string) {
+    return full.trim().split(/\s+/)[0] || full.trim();
+  }
+
+  function append(text: string, from: 'bot' | 'me' = 'me', buttons?: Message['buttons']) {
+    const id = String(Date.now() + Math.random());
+    setMessages((prev) => [...prev, { id, from, text, buttons }]);
+    if (from === 'me') playSendSound();
+    else playReceiveSound();
+  }
+
+  function botTypeThenSay(text: string, delay = 650, buttons?: Message['buttons']) {
+    setTyping(true);
+    setTimeout(() => {
+      setTyping(false);
+      append(text, 'bot', buttons);
+    }, delay);
+  }
+
   const waUrl = useMemo(() => {
     const raw = (targetPhone || '').replace(/\D+/g, '');
     const target = raw ? (raw.startsWith('55') ? raw : `55${raw}`) : '5566992367509';
@@ -113,38 +138,83 @@ function botTypeThenSay(text: string, delay = 650) {
     return `https://wa.me/${target}?text=${text}`;
   }, [targetPhone, name, city, hotelSize, contact]);
 
-  useEffect(() => {
-    scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages]);
+  function startConversation() {
+    setMessages([]);
+    setStep('initial');
+    
+    const welcomeText = `👋 Oi! Tudo bem?\nVi que você está curioso(a) sobre como funciona nosso sistema.\nQuer que eu te mostre como ele pode ajudar o seu negócio também?`;
+    
+    append(welcomeText, 'bot', [
+      { label: '✅ Sim, quero ver como funciona!', action: () => handleYesResponse() },
+      { label: '👀 Quero ver o site modelo primeiro', action: () => handleViewSiteFirst() },
+      { label: '❌ Só estou olhando por enquanto', action: () => handleLooking() }
+    ]);
+  }
 
-  function append(text: string, from: 'bot' | 'me' = 'me') {
-    const id = String(Date.now() + Math.random());
-    setMessages((prev) => [...prev, { id, from, text }]);
-    if (from === 'me') playSendSound(); else playReceiveSound();
-    if (from === 'bot') {
-      if (ctaTimerRef.current) clearTimeout(ctaTimerRef.current);
-      setEphemeralCtaId(id);
-      ctaTimerRef.current = setTimeout(() => setEphemeralCtaId(null), 6500);
-    }
+  function handleYesResponse() {
+    append('✅ Sim, quero ver como funciona!', 'me');
+    setStep('response1');
+    
+    botTypeThenSay(`Ótimo! 🙌\nEu ajudo proprietários de hotéis a aumentar reservas diretas e simplificar a gestão.\nNosso sistema faz tudo de forma simples — inclusive reservas e notificações automáticas pelo WhatsApp 📱`, 700);
+    
+    setTimeout(() => {
+      botTypeThenSay(`Quer ver uma demonstração prática do painel antes de conversar comigo?`, 600, [
+        { label: '👀 Sim, quero ver o painel modelo', action: () => handleViewPanel() },
+        { label: '💬 Prefiro falar direto no WhatsApp', action: () => handleDirectWhatsApp() }
+      ]);
+    }, 1400);
+  }
+
+  function handleViewSiteFirst() {
+    append('👀 Quero ver o site modelo primeiro', 'me');
+    setShowModelSite(true);
+    
+    botTypeThenSay(`Perfeito 😎\nAqui está o site modelo completo, com o painel do cliente e do administrador.\nAssim você consegue ver tudo de perto antes de falar comigo.`, 700);
+    
+    setTimeout(() => {
+      botTypeThenSay(`Depois me chama aqui mesmo pra tirar dúvidas, combinado? 😉\n\nOu prefere começar agora a me contar sobre o seu hotel?`, 600, [
+        { label: '💬 Quero conversar agora', action: () => handleYesResponse() },
+        { label: '❌ Voltar para o site modelo', action: () => setShowModelSite(true) }
+      ]);
+    }, 1400);
+  }
+
+  function handleLooking() {
+    append('❌ Só estou olhando por enquanto', 'me');
+    botTypeThenSay(`Tudo bem! 😊\nFique à vontade para explorar. Qualquer dúvida, estou por aqui!`, 600);
+  }
+
+  function handleViewPanel() {
+    append('👀 Sim, quero ver o painel modelo', 'me');
+    setShowModelSite(true);
+    
+    botTypeThenSay(`Perfeito!\nAqui está o site modelo com tudo funcionando. Depois de olhar, me chama aqui pra tirar dúvidas! 👍`, 700);
+  }
+
+  function handleDirectWhatsApp() {
+    append('💬 Prefiro falar direto no WhatsApp', 'me');
+    const summary = `Olá! Estou interessado em conhecer melhor o Hotel Suite Hub.`;
+    const target = (targetPhone || '').replace(/\D+/g, '') || '5566992367509';
+    const text = encodeURIComponent(summary);
+    window.open(`https://wa.me/${target}?text=${text}`, '_blank');
   }
 
   function handleQuickSizeSelect(size: string) {
     setHotelSize(size);
     append(size, 'me');
+    
     const sizeMsg = size.includes('Menos')
       ? 'Ótimo! Mesmo com poucos quartos dá pra aumentar bastante as reservas diretas com um site rápido e claro. 😉'
       : size.includes('Mais')
       ? 'Uau, hotel grande! Organização e reserva direta fazem muita diferença nesse porte. 🚀'
       : 'Legal! Com esse porte dá pra ver resultado rápido com reserva direta e WhatsApp. 🙌';
+    
     botTypeThenSay(sizeMsg, 700);
+    
     setTimeout(() => {
       botTypeThenSay(`E em qual cidade/UF fica o seu hotel, ${firstName(name)}?`, 600);
       setStep('city');
-    }, 850);
-  }
-
-  function firstName(full: string) {
-    return full.trim().split(/\s+/)[0] || full.trim();
+    }, 1350);
   }
 
   function onSend() {
@@ -155,14 +225,17 @@ function botTypeThenSay(text: string, delay = 650) {
       setName(value);
       append(value, 'me');
       setInputValue('');
-      botTypeThenSay(`Prazer, ${firstName(value)}! Que bom ter você aqui.`, 650);
+      
+      botTypeThenSay(`Prazer, ${firstName(value)}! Que bom ter você aqui. 😊`, 650);
+      
       setTimeout(() => {
-        botTypeThenSay(`Olha como isso te ajuda:\n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido no celular 📱\n• 3 idiomas (PT/EN/ES) 🌎\n• WhatsApp e Google Maps 📍\n• Painel simples ✅`, 800);
-      }, 750);
+        botTypeThenSay(`Olha só o que nosso sistema oferece:\n\n• Reservas diretas (sem comissão) 🚀\n• Site rápido no celular 📱\n• 3 idiomas (PT/EN/ES) 🌎\n• WhatsApp e Google Maps 📍\n• Painel simples ✅`, 800);
+      }, 800);
+      
       setTimeout(() => {
         botTypeThenSay('Quantos quartos tem o seu hotel?', 600);
         setStep('hotelSize');
-      }, 1700);
+      }, 1750);
       return;
     }
 
@@ -170,14 +243,17 @@ function botTypeThenSay(text: string, delay = 650) {
       setHotelSize(value);
       append(value, 'me');
       setInputValue('');
+      
       const sizeMsg = value.match(/\d+/)
         ? `Perfeito! Com cerca de ${value.match(/\d+/)![0]} quartos dá para otimizar bem a ocupação.`
         : 'Perfeito! Dá para otimizar bem a ocupação com reserva direta.';
+      
       botTypeThenSay(sizeMsg, 650);
+      
       setTimeout(() => {
         botTypeThenSay(`Em qual cidade/UF fica o seu hotel, ${firstName(name)}?`, 600);
         setStep('city');
-      }, 900);
+      }, 1050);
       return;
     }
 
@@ -185,6 +261,7 @@ function botTypeThenSay(text: string, delay = 650) {
       setCity(value);
       append(value, 'me');
       setInputValue('');
+      
       const cityText = value;
       const empathyOptions = [
         `Nossa, já passei por aí há alguns anos. Adorei a vibe de ${cityText}!`,
@@ -192,11 +269,13 @@ function botTypeThenSay(text: string, delay = 650) {
         `${cityText} está na minha lista há tempo. Morro de vontade de conhecer!`,
         `Que delícia ${cityText}! Boas memórias por aí. 😊`,
       ];
+      
       botTypeThenSay(pick(empathyOptions), 700);
+      
       setTimeout(() => {
         botTypeThenSay('Qual telefone WhatsApp para retorno? (ou e-mail)', 600);
         setStep('contact');
-      }, 900);
+      }, 1050);
       return;
     }
 
@@ -204,131 +283,193 @@ function botTypeThenSay(text: string, delay = 650) {
       setContact(value);
       append(value, 'me');
       setInputValue('');
-      botTypeThenSay(`Perfeito, ${firstName(name)}! Vou preparar uma demonstração com base no seu hotel em ${city}.`, 700);
+      
+      botTypeThenSay(`Perfeito, ${firstName(name)}! Vou preparar uma demonstração com base no seu hotel em ${city}. 🎯`, 700);
+      
       setTimeout(() => {
-        botTypeThenSay('Veja o resumo e clique abaixo para continuar no WhatsApp. 👍', 600);
+        botTypeThenSay('Veja o resumo abaixo e clique para continuar no WhatsApp. 👇', 600);
         setStep('summary');
-      }, 900);
-      setTimeout(() => {
-        botTypeThenSay('Também posso te apresentar melhor as opções. Toque para ver a página de vendas. 👇', 650);
-      }, 1600);
+      }, 1050);
       return;
     }
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[#ECE5DD]">
       {/* Top bar like WhatsApp */}
-      <header className="sticky top-0 z-10 bg-[#128C7E] text-white">
+      <header className="sticky top-0 z-10 bg-[#128C7E] text-white shadow-md">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-white/20 grid place-items-center">
-              <User className="w-5 h-5" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 grid place-items-center shadow-lg">
+                <User className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold leading-none">Célio • ConecteTI</div>
+                <div className="text-xs text-white/80 mt-1">🟢 online agora</div>
+              </div>
             </div>
-            <div>
-              <div className="text-sm font-semibold leading-none">Atendimento • Hotel Suite Hub</div>
-              <div className="text-xs text-white/80 mt-1">online agora</div>
-            </div>
+            {showModelSite && (
+              <button
+                onClick={() => setShowModelSite(false)}
+                className="text-white hover:bg-white/20 p-2 rounded-full transition"
+                aria-label="Fechar modelo"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       {/* Chat area */}
-      <div className="flex-1 overflow-y-auto bg-[length:8px_8px] bg-[radial-gradient(circle,_rgba(0,0,0,0.04)_1px,_transparent_1px)]">
-        <div ref={scrollerRef} className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-2">
-          {messages.map((m) => (
-            <div key={m.id} className="space-y-1">
-              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow animate-in fade-in slide-in-from-bottom-1 ${m.from === 'me' ? 'ml-auto bg-[#DCF8C6] text-black' : 'bg-white dark:bg-muted'} border`}>
-                {m.text}
-              </div>
-              {m.from === 'bot' && m.id === ephemeralCtaId && (
-                <div className="pl-1 animate-in fade-in slide-in-from-bottom-1">
-                  <Link to="/landing-classica" className="inline-flex">
-                    <Button size="sm" variant="ghost" className="rounded-full px-3 py-1 text-xs" aria-label="Ver hotel modelo">Ver hotel modelo</Button>
-                  </Link>
-                </div>
-              )}
+      <div className="flex-1 overflow-y-auto">
+        <div ref={scrollerRef} className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-3">
+          {messages.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-center text-muted-foreground py-20">
+              <p>Carregando conversa...</p>
             </div>
-          ))}
+          ) : (
+            messages.map((m) => (
+              <div key={m.id} className="space-y-2">
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm shadow-sm animate-in fade-in slide-in-from-bottom-1 ${
+                    m.from === 'me'
+                      ? 'ml-auto bg-[#DCF8C6] text-gray-800'
+                      : 'bg-white text-gray-900'
+                  }`}
+                >
+                  <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
+                  {m.from === 'me' && (
+                    <div className="flex justify-end gap-0.5 mt-1">
+                      <Check className="w-3 h-3 text-blue-500" />
+                      <Check className="w-3 h-3 text-blue-500" />
+                    </div>
+                  )}
+                </div>
+                {m.buttons && (
+                  <div className="pl-2 space-y-2 animate-in fade-in slide-in-from-bottom-1">
+                    {m.buttons.map((btn, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => {
+                          btn.action();
+                        }}
+                        className="block w-full text-left px-4 py-3 bg-white border border-gray-300 rounded-2xl text-sm hover:bg-gray-50 transition text-gray-800 font-medium shadow-sm"
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
 
           {typing && (
-            <div className="max-w-[60%] rounded-2xl px-3 py-2 text-sm shadow bg-white dark:bg-muted border inline-flex items-center gap-1">
+            <div className="max-w-[60%] rounded-2xl px-4 py-3 text-sm shadow-sm bg-white text-gray-900 inline-flex items-center gap-2">
               <span className="sr-only">Digitando…</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '120ms' }} />
-              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: '240ms' }} />
+              <span className="h-2 w-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="h-2 w-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '120ms' }} />
+              <span className="h-2 w-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: '240ms' }} />
             </div>
           )}
 
           {step === 'hotelSize' && (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 animate-in fade-in slide-in-from-bottom-1">
-                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Menos de 20 quartos')}>
-                  <Building2 className="w-4 h-4 mr-2" /> Menos de 20 quartos
-                </Button>
-                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Entre 20 e 80 quartos')}>
-                  <Building2 className="w-4 h-4 mr-2" /> Entre 20 e 80 quartos
-                </Button>
-                <Button variant="outline" className="justify-start" onClick={() => handleQuickSizeSelect('Mais de 80 quartos')}>
-                  <Building2 className="w-4 h-4 mr-2" /> Mais de 80 quartos
-                </Button>
-              </div>
-            </>
+            <div className="grid grid-cols-1 gap-2 mt-4 animate-in fade-in slide-in-from-bottom-1">
+              <button
+                onClick={() => handleQuickSizeSelect('Menos de 20 quartos')}
+                className="text-left px-4 py-3 bg-white border border-gray-300 rounded-2xl text-sm hover:bg-gray-50 transition text-gray-800 font-medium shadow-sm flex items-center gap-3"
+              >
+                <Building2 className="w-4 h-4 flex-shrink-0" /> Menos de 20 quartos
+              </button>
+              <button
+                onClick={() => handleQuickSizeSelect('Entre 20 e 80 quartos')}
+                className="text-left px-4 py-3 bg-white border border-gray-300 rounded-2xl text-sm hover:bg-gray-50 transition text-gray-800 font-medium shadow-sm flex items-center gap-3"
+              >
+                <Building2 className="w-4 h-4 flex-shrink-0" /> Entre 20 e 80 quartos
+              </button>
+              <button
+                onClick={() => handleQuickSizeSelect('Mais de 80 quartos')}
+                className="text-left px-4 py-3 bg-white border border-gray-300 rounded-2xl text-sm hover:bg-gray-50 transition text-gray-800 font-medium shadow-sm flex items-center gap-3"
+              >
+                <Building2 className="w-4 h-4 flex-shrink-0" /> Mais de 80 quartos
+              </button>
+            </div>
           )}
 
           {step === 'summary' && (
-            <div className="mt-3">
-              <div className="rounded-xl border bg-card p-4 text-sm">
-                <div><span className="font-medium">Nome:</span> {name || '-'}</div>
-                <div className="mt-1"><span className="font-medium">Cidade/UF:</span> {city || '-'}</div>
-                <div className="mt-1"><span className="font-medium">Tamanho do hotel:</span> {hotelSize || '-'}</div>
-                <div className="mt-1"><span className="font-medium">Contato:</span> {contact || '-'}</div>
-                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-flex mt-3">
-                  <Button className="w-full">
-                    Continuar no WhatsApp <Send className="w-4 h-4 ml-2" />
+            <div className="mt-6 animate-in fade-in slide-in-from-bottom-1">
+              <div className="rounded-xl border border-gray-300 bg-white p-4 text-sm shadow-sm">
+                <div className="font-semibold text-gray-900 mb-3">📋 Resumo da sua solicitação:</div>
+                <div className="space-y-2 text-gray-800 mb-4 text-xs">
+                  <div><span className="font-medium">Nome:</span> {name || '-'}</div>
+                  <div><span className="font-medium">Cidade/UF:</span> {city || '-'}</div>
+                  <div><span className="font-medium">Tamanho:</span> {hotelSize || '-'}</div>
+                  <div><span className="font-medium">Contato:</span> {contact || '-'}</div>
+                </div>
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="block mb-2">
+                  <Button className="w-full bg-[#25D366] hover:bg-[#20BA5A] text-white">
+                    💬 Continuar no WhatsApp <Send className="w-3 h-3 ml-2" />
                   </Button>
                 </a>
-                <div className="mt-2 text-muted-foreground">Ou, se preferir, posso te apresentar melhor as opções na nossa página de vendas.</div>
-                <Link to="/landing-classica" className="inline-flex mt-2">
-                  <Button variant="outline" className="w-full">Ver página de vendas</Button>
-                </Link>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Bottom input like WhatsApp */}
-      <div className="sticky bottom-0 bg-background border-t">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center gap-2">
-            <Input
-              placeholder={
-                step === 'name' ? 'Seu nome'
-                : step === 'hotelSize' ? 'Ex.: 25 quartos'
-                : step === 'city' ? 'Cidade/UF do hotel'
-                : step === 'contact' ? 'Seu WhatsApp ou e-mail'
-                : 'Digite sua mensagem'
-              }
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onFocus={() => { userInteractedRef.current = true; ensureAudio(); }}
-              onKeyDown={(e) => { userInteractedRef.current = true; if (e.key === 'Enter') onSend(); }}
-            />
-            <Button onClick={onSend} aria-label="Enviar mensagem"><Send className="w-4 h-4" /></Button>
+      {/* Bottom input */}
+      {step !== 'summary' && step !== 'initial' && (
+        <div className="sticky bottom-0 bg-[#ECE5DD] border-t border-gray-300 shadow-lg">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder={
+                  step === 'name' ? 'Seu nome'
+                  : step === 'hotelSize' ? 'Ex.: 25 quartos (ou use os botões)'
+                  : step === 'city' ? 'Curitiba/PR'
+                  : step === 'contact' ? '(11) 99999-9999 ou seu@email.com'
+                  : 'Digite sua mensagem'
+                }
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onFocus={() => { userInteractedRef.current = true; ensureAudio(); }}
+                onKeyDown={(e) => { userInteractedRef.current = true; if (e.key === 'Enter') onSend(); }}
+                className="bg-white border border-gray-300 rounded-full"
+              />
+              <Button
+                onClick={onSend}
+                aria-label="Enviar mensagem"
+                className="bg-[#128C7E] hover:bg-[#0d6b63] text-white rounded-full p-2 h-10 w-10 flex items-center justify-center flex-shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+            {step === 'city' && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+                <MapPin className="w-3.5 h-3.5" /> Informe a cidade e estado
+              </div>
+            )}
+            {step === 'contact' && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+                <Phone className="w-3.5 h-3.5" /> WhatsApp com DDD ou e-mail
+              </div>
+            )}
           </div>
-          {step === 'city' && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
-              <MapPin className="w-3.5 h-3.5" /> Informe a cidade e estado. Ex.: Curitiba/PR
-            </div>
-          )}
-          {step === 'contact' && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
-              <Phone className="w-3.5 h-3.5" /> Pode ser WhatsApp com DDD ou e-mail.
-            </div>
-          )}
         </div>
-      </div>
+      )}
+
+      {/* Modal - Site Modelo */}
+      <Dialog open={showModelSite} onOpenChange={setShowModelSite}>
+        <DialogContent className="max-w-full h-screen max-h-screen p-0 border-0 rounded-0">
+          <iframe
+            src="/"
+            className="w-full h-full border-0"
+            title="Site modelo - Hotel Suite Hub"
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
