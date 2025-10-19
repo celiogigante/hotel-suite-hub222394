@@ -154,13 +154,15 @@ export default function WhatsAppChatLead() {
   function handleYesResponse() {
     append('✅ Sim, quero ver como funciona!', 'me');
     setStep('response1');
-    
+
     botTypeThenSay(`Ótimo! 🙌\nEu ajudo proprietários de hotéis a aumentar reservas diretas e simplificar a gestão.\nNosso sistema faz tudo de forma simples — inclusive reservas e notificações automáticas pelo WhatsApp 📱`, 700);
-    
+
     setTimeout(() => {
-      botTypeThenSay(`Quer ver uma demonstração prática do painel antes de conversar comigo?`, 600, [
-        { label: '👀 Sim, quero ver o painel modelo', action: () => handleViewPanel() },
-        { label: '💬 Prefiro falar direto no WhatsApp', action: () => handleDirectWhatsApp() }
+      botTypeThenSay(`O que você gostaria de fazer?`, 600, [
+        { label: '📊 Ver painel admin', action: () => handleViewAdminPanel() },
+        { label: '👥 Ver painel cliente', action: () => handleViewClientPanel() },
+        { label: '🌐 Ver o site', action: () => handleViewWebsite() },
+        { label: '🎯 Falar com especialista agora', action: () => handleTalkToSpecialist() }
       ]);
     }, 1400);
   }
