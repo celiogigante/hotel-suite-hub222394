@@ -326,12 +326,12 @@ export default function WhatsAppChatLead() {
       append(value, 'me');
       setInputValue('');
       
-      botTypeThenSay(`Perfeito, ${firstName(name)}! Vou preparar uma demonstração com base no seu hotel em ${city}. 🎯`, 700);
-      
+      botTypeThenSay(`Perfeito! Recebi todos os dados. Vou preparar uma solução personalizada para o seu hotel. 📊`, 700);
+
       setTimeout(() => {
-        botTypeThenSay('Veja o resumo abaixo e clique para continuar no WhatsApp. 👇', 600);
+        botTypeThenSay(`Veja o resumo e escolha a melhor forma de continuar:`, 600);
         setStep('summary');
-      }, 1050);
+      }, 1350);
       return;
     }
   }
