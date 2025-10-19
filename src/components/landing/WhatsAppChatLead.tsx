@@ -203,10 +203,36 @@ export default function WhatsAppChatLead() {
 
   function handleDirectWhatsApp() {
     append('💬 Prefiro falar direto no WhatsApp', 'me');
-    const summary = `Olá! Estou interessado em conhecer melhor o Hotel Suite Hub.`;
+    const summary = `Novo lead — Hotel Suite Hub\nNome: ${name || '-'}\nCidade: ${city || '-'}\nTamanho do hotel: ${hotelSize || '-'}\nContato: ${contact || '-'}\n`;
     const target = (targetPhone || '').replace(/\D+/g, '') || '5566992367509';
     const text = encodeURIComponent(summary);
     window.open(`https://wa.me/${target}?text=${text}`, '_blank');
+  }
+
+  function handleTalkToSpecialist() {
+    append('🎯 Falar com especialista agora', 'me');
+    const summary = `Novo lead — Hotel Suite Hub\nNome: ${name || '-'}\nCidade: ${city || '-'}\nTamanho do hotel: ${hotelSize || '-'}\nContato: ${contact || '-'}\nPedido: Falar com especialista agora\n`;
+    const target = (targetPhone || '').replace(/\D+/g, '') || '5566992367509';
+    const text = encodeURIComponent(summary);
+    window.open(`https://wa.me/${target}?text=${text}`, '_blank');
+  }
+
+  function handleViewAdminPanel() {
+    append('📊 Ver painel admin', 'me');
+    setShowModelSite(true);
+  }
+
+  function handleViewClientPanel() {
+    append('👥 Ver painel cliente', 'me');
+    botTypeThenSay(`Perfeito! O painel do cliente é bem intuitivo. Vou mostrar pra você agora.`, 600);
+    setTimeout(() => {
+      setShowModelSite(true);
+    }, 800);
+  }
+
+  function handleViewWebsite() {
+    append('🌐 Ver o site', 'me');
+    window.open('/', '_blank');
   }
 
   function handleQuickSizeSelect(size: string) {
