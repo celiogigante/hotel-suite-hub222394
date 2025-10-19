@@ -142,13 +142,13 @@ export default function WhatsAppChatLead() {
   function startConversation() {
     setMessages([]);
     setStep('initial');
-    
-    const welcomeText = `👋 Oi! Tudo bem?\nVi que você está curioso(a) sobre como funciona nosso sistema.\nQuer que eu te mostre como ele pode ajudar o seu negócio também?`;
-    
+
+    const welcomeText = `👋 Oi! Tudo bem?\n\nSou Célio da ConecteTI. Vi que você se interessou em conhecer como aumentar as reservas diretas do seu hotel e simplificar a gestão.\n\nTenho a solução perfeita pra você. Quer que eu te mostre como funciona?`;
+
     append(welcomeText, 'bot', [
       { label: '✅ Sim, quero ver como funciona!', action: () => handleYesResponse() },
-      { label: '👀 Quero ver o site modelo primeiro', action: () => handleViewSiteFirst() },
-      { label: '❌ Só estou olhando por enquanto', action: () => handleLooking() }
+      { label: '👀 Quero ver o sistema funcionando', action: () => handleViewSiteFirst() },
+      { label: '❌ Só estou explorando por enquanto', action: () => handleLooking() }
     ]);
   }
 
