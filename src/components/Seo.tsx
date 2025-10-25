@@ -51,7 +51,7 @@ export function Seo({ title, description, ogImage, canonical }: SeoProps) {
   useEffect(() => {
     if (title) document.title = title;
     if (description) upsertMeta('name', 'description', description);
-    const img = ogImage || 'https://lovable.dev/opengraph-image-p98pqg.png';
+    const img = ogImage || '/placeholder.svg';
     if (img) {
       upsertMeta('property', 'og:image', img);
       upsertMeta('name', 'twitter:image', img);

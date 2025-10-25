@@ -23,7 +23,7 @@ const Index = () => {
       <Seo
         title={t('seo.title')}
         description={t('seo.description')}
-        ogImage={heroUrl || 'https://lovable.dev/opengraph-image-p98pqg.png'}
+        ogImage={heroUrl}
         canonical={typeof window !== 'undefined' ? window.location.href : undefined}
       />
       <div
