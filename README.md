@@ -1,20 +1,10 @@
-# Welcome to your Lovable project
+# Hotel Modelo - Booking Platform
 
-## Project info
-
-**URL**: https://lovable.dev/projects/3e289307-c12a-4588-a3e7-8d48e7cb3ed3
+A hotel booking platform built with React, TypeScript, and Supabase.
 
 ---
 
 ## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/3e289307-c12a-4588-a3e7-8d48e7cb3ed3) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
 
 **Use your preferred IDE**
 
