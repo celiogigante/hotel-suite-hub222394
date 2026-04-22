@@ -4,11 +4,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
-import { defaultIntegrations } from '@/config/integrations';
 import { loadGalleryIndex, getFiltersWithCounts, filterItemsBySelected, shouldShowInGallery, findMetaByUrl, type GalleryIndex } from '@/lib/galleryIndex';
 import { LightboxCarousel } from '@/components/ui/lightbox';
 import Reveal from '@/components/ui/Reveal';
-import { safeFetch } from '@/lib/utils';
 import { useI18n } from '@/i18n';
 import { useEffect, useState } from 'react';
 
@@ -24,60 +22,6 @@ export const GallerySection = () => {
   const { t } = useI18n();
 
   useEffect(() => {
-    const listFromImageKit = async (): Promise<Item[] | null> => {
-      const isSandboxedIframe = (() => {
-        try {
-          const fe = (window as any).frameElement as HTMLElement | null;
-          if (!fe) return false;
-          const s = fe.getAttribute('sandbox');
-          return s !== null && !s.includes('allow-same-origin');
-        } catch {
-          return false;
-        }
-      })();
-      if (isSandboxedIframe) return null;
-
-      let listEndpoint = (import.meta as any)?.env?.VITE_IMAGEKIT_LIST_ENDPOINT as string | undefined;
-      if (!listEndpoint) {
-        try {
-          const settings = JSON.parse(localStorage.getItem('admin_settings') || '{}');
-          if (settings?.imagekitAuthEndpoint) {
-            listEndpoint = settings.imagekitAuthEndpoint.replace('imagekit-auth', 'imagekit-list');
-          }
-        } catch {}
-      }
-      if (!listEndpoint) listEndpoint = defaultIntegrations.imagekit.listEndpoint || '/imagekit-list';
-      try {
-        const res = await safeFetch(`${listEndpoint}?folder=${encodeURIComponent('/gallery')}&limit=24`, { cache: 'no-store' });
-        if (!res || !res.ok) {
-          // tentar fallback /functions/v1
-          if (listEndpoint.includes('.functions.supabase.co/') && !listEndpoint.includes('/functions/v1/')) {
-            const [left, right] = listEndpoint.split('.functions.supabase.co/');
-            const alt = `${left}.functions.supabase.co/functions/v1/${right}`;
-            try {
-              const r2 = await safeFetch(`${alt}?folder=${encodeURIComponent('/gallery')}&limit=24`, { cache: 'no-store' });
-              if (r2 && r2.ok) {
-                const j2 = await r2.json();
-                return Array.isArray(j2?.items) ? j2.items : [];
-              }
-            } catch {
-              return null;
-            }
-          }
-          return null;
-        }
-        try {
-          const json = await res.json();
-          const arr: Item[] = Array.isArray(json?.items) ? json.items : [];
-          return arr;
-        } catch {
-          return null;
-        }
-      } catch {
-        return null;
-      }
-    };
-
     const listFromSupabase = async (): Promise<Item[]> => {
       const { data, error } = await supabase.storage
         .from('gallery')
@@ -96,14 +40,7 @@ export const GallerySection = () => {
       const idx = await loadGalleryIndex();
       setGIndex(idx);
 
-      // Tenta ImageKit primeiro; se falhar ou vazio, usa Supabase como fallback
-      const ik = await listFromImageKit();
-      if (ik && ik.length) {
-        setItems(idx ? ik.filter((it) => shouldShowInGallery(idx, it.url)) : ik);
-        setLoading(false);
-        return;
-      }
-
+      // Usa Supabase como fonte principal
       const sb = await listFromSupabase();
       setItems(idx ? sb.filter((it) => shouldShowInGallery(idx, it.url)) : sb);
       setLoading(false);
